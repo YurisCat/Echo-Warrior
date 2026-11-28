@@ -45,7 +45,8 @@ public record EchoCompassMessagePayload(Message message, int value) implements C
 		ECHO_DETECTED("message.echo_warrior.echo_compass.echo_detected", false),
 		NO_NEARBY_SITE("message.echo_warrior.echo_compass.no_nearby_site", false),
 		REMAINING_ECHOES("message.echo_warrior.echo_compass.remaining_echoes", true),
-		SITE_QUIET("message.echo_warrior.echo_compass.site_quiet", false);
+		SITE_QUIET("message.echo_warrior.echo_compass.site_quiet", false),
+		RELAY_PENDING("message.echo_warrior.echo_compass.relay_pending", false);
 
 		private static final Message[] VALUES = values();
 		private final String translationKey;

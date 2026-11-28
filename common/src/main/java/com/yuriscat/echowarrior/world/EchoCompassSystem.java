@@ -154,12 +154,25 @@ public final class EchoCompassSystem {
 		}
 		if (site == null && tracking.centerPos != 0L) releaseToSearch(tracking, now);
 
+		if (site != null && tracking.awaitingCloserSite && tracking.mode == Mode.OUTSIDE && now >= tracking.nextSearch) {
+			tracking.nextSearch = now + SEARCH_INTERVAL;
+			if (!data.hasPendingRelay(tracking.relayOrigin)) {
+				tracking.awaitingCloserSite = false;
+				var nearest = data.nearestActive(player.blockPosition(), SEARCH_RADIUS);
+				if (nearest != null) {
+					site = nearest;
+					tracking.centerPos = site.center().asLong();
+				}
+			}
+		}
+
 		if (site == null && now >= tracking.nextSearch) {
 			site = data.nearestActive(player.blockPosition(), SEARCH_RADIUS);
 			tracking.nextSearch = now + SEARCH_INTERVAL;
 			if (site != null) {
 				tracking.centerPos = site.center().asLong();
 				tracking.mode = Mode.OUTSIDE;
+				tracking.awaitingCloserSite = tracking.relayOrigin != null && data.hasPendingRelay(tracking.relayOrigin);
 				tracking.noTargetNotified = false;
 				data.clearSalvageTracker(player.getUUID());
 			}
@@ -169,7 +182,8 @@ public final class EchoCompassSystem {
 			updateOutsideDetection(player, tracking, false, now);
 			syncRenderState(player, EchoCompassStatePayload.noTarget());
 			if (!tracking.noTargetNotified) {
-				sendMessage(player, EchoCompassMessagePayload.Message.NO_NEARBY_SITE);
+				sendMessage(player, tracking.relayOrigin != null && data.hasPendingRelay(tracking.relayOrigin)
+						? EchoCompassMessagePayload.Message.RELAY_PENDING : EchoCompassMessagePayload.Message.NO_NEARBY_SITE);
 				tracking.noTargetNotified = true;
 			}
 			return;
@@ -178,7 +192,12 @@ public final class EchoCompassSystem {
 		double centerDistance = horizontalDistance(player.position(), site.center().getCenter());
 		updateOutsideDetection(player, tracking, centerDistance <= OUTSIDE_SOUND_RADIUS, now);
 		if (tracking.mode == Mode.INNER && centerDistance > INNER_RELEASE_RADIUS) tracking.mode = Mode.OUTSIDE;
-		else if (tracking.mode == Mode.OUTSIDE && centerDistance <= INNER_ENTER_RADIUS) tracking.mode = Mode.INNER;
+		else if (tracking.mode == Mode.OUTSIDE && centerDistance <= INNER_ENTER_RADIUS) {
+			tracking.mode = Mode.INNER;
+			tracking.awaitingCloserSite = false;
+			tracking.relayOrigin = site.center().asLong();
+			data.enterSite(site.center(), now);
+		}
 
 		if (tracking.mode == Mode.INNER) {
 			syncRenderState(player, new EchoCompassStatePayload(
@@ -432,6 +451,7 @@ public final class EchoCompassSystem {
 	private static void enterSalvage(Tracking tracking, BlockPos center, long now) {
 		tracking.mode = Mode.SALVAGE;
 		tracking.centerPos = center.asLong();
+		tracking.relayOrigin = center.asLong();
 		tracking.lockedTarget = 0L;
 		tracking.outOfRangeSince = 0L;
 		tracking.lastPulseAt = now;
@@ -472,6 +492,8 @@ public final class EchoCompassSystem {
 	private static final class Tracking {
 		private Mode mode = Mode.DORMANT;
 		private long centerPos;
+		private boolean awaitingCloserSite;
+		private Long relayOrigin;
 		private long lockedTarget;
 		private long nextSearch;
 		private long lastPulseAt;

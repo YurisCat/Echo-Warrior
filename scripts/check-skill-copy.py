@@ -16,7 +16,7 @@ KEYS = {
 EXAMPLE = {"armor": "22", "release": "200", "curse": "2", "bleed_aztec": "4.53",
            "bleed_egyptian": "3.21", "half": "17.66", "threequarters": "26.48",
            "penetration": "85", "pierce": "75", "hit1": "21.63", "hit2": "30.9", "hit4": "55.61"}
-TAG = re.compile(r"<(/?)(gray|attack|level)>")
+TAG = re.compile(r"<(/?)(gray|attack|level|rage)>")
 PLACEHOLDER = re.compile(r"\{([a-z0-9_]+)\}")
 SIMPLE_STARS = {
     "roman.endures.simple.1": ["armor", "release"],

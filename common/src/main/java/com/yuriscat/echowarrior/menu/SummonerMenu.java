@@ -95,6 +95,8 @@ public final class SummonerMenu extends AbstractContainerMenu {
 	private final DataSlot legionCooldownTicks = DataSlot.standalone();
 	private final DataSlot formationActive = DataSlot.standalone();
 	private final DataSlot shieldBondActive = DataSlot.standalone();
+	private final DataSlot vikingRage = DataSlot.standalone();
+	private final DataSlot vikingEnraged = DataSlot.standalone();
 	private final DataSlot legionActive = DataSlot.standalone();
 	private boolean loadingContents;
 	private String previousRelicId;
@@ -167,6 +169,8 @@ public final class SummonerMenu extends AbstractContainerMenu {
 		this.addDataSlot(this.formationActive);
 		this.addDataSlot(this.shieldBondActive);
 		this.addDataSlot(this.legionActive);
+		this.addDataSlot(this.vikingRage);
+		this.addDataSlot(this.vikingEnraged);
 
 		for (int index = 0; index < MODULE_SLOT_COUNT; index++) {
 			this.addSlot(new ModuleSlot(
@@ -312,7 +316,10 @@ public final class SummonerMenu extends AbstractContainerMenu {
 					: binding != null && binding.active() && binding.snapshot().health() > 0.0F
 							? Math.round(Math.min(maximumHealth / 10.0F, binding.snapshot().health()) * 10.0F)
 							: maximumHealth);
-			this.spiritAttackSpeed.set(EchoRelicState.attackSpeedPercent(relic));
+			var viking = spirit instanceof com.yuriscat.echowarrior.entity.VikingBerserkerEchoEntity v ? v : null;
+			this.vikingRage.set(viking == null ? 0 : viking.rage());
+			this.vikingEnraged.set(viking != null && viking.enraged() ? 1 : 0);
+			this.spiritAttackSpeed.set(Math.round(EchoRelicState.attackSpeedPercent(relic) * (viking == null ? 1F : viking.attackSpeedMultiplier())));
 			this.spiritArmor.set((int)Math.round(Math.max(0.0, EchoRelicState.armor(relic)
 					+ EchoAccessorySystem.armorBonus(this.summonerContainer)) * 10.0));
 			this.spiritMovement.set((int)Math.round(EchoRelicState.movementPercent(relic)
@@ -375,6 +382,8 @@ public final class SummonerMenu extends AbstractContainerMenu {
 			this.formationActive.set(0);
 			this.shieldBondActive.set(0);
 			this.legionActive.set(0);
+			this.vikingRage.set(0);
+			this.vikingEnraged.set(0);
 		}
 		this.fuelAmount.set(summoner.isEmpty() ? 0 : SummonerFuel.amount(summoner));
 	}
@@ -718,6 +727,8 @@ public final class SummonerMenu extends AbstractContainerMenu {
 	public int egyptianArrowMode() { return this.egyptianArrowMode.get(); }
 	public int shieldCharges() { return this.shieldCharges.get(); }
 	public int shieldChargeProgress() { return this.shieldChargeProgress.get(); }
+	public int vikingRage() { return vikingRage.get(); }
+	public boolean vikingEnraged() { return vikingEnraged.get() != 0; }
 	public int legionCooldownTicks() { return this.legionCooldownTicks.get(); }
 	public boolean formationActive() { return this.formationActive.get() != 0; }
 	public boolean shieldBondActive() { return this.shieldBondActive.get() != 0; }

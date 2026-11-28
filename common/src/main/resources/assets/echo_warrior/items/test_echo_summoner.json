@@ -37,6 +37,13 @@
           "type": "minecraft:model",
           "model": "echo_warrior:item/japanese_samurai_relic"
         }
+      },
+      {
+        "when": "viking_berserker",
+        "model": {
+          "type": "minecraft:model",
+          "model": "echo_warrior:item/viking_berserker_relic"
+        }
       }
     ],
     "fallback": {

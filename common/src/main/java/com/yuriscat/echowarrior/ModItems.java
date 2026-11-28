@@ -85,6 +85,10 @@ public final class ModItems {
 			"japanese_samurai_relic",
 			properties -> new EchoRelicItem(properties.stacksTo(1), EchoHeroType.JAPANESE_SAMURAI)
 	);
+	public static final EchoRelicItem VIKING_BERSERKER_RELIC = register(
+			"viking_berserker_relic",
+			properties -> new EchoRelicItem(properties.stacksTo(1), EchoHeroType.VIKING_BERSERKER)
+	);
 
 	private ModItems() {
 	}

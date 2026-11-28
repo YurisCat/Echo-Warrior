@@ -56,6 +56,7 @@ def audit() -> None:
 
     for version, suffix, java in (
         ("26.1.2", "", ROOT / "common/src/main/java/com/yuriscat/echowarrior/world"),
+        ("26.3", "", ROOT / "versions/26.3/common/src/main/java/com/yuriscat/echowarrior/world"),
         ("1.21.1", "1211", ROOT / "versions/1.21.1/common/src/main/java/com/yuriscat/echowarrior/compat/world"),
         ("1.20.1", "1201", ROOT / "versions/1.20.1/common/src/main/java/com/yuriscat/echowarrior/compat/world"),
     ):
@@ -68,6 +69,7 @@ def audit() -> None:
         assert "getChunkNow(" in method(system, "isSafeSite"), f"{version}: safety reads need ready FULL chunks"
         safety = method(system, "isSafeSite")
         assert safety.index("getChunkNow(") < safety.index("getBiome("), f"{version}: readiness must precede biome reads"
+        assert "loaded.getAllReferences()" in safety and "structureManager()" not in system, f"{version}: use ready chunk structure references once per chunk"
         assert "data.isFarEnoughFromKnownSites(center, 512.0)" in safety, f"{version}: all placement paths need the same spacing gate"
         assert system.count("placeSite(level,") == 2, f"{version}: review every production placement entry"
         for caller in ("tryPreparedAttempt", "findAndPlace"):

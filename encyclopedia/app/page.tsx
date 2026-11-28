@@ -122,6 +122,7 @@ const heroGrowthProfiles: Record<string, HeroGrowthProfile> = {
   egyptian_archer: { name: "埃及弓箭手", baseHealth: 28, baseAttack: 5, attackLabel: "远程攻击" },
   guandao_warrior: { name: "中国关刀战士", baseHealth: 30, baseAttack: 7, attackLabel: "攻击力" },
   japanese_samurai: { name: "日本武士", baseHealth: 28, baseAttack: 6, attackLabel: "攻击力" },
+  viking_berserker: { name: "维京狂战士", baseHealth: 32, baseAttack: 7, attackLabel: "攻击力" },
 };
 
 const statusCopy: Record<Status, string> = {

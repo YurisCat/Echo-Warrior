@@ -29,6 +29,7 @@ public final class BattlefieldSavedData1211 extends SavedData {
     private final Map<UUID, Long> salvageTrackers = new HashMap<>();
     private final List<ReplacementJob> replacementJobs = new ArrayList<>();
     private final Set<Long> modifiedChunks = new HashSet<>();
+    private final java.util.Set<Long> relayedSites = new java.util.HashSet<>();
     private long lastPlacementTick = -600L;
 
     public static BattlefieldSavedData1211 get(ServerLevel level) {
@@ -128,7 +129,7 @@ public final class BattlefieldSavedData1211 extends SavedData {
                     this.completedSites.add(new CompletedSite(state.centerPos, now, remaining));
                     while (this.completedSites.size() > 96) this.completedSites.remove(0);
                     this.regions.put(key, state.cooldown(now + 24000L));
-                    scheduleReplacement(state.centerPos, now);
+                    if (!relayedSites.remove(state.centerPos)) requestRelay(BlockPos.of(state.centerPos), now);
                 } else {
                     this.regions.put(key, state.withBrushables(remaining));
                 }
@@ -155,6 +156,10 @@ public final class BattlefieldSavedData1211 extends SavedData {
     }
 
     public ActiveSite nearestActive(BlockPos origin, double maximumDistance) {
+        return nearestActive(origin, maximumDistance, null);
+    }
+
+    private ActiveSite nearestActive(BlockPos origin, double maximumDistance, Long excluded) {
         double maximumSqr = maximumDistance * maximumDistance;
         ActiveSite best = null;
         double bestDistance = maximumSqr;
@@ -165,7 +170,7 @@ public final class BattlefieldSavedData1211 extends SavedData {
         for (int x = originRegionX - regionRadius; x <= originRegionX + regionRadius; x++) {
             for (int z = originRegionZ - regionRadius; z <= originRegionZ + regionRadius; z++) {
                 RegionState state = this.regions.get(ChunkPos.asLong(x, z));
-                if (state == null || state.status != Status.ACTIVE) continue;
+                if (state == null || state.status != Status.ACTIVE || excluded != null && state.centerPos == excluded) continue;
                 double distance = horizontalDistanceSqr(origin, BlockPos.of(state.centerPos));
                 if (distance <= bestDistance) {
                     bestDistance = distance;
@@ -335,6 +340,7 @@ public final class BattlefieldSavedData1211 extends SavedData {
         ListTag replacementTags = new ListTag();
         for (ReplacementJob job : this.replacementJobs) replacementTags.add(job.save());
         output.put("ReplacementJobs", replacementTags);
+        output.putLongArray("RelayedSites", this.relayedSites.stream().mapToLong(Long::longValue).toArray());
         output.putLongArray("ModifiedChunks", this.modifiedChunks.stream().mapToLong(Long::longValue).toArray());
         output.putLong("LastPlacementTick", this.lastPlacementTick);
         return output;
@@ -356,6 +362,7 @@ public final class BattlefieldSavedData1211 extends SavedData {
         }
         ListTag replacements = input.getList("ReplacementJobs", Tag.TAG_COMPOUND);
         for (Tag tag : replacements) data.replacementJobs.add(ReplacementJob.load((CompoundTag)tag));
+        for (long center : input.getLongArray("RelayedSites")) data.relayedSites.add(center);
         for (long chunk : input.getLongArray("ModifiedChunks")) data.modifiedChunks.add(chunk);
         data.lastPlacementTick = input.getLong("LastPlacementTick");
         return data;
@@ -365,6 +372,21 @@ public final class BattlefieldSavedData1211 extends SavedData {
         List<Long> result = new ArrayList<>(positions.size());
         for (long position : positions) if (position != removed) result.add(position);
         return List.copyOf(result);
+    }
+
+    public void enterSite(BlockPos center, long now) {
+        if (relayedSites.add(center.asLong())) {
+            requestRelay(center, now);
+            setDirty();
+        }
+    }
+
+    public boolean hasPendingRelay(long center) {
+        return replacementJobs.stream().anyMatch(job -> job.originCenter == center);
+    }
+
+    private void requestRelay(BlockPos origin, long now) {
+        if (nearestActive(origin, 896.0, origin.asLong()) == null) scheduleReplacement(origin.asLong(), now);
     }
 
     private void scheduleReplacement(long originCenter, long now) {

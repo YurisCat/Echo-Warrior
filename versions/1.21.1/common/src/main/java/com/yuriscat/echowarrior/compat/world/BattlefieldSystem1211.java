@@ -22,15 +22,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 public final class BattlefieldSystem1211 {
     private static final int FORCED_ATTEMPTS_PER_REGION = 4;
@@ -160,12 +164,23 @@ public final class BattlefieldSystem1211 {
         }
         ReplacementDistance distance = replacementDistance(job.attempts());
         RandomSource random = RandomSource.create(job.seed() ^ (long)job.attempts() * 0x9E3779B97F4A7C15L);
-        double angle = random.nextDouble() * Math.PI * 2.0;
-        double targetDistance = distance.minimum + random.nextDouble() * (distance.maximum - distance.minimum);
-        int targetX = origin.getX() + (int)Math.round(Math.cos(angle) * targetDistance);
-        int targetZ = origin.getZ() + (int)Math.round(Math.sin(angle) * targetDistance);
-        ChunkPos candidate = new ChunkPos(Math.floorDiv(targetX, 16), Math.floorDiv(targetZ, 16));
-        if (regionKey(candidate) == regionKey(new ChunkPos(origin)) || !data.canUseReplacementRegion(candidate)) {
+        ChunkPos candidate = null;
+        long originRegion = regionKey(new ChunkPos(origin));
+        // Prefer a ready chunk among bounded samples. Keep the first available fallback for unexplored terrain.
+        for (int sample = 0; sample < 8; sample++) {
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            double targetDistance = distance.minimum + random.nextDouble() * (distance.maximum - distance.minimum);
+            int x = origin.getX() + (int)Math.round(Math.cos(angle) * targetDistance);
+            int z = origin.getZ() + (int)Math.round(Math.sin(angle) * targetDistance);
+            ChunkPos option = new ChunkPos(Math.floorDiv(x, 16), Math.floorDiv(z, 16));
+            if (regionKey(option) == originRegion || !data.canUseReplacementRegion(option)) continue;
+            if (level.getChunkSource().getChunkNow(option.x, option.z) != null) {
+                candidate = option;
+                break;
+            }
+            if (candidate == null) candidate = option;
+        }
+        if (candidate == null) {
             retryReplacement(data, job, now);
             return;
         }
@@ -242,7 +257,9 @@ public final class BattlefieldSystem1211 {
             int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
             BlockPos center = new BlockPos(x, surface, z);
             if (!isSafeSite(level, data, center, radius)) continue;
-            Placement placement = placeSite(level, center, radius, random);
+            Placement placement = placeSite(level, center, radius, random, anchor -> validAnchor(level, data, center, anchor)
+                    && horizontalDistanceSqr(attempt.origin, anchor) >= attempt.minimumSqr
+                    && horizontalDistanceSqr(attempt.origin, anchor) <= attempt.maximumSqr);
             if (placement != null) return placement;
         }
         return null;
@@ -258,10 +275,11 @@ public final class BattlefieldSystem1211 {
         data.activate(prepared.key(), placement.center, placement.relic, placement.culture.id(), placement.brushables);
         data.markPlaced(now);
         data.completeReplacement(job.originCenter());
+        BattlefieldGenerationSelfTest1211.verifyPlaced(data, placement.center);
         PENDING_REGIONS.remove(prepared.key());
         LOADED_REGION_CHUNKS.remove(prepared.key());
         EchoWarrior1211.LOGGER.info(
-                "Generated 1.21.1 replacement battlefield ruin at {} for completed site {}; guaranteed relic block at {}.",
+                "Generated 1.21.1 replacement battlefield ruin at {} for source site {}; guaranteed relic block at {}.",
                 placement.center, BlockPos.of(job.originCenter()), placement.relic);
     }
 
@@ -427,7 +445,7 @@ public final class BattlefieldSystem1211 {
             BlockPos center = new BlockPos(x, surface, z);
             int radius = 7 + random.nextInt(4);
             if (!isSafeSite(level, data, center, radius)) continue;
-            Placement placement = placeSite(level, center, radius, random);
+            Placement placement = placeSite(level, center, radius, random, anchor -> validAnchor(level, data, center, anchor));
             if (placement != null) return placement;
         }
         return null;
@@ -440,51 +458,86 @@ public final class BattlefieldSystem1211 {
         int maxChunkZ = Math.floorDiv(center.getZ() + radius + 1, 16);
         for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
             for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
-                if (level.getChunkSource().getChunkNow(chunkX, chunkZ) == null
+                LevelChunk loaded = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+                if (loaded == null || !loaded.getAllReferences().isEmpty()
                         || data.isPlayerModified(new ChunkPos(chunkX, chunkZ))) return false;
             }
         }
         // Check readiness before any Level read: hasChunk only promises a holder, not a ready FULL chunk.
         if (!level.getBiome(center).is(ModTags1211.HAS_BATTLEFIELD_RUIN)
                 || !data.isFarEnoughFromKnownSites(center, 512.0)) return false;
-        if (level.structureManager().hasAnyStructureAt(center)) return false;
-
-        int minimumY = Integer.MAX_VALUE;
-        int maximumY = Integer.MIN_VALUE;
-        for (int dx = -radius; dx <= radius; dx += 2) {
-            for (int dz = -radius; dz <= radius; dz += 2) {
-                if (dx * dx + dz * dz > radius * radius) continue;
-                BlockPos floor = naturalSurface(level, center.getX() + dx, center.getZ() + dz);
-                int y = floor.getY();
-                minimumY = Math.min(minimumY, y);
-                maximumY = Math.max(maximumY, y);
-                BlockState floorState = level.getBlockState(floor);
-                BlockState above = level.getBlockState(floor.above());
-                if (!isNaturalFloor(floorState) || floorState.hasBlockEntity()
-                        || !floorState.isFaceSturdy(level, floor, Direction.UP)
-                        || above.is(BlockTags.LOGS) || above.is(BlockTags.LEAVES)
-                        || above.hasBlockEntity() || !above.getFluidState().isEmpty() || !isClearable(above)) return false;
-            }
-        }
-        return maximumY - minimumY <= 1;
+        return true;
     }
 
-    private static Placement placeSite(ServerLevel level, BlockPos center, int radius, RandomSource random) {
+    private static boolean validAnchor(ServerLevel level, BattlefieldSavedData1211 data, BlockPos center, BlockPos anchor) {
+        int size = BattlefieldSavedData1211.REGION_CHUNKS * 16;
+        return Math.floorDiv(center.getX(), size) == Math.floorDiv(anchor.getX(), size)
+                && Math.floorDiv(center.getZ(), size) == Math.floorDiv(anchor.getZ(), size)
+                && level.getBiome(anchor).is(ModTags1211.HAS_BATTLEFIELD_RUIN)
+                && (horizontalDistanceSqr(center, anchor) == 0 || data.isFarEnoughFromKnownSites(anchor, 512.0));
+    }
+
+    private record Column(BlockPos floor, boolean stepClear, boolean candidate) {}
+
+    private static Placement placeSite(ServerLevel level, BlockPos center, int radius, RandomSource random,
+            Predicate<BlockPos> validCenter) {
         BattlefieldCulture1211 culture = BattlefieldCulture1211.random(random);
-        List<BlockPos> floorPositions = new ArrayList<>();
+        Map<BlockPos, Column> surface = new HashMap<>();
+        List<BlockPos> candidates = new ArrayList<>();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                double edgeNoise = random.nextDouble() * 2.4 - 1.2;
-                if (Math.sqrt(dx * dx + dz * dz) > radius + edgeNoise) continue;
+                double edge = radius + (random.nextDouble() * 2.4 - 1.2);
+                double distance = Math.sqrt(dx * dx + dz * dz);
+                if (distance > radius + 1.2) continue;
                 BlockPos floor = naturalSurface(level, center.getX() + dx, center.getZ() + dz);
-                if (!isNaturalFloor(level.getBlockState(floor))) continue;
-                clearVegetation(level, floor.above());
-                floorPositions.add(floor);
+                BlockState ground = level.getBlockState(floor);
+                BlockState cover = level.getBlockState(floor.above());
+                BlockState head = level.getBlockState(floor.above(2));
+                if (ground.hasBlockEntity() || cover.hasBlockEntity() || head.hasBlockEntity()) return null;
+                boolean soil = isNaturalFloor(ground);
+                if ((!soil && !ground.is(BlockTags.BASE_STONE_OVERWORLD) && !ground.is(Blocks.STONE))
+                        || !ground.isFaceSturdy(level, floor, Direction.UP) || !ground.getFluidState().isEmpty()
+                        || !canWalkThrough(level, floor.above(), cover) || !canWalkThrough(level, floor.above(2), head)) continue;
+                boolean loose = ground.is(BlockTags.SAND) || ground.is(Blocks.GRAVEL);
+                boolean diggable = soil && (cover.isAir() || cover.is(Blocks.SNOW))
+                        && (!loose || level.getBlockState(floor.below()).isFaceSturdy(level, floor.below(), Direction.UP));
+                BlockPos key = new BlockPos(dx, 0, dz);
+                boolean candidate = diggable && distance <= edge;
+                surface.put(key, new Column(floor, canWalkThrough(level, floor.above(3), level.getBlockState(floor.above(3))), candidate));
+                if (candidate) candidates.add(key);
             }
         }
+        if (candidates.size() < 6) return null;
+        Set<BlockPos> best = Set.of();
+        Set<BlockPos> visited = new HashSet<>();
+        for (BlockPos seed : candidates) {
+            if (!visited.add(seed)) continue;
+            Set<BlockPos> component = new HashSet<>();
+            ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+            queue.add(seed);
+            while (!queue.isEmpty()) {
+                BlockPos key = queue.removeFirst();
+                if (surface.get(key).candidate) component.add(key);
+                Column here = surface.get(key);
+                for (Direction direction : Direction.Plane.HORIZONTAL) {
+                    BlockPos neighbor = key.relative(direction);
+                    Column there = surface.get(neighbor);
+                    if (there == null) continue;
+                    int rise = there.floor.getY() - here.floor.getY();
+                    if (Math.abs(rise) > 1 || rise > 0 && !here.stepClear || rise < 0 && !there.stepClear) continue;
+                    if (visited.add(neighbor)) queue.addLast(neighbor);
+                }
+            }
+            if (component.size() > best.size()) best = component;
+        }
+        if (best.size() < 6) return null;
+        List<BlockPos> floorPositions = new ArrayList<>();
+        // Keep the historic column order before the seeded shuffle.
+        for (BlockPos key : candidates) if (best.contains(key)) floorPositions.add(surface.get(key).floor);
+        BlockPos anchor = floorPositions.stream().min(Comparator.comparingDouble(pos -> horizontalDistanceSqr(pos, center))).orElseThrow();
+        if (!validCenter.test(anchor)) return null;
         Collections.shuffle(floorPositions, new java.util.Random(random.nextLong()));
         int count = Math.min(floorPositions.size(), 6 + random.nextInt(4));
-        if (count < 6) return null;
         List<BlockPos> brushables = List.copyOf(floorPositions.subList(0, count));
         BlockPos guaranteed = brushables.get(random.nextInt(count));
         for (BlockPos pos : brushables) {
@@ -495,7 +548,7 @@ public final class BattlefieldSystem1211 {
                         random.nextLong());
             }
         }
-        return new Placement(center, guaranteed, culture, brushables);
+        return new Placement(anchor, guaranteed, culture, brushables);
     }
 
     // Thick snow layers can enter the heightmap; they are cover, never an excavation floor.
@@ -504,22 +557,8 @@ public final class BattlefieldSystem1211 {
         return level.getBlockState(surface).is(Blocks.SNOW) ? surface.below() : surface;
     }
 
-    private static void clearVegetation(ServerLevel level, BlockPos pos) {
-        for (int offset = 0; offset < 3; offset++) {
-            BlockPos target = pos.above(offset);
-            BlockState state = level.getBlockState(target);
-            if (state.isAir()) continue;
-            // Snow is replaceable in vanilla, but is not vegetation. Preserve its exact layer count.
-            if (state.is(Blocks.SNOW)) break;
-            if (!isClearable(state) || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)
-                    || state.hasBlockEntity() || !state.getFluidState().isEmpty()) break;
-            level.setBlock(target, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-        }
-    }
-
-    private static boolean isClearable(BlockState state) {
-        return state.isAir() || state.is(Blocks.SNOW) || state.canBeReplaced() || state.is(BlockTags.REPLACEABLE)
-                || state.is(BlockTags.FLOWERS) || state.is(BlockTags.SAPLINGS);
+    private static boolean canWalkThrough(ServerLevel level, BlockPos pos, BlockState state) {
+        return state.getFluidState().isEmpty() && (state.is(Blocks.SNOW) || state.getCollisionShape(level, pos).isEmpty());
     }
 
     private static boolean isNaturalFloor(BlockState state) {

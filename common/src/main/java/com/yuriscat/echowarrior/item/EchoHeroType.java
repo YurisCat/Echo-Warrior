@@ -52,7 +52,8 @@ public enum EchoHeroType {
 			0.20,
 			40,
 			4
-	);
+	),
+	VIKING_BERSERKER("viking_berserker", 32.0, 7.0, 5.0, 0.30, 0.25, 24, 5);
 
 	private final String id;
 	private final String nameTranslationKey;

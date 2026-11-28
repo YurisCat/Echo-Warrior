@@ -99,7 +99,7 @@ public final class EchoCompassSystem1201 {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) tickPlayer(player);
     }
 
-    private static void tickPlayer(ServerPlayer player) {
+    static void tickPlayer(ServerPlayer player) {
         if (!hasCompass(player) || !player.level().dimension().equals(Level.OVERWORLD)) {
             TRACKING.remove(player.getUUID());
             LAST_RENDER_STATES.remove(player.getUUID());
@@ -128,12 +128,25 @@ public final class EchoCompassSystem1201 {
         }
         if (site == null && tracking.centerPos != 0L) releaseToSearch(tracking, now);
 
+        if (site != null && tracking.awaitingCloserSite && tracking.mode == Mode.OUTSIDE && now >= tracking.nextSearch) {
+            tracking.nextSearch = now + SEARCH_INTERVAL;
+            if (!data.hasPendingRelay(tracking.relayOrigin)) {
+                tracking.awaitingCloserSite = false;
+                var nearest = data.nearestActive(player.blockPosition(), SEARCH_RADIUS);
+                if (nearest != null) {
+                    site = nearest;
+                    tracking.centerPos = site.center().asLong();
+                }
+            }
+        }
+
         if (site == null && now >= tracking.nextSearch) {
             site = data.nearestActive(player.blockPosition(), SEARCH_RADIUS);
             tracking.nextSearch = now + SEARCH_INTERVAL;
             if (site != null) {
                 tracking.centerPos = site.center().asLong();
                 tracking.mode = Mode.OUTSIDE;
+                tracking.awaitingCloserSite = tracking.relayOrigin != null && data.hasPendingRelay(tracking.relayOrigin);
                 tracking.noTargetNotified = false;
                 data.clearSalvageTracker(player.getUUID());
             }
@@ -143,7 +156,8 @@ public final class EchoCompassSystem1201 {
             updateOutsideDetection(player, tracking, false, now);
             syncRenderState(player, new RenderState(EchoCompassItem1201.MODE_NO_TARGET, 0L));
             if (!tracking.noTargetNotified) {
-                sendMessage(player, Message.NO_NEARBY_SITE, 0);
+                sendMessage(player, tracking.relayOrigin != null && data.hasPendingRelay(tracking.relayOrigin)
+                        ? Message.RELAY_PENDING : Message.NO_NEARBY_SITE, 0);
                 tracking.noTargetNotified = true;
             }
             return;
@@ -152,7 +166,12 @@ public final class EchoCompassSystem1201 {
         double centerDistance = horizontalDistance(player.position(), site.center().getCenter());
         updateOutsideDetection(player, tracking, centerDistance <= OUTSIDE_SOUND_RADIUS, now);
         if (tracking.mode == Mode.INNER && centerDistance > INNER_RELEASE_RADIUS) tracking.mode = Mode.OUTSIDE;
-        else if (tracking.mode == Mode.OUTSIDE && centerDistance <= INNER_ENTER_RADIUS) tracking.mode = Mode.INNER;
+        else if (tracking.mode == Mode.OUTSIDE && centerDistance <= INNER_ENTER_RADIUS) {
+            tracking.mode = Mode.INNER;
+            tracking.awaitingCloserSite = false;
+            tracking.relayOrigin = site.center().asLong();
+            data.enterSite(site.center(), now);
+        }
 
         if (tracking.mode == Mode.INNER) {
             syncRenderState(player, new RenderState(EchoCompassItem1201.MODE_INNER, site.relic().asLong()));
@@ -362,6 +381,7 @@ public final class EchoCompassSystem1201 {
     private static void enterSalvage(Tracking tracking, BlockPos center, long now) {
         tracking.mode = Mode.SALVAGE;
         tracking.centerPos = center.asLong();
+        tracking.relayOrigin = center.asLong();
         tracking.lockedTarget = 0L;
         tracking.outOfRangeSince = 0L;
         tracking.lastPulseAt = now;
@@ -391,6 +411,7 @@ public final class EchoCompassSystem1201 {
             case SOUND_ENABLED -> Component.translatable("message.echo_warrior.echo_compass.sound_enabled");
             case SOUND_DISABLED -> Component.translatable("message.echo_warrior.echo_compass.sound_disabled");
             case ECHO_DETECTED -> Component.translatable("message.echo_warrior.echo_compass.echo_detected");
+            case RELAY_PENDING -> Component.translatable("message.echo_warrior.echo_compass.relay_pending");
             case NO_NEARBY_SITE -> Component.translatable("message.echo_warrior.echo_compass.no_nearby_site");
             case REMAINING_ECHOES -> Component.translatable("message.echo_warrior.echo_compass.remaining_echoes", value);
             case SITE_QUIET -> Component.translatable("message.echo_warrior.echo_compass.site_quiet");
@@ -408,13 +429,15 @@ public final class EchoCompassSystem1201 {
         return Math.sqrt(dx * dx + dz * dz);
     }
 
-    private enum Message { SOUND_ENABLED, SOUND_DISABLED, ECHO_DETECTED, NO_NEARBY_SITE, REMAINING_ECHOES, SITE_QUIET }
+    private enum Message { SOUND_ENABLED, SOUND_DISABLED, ECHO_DETECTED, NO_NEARBY_SITE, REMAINING_ECHOES, SITE_QUIET, RELAY_PENDING }
     private enum Mode { DORMANT, OUTSIDE, INNER, SALVAGE }
     record RenderState(int mode, long target) { }
 
     private static final class Tracking {
         private Mode mode = Mode.DORMANT;
         private long centerPos;
+        private boolean awaitingCloserSite;
+        private Long relayOrigin;
         private long lockedTarget;
         private long nextSearch;
         private long lastPulseAt;

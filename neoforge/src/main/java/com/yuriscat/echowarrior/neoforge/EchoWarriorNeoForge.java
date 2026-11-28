@@ -66,6 +66,7 @@ public final class EchoWarriorNeoForge {
 	}
 
 	private void registerContent(RegisterEvent event) {
+		event.register(Registries.PARTICLE_TYPE, helper -> com.yuriscat.echowarrior.ModParticles.register(registrar(helper)));
 		event.register(Registries.MOB_EFFECT, helper -> ModEffects.register(registrar(helper)));
 		event.register(Registries.ENTITY_TYPE, helper -> ModEntities.register(registrar(helper)));
 		event.register(Registries.BLOCK, helper -> ModBlocks.registerBlocks(registrar(helper)));

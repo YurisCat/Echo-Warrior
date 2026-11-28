@@ -1,0 +1,864 @@
+package com.yuriscat.echowarrior.entity;
+
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
+import com.yuriscat.echowarrior.EchoWarrior;
+import com.yuriscat.echowarrior.ModItems;
+import com.yuriscat.echowarrior.ModParticles;
+import com.yuriscat.echowarrior.binding.EchoBindingSystem;
+import com.yuriscat.echowarrior.entity.behavior.EchoActivityMovement;
+import com.yuriscat.echowarrior.entity.behavior.EchoFollowOwner;
+import com.yuriscat.echowarrior.entity.behavior.EchoSafeTeleport;
+import com.yuriscat.echowarrior.entity.behavior.EchoWaterSafety;
+import com.yuriscat.echowarrior.item.EchoHeroType;
+import com.yuriscat.echowarrior.item.EchoSkillScaling;
+import com.yuriscat.echowarrior.item.EchoAccessorySystem;
+import com.yuriscat.echowarrior.item.EchoRelicState;
+import com.yuriscat.echowarrior.item.EchoTalentSystem;
+import com.yuriscat.echowarrior.item.SummonerFuel;
+import com.yuriscat.echowarrior.progress.EchoExperienceSystem;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.behavior.BehaviorControl;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.tslat.smartbrainlib.api.SmartBrainOwner;
+import net.tslat.smartbrainlib.api.core.behaviour.custom.move.MoveToWalkTarget;
+import net.tslat.smartbrainlib.api.core.behaviour.custom.path.SetWalkTargetToAttackTarget;
+import net.tslat.smartbrainlib.api.core.behaviour.custom.target.InvalidateAttackTarget;
+import net.tslat.smartbrainlib.api.core.sensor.ExtendedSensor;
+import net.tslat.smartbrainlib.api.core.sensor.vanilla.NearbyLivingEntitySensor;
+import net.tslat.smartbrainlib.util.BrainUtil;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+public final class VikingBerserkerEchoEntity extends PathfinderMob
+		implements EchoWarriorEntity, SmartBrainOwner<VikingBerserkerEchoEntity>, GeoEntity,
+		GuandaoVisualBehavior.Host {
+	public static final byte VISUAL_NORMAL = 0;
+	public static final byte VISUAL_ALERT = 1;
+	public static final byte VISUAL_STARTLED = 2;
+	public static final byte VISUAL_HURT = 3;
+	public static final byte VISUAL_CURIOUS = 4;
+	public static final byte VISUAL_MUTUAL_GAZE = 5;
+	public static final byte VISUAL_CAUGHT = 6;
+	public static final byte VISUAL_LOCOMOTION = 7;
+	private static final EntityDataAccessor<Float> ATTENTION_X = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> ATTENTION_Y = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> ATTENTION_Z = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> EYE_ATTENTION_X = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> EYE_ATTENTION_Y = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> EYE_ATTENTION_Z = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Byte> VISUAL_REACTION = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.BYTE);
+	private static final EntityDataAccessor<Long> VISUAL_REACTION_UNTIL = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.LONG);
+	private static final EntityDataAccessor<Long> BLINK_START = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.LONG);
+	private static final EntityDataAccessor<Byte> BLINK_COUNT = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.BYTE);
+	private static final EntityDataAccessor<Byte> CURIOUS_TILT = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.BYTE);
+	private static final EntityDataAccessor<Integer> VISUAL_SEQUENCE = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Long> ATTENTION_STARTED_AT = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.LONG);
+	private static final EntityDataAccessor<Long> CAUGHT_REACTION_START = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.LONG);
+	private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
+	private final GuandaoVisualBehavior<VikingBerserkerEchoEntity> visualBehavior = new GuandaoVisualBehavior<>(this);
+	private final EchoTargetVisibilityMemory targetVisibility = new EchoTargetVisibilityMemory();
+	private final EchoCreeperTargeting creeperTargeting = new EchoCreeperTargeting();
+	private @Nullable EntityReference<LivingEntity> ownerReference;
+	private @Nullable UUID summonerUuid;
+	private long bindingGeneration;
+	private EchoRelicState.ActivityMode activityMode = EchoRelicState.ActivityMode.FOLLOW;
+	private EchoRelicState.AssistMode assistMode = EchoRelicState.AssistMode.SAFE;
+	private EchoRelicState.AlertMode alertMode = EchoRelicState.AlertMode.DEFENSIVE;
+	private int enabledSkills = EchoHeroType.VIKING_BERSERKER.allSkillsEnabledMask();
+	private Vec3 activityAnchor = Vec3.ZERO;
+	private long lastNaturalHealAt;
+	private static final int RAIDER = 0, HOOK = 1, RUSH = 2, SHIP = 3, RAGE = 4;
+	private static final int IDLE = 0, RIGHT = 1, LEFT = 2, HOOKING = 3, LEAP = 4, ROAR = 5;
+	private static final String[] CLIPS = {"idle", "attack_right", "attack_left", "hook_axe", "jump_slash", "blessing"};
+	private static final RawAnimation[] ACTION_CLIPS = java.util.Arrays.stream(CLIPS)
+			.map(name -> RawAnimation.begin().thenPlay("animation.viking_berserker." + name)).toArray(RawAnimation[]::new);
+	private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.viking_berserker.walk");
+	private static final RawAnimation REST = RawAnimation.begin().thenLoop("animation.viking_berserker.idle");
+	private static final EntityDataAccessor<Boolean> ENRAGED = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Float> SPEED = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.FLOAT);
+	private int rage, hasteStacks;
+	private long nextDecay, hookReady, rushReady, nextAttack, actionEnd, impactAt;
+	private boolean leftNext, impactDone;
+	private @Nullable UUID relicIdentity;
+	private boolean empoweredHook;
+	private Vec3 hookDirection = Vec3.ZERO;
+	private Vec3 swingAxis = Vec3.ZERO;
+	private @Nullable UUID actionTarget;
+	private Vec3 leapStart = Vec3.ZERO, leapEnd = Vec3.ZERO;
+	private long leapAt;
+
+	public boolean enraged() { return this.entityData.get(ENRAGED); }
+	public void setPreviewEnraged(boolean value) { if (level().isClientSide()) entityData.set(ENRAGED, value); }
+	public int rage() { return rage; }
+	public float attackSpeedMultiplier() { return 1F + rage / 100F + 0.10F * hasteStacks; }
+	UUID plunderIdentity() { return relicIdentity == null ? getUUID() : relicIdentity; }
+	private boolean busy() { return this.entityData.get(ACTION) != IDLE; }
+	private boolean skillEnabled(int slot) { return (enabledSkills & (1 << slot)) != 0; }
+	@Override public boolean isVisualCombatActive(long now) { return busy() || getTarget() != null; }
+
+	private void addRage(ServerLevel world, int points, boolean fromAttack) {
+		if (!skillEnabled(RAGE) || rage >= 100) return;
+		long now = world.getGameTime();
+		if (rage == 0) nextDecay = now + 20;
+		rage = Math.min(100, rage + points);
+		// The vanilla provider lifts the symbol half a block above its spawn point.
+		double spread = fromAttack ? 0.30 : 0.07;
+		world.sendParticles(ParticleTypes.ANGRY_VILLAGER, getX(), getY() + getBbHeight() - 0.26, getZ(),
+				fromAttack ? 3 : 1, spread, fromAttack ? 0.11 : 0.03, spread, 0);
+		if (rage == 100 && !enraged()) {
+			this.entityData.set(ENRAGED, true);
+			start(ROAR, now, 20, 8, null, 1F);
+		}
+	}
+
+	private void clearRage() {
+		rage = 0;
+		hasteStacks = 0;
+		if (this.entityData.get(ACTION) == ROAR) finishAction();
+		this.entityData.set(ENRAGED, false);
+	}
+
+	@Override
+	public void aiStep() {
+		if (level() instanceof ServerLevel world && !EchoBindingSystem.validateAndSnapshot(this, world)) {
+			discard();
+			return;
+		}
+		super.aiStep();
+		if (!(level() instanceof ServerLevel world) || !isAlive()) return;
+		long now = world.getGameTime();
+		LivingEntity owner = getOwner();
+		boolean ownerHere = owner instanceof Player player && player.isAlive() && !player.isSpectator() && player.level() == world;
+		if (!ownerHere) owner = this;
+		if (tickCount % 20 == 0) {
+			ItemStack relic = activeRelic();
+			applyRelicState(relic, false);
+			if (!relic.isEmpty()) tickNaturalHealing(world, relic);
+			if (getTarget() != null) EchoExperienceSystem.markParticipation(this, getTarget());
+		}
+		tickRage(now);
+		if (tickCount % 5 == 0 && !busy()) {
+			applySelectedCombatTarget(selectProtectiveTarget(owner));
+			enforceActivityBoundary(owner);
+		}
+		tickCombat(world, now);
+		EchoActivityMovement.tick(world, this, activityMode, activityAnchor,
+				getTarget() != null || busy() || visualBehavior.ownsMovement());
+		if (ownerHere) visualBehavior.tick(world, owner);
+		EchoWaterSafety.tick(world, this, owner, ownerHere && shouldFollowOwner());
+	}
+
+	void tickRage(long now) {
+		if (rage <= 0 || now < nextDecay) return;
+		int seconds = (int)Math.min(20, 1 + (now - nextDecay) / 20);
+		nextDecay += seconds * 20L;
+		if (enraged() && seconds == 1) heal(getMaxHealth() * 0.01F);
+		rage = Math.max(0, rage - 5 * seconds);
+		if (rage == 0) clearRage();
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (!level().isClientSide()) visualBehavior.tickBodyFacing(level().getGameTime());
+	}
+
+	private void start(int action, long now, int duration, int impact, @Nullable LivingEntity target, float speed) {
+		this.entityData.set(ACTION, action);
+		this.entityData.set(SPEED, speed);
+		actionEnd = now + Math.max(1, Math.round(duration / speed));
+		impactAt = now + Math.max(1, Math.round(impact / speed));
+		impactDone = false;
+		actionTarget = target == null ? null : target.getUUID();
+		getNavigation().stop();
+		if (target != null) turnVisualBodyToward(target.position(), 180);
+		if (action == LEFT || action == RIGHT)
+			swingAxis = facing(yBodyRot).yRot((float)Math.toRadians(action == RIGHT ? -14 : 14));
+		if (action == HOOKING) {
+			empoweredHook = enraged();
+			hookDirection = facing(yBodyRot);
+		}
+	}
+
+	private void finishAction() {
+		this.entityData.set(ACTION, IDLE);
+		actionTarget = null;
+	}
+
+	private void tickCombat(ServerLevel world, long now) {
+		int action = this.entityData.get(ACTION);
+		if (action != IDLE) {
+			getNavigation().stop();
+			if (action == LEAP && !impactDone && !advanceLeap(world, now)) {
+				finishAction();
+				return;
+			}
+			if (!impactDone && now >= impactAt && now < actionEnd) {
+				impactDone = true;
+				if (action == HOOKING) hookEnemies(world);
+				else if (action == ROAR) roarWave(world);
+				else strike(world, actionTarget != null && world.getEntity(actionTarget) instanceof LivingEntity target ? target : null);
+			}
+			if (now < actionEnd) return;
+			finishAction();
+		}
+		LivingEntity target = getTarget();
+		if (target == null || now < nextAttack || !canProtectAgainst(target) || !hasLineOfSight(target)) return;
+		double distance = distanceTo(target);
+		if (distance > 7.0) return;
+		if (distance > 2.5 + target.getBbWidth() / 2 && (!skillEnabled(HOOK) || now < hookReady)) return;
+		ItemStack relic = activeRelic();
+		int interval = Math.max(8, Math.round((relic.isEmpty() ? heroType().baseAttackIntervalTicks()
+				: EchoTalentSystem.attackIntervalTicks(this, relic)) / attackSpeedMultiplier()));
+		nextAttack = now + interval;
+		if (skillEnabled(HOOK) && now >= hookReady && random.nextFloat() < 0.25F && hasHookTarget(world, target)) {
+			hookReady = now + 120;
+			start(HOOKING, now, 34, 16, target, enraged() ? 1.5F : 1F);
+		} else if (distance <= 2.5 + target.getBbWidth() / 2) {
+			start(leftNext ? LEFT : RIGHT, now, 18, 8, target, (float)heroType().baseAttackIntervalTicks() / interval);
+			leftNext = !leftNext;
+		}
+	}
+
+	void strike(ServerLevel world, @Nullable LivingEntity target) {
+		if (!isAlive()) return;
+		boolean primaryInReach = target != null && target.isAlive() && isValidCombatEnemy(target) && canProtectAgainst(target)
+				&& hasLineOfSight(target) && distanceTo(target) <= 3.0 + target.getBbWidth() * 0.5;
+		int action = entityData.get(ACTION);
+		List<LivingEntity> nearby = action == LEFT || action == RIGHT
+				? world.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(2.6, 0.6, 2.6),
+						enemy -> enemy != target && inAxeArc(enemy, swingAxis))
+				: List.of();
+		resolveHits(world, primaryInReach ? target : null, nearby);
+	}
+
+	void resolveHits(ServerLevel world, @Nullable LivingEntity target, List<LivingEntity> secondary) {
+		float attack = (float)getAttributeValue(Attributes.ATTACK_DAMAGE);
+		float damage = entityData.get(ACTION) == LEAP ? EchoSkillScaling.vikingLeapDamage(attack) : attack;
+		boolean active = enraged();
+		int gained = target != null && damageTarget(world, target, damage, active) ? 10 : 0;
+		for (LivingEntity extra : secondary) {
+			if (!isAlive()) return;
+			if (extra.isAlive() && damageTarget(world, extra, EchoSkillScaling.vikingSweepDamage(attack), active))
+				gained = Math.min(30, gained + 3);
+		}
+		finishAttack(world, gained, active);
+	}
+
+	private void finishAttack(ServerLevel world, int gained, boolean wasEnraged) {
+		if (gained <= 0 || !isAlive()) return;
+		if (wasEnraged && random.nextFloat() < 0.30F) hasteStacks = Math.min(5, hasteStacks + 1);
+		addRage(world, gained, true);
+	}
+
+	private boolean inAxeArc(LivingEntity enemy, Vec3 axis) {
+		Vec3 offset = enemy.position().subtract(position()).multiply(1, 0, 1);
+		double distance = offset.length();
+		return enemy.isAlive() && distance <= 2.35 + enemy.getBbWidth() * 0.5
+				&& axis.dot(offset) >= distance * 0.643 // 100-degree sweep
+				&& isValidCombatEnemy(enemy) && canProtectAgainst(enemy) && hasLineOfSight(enemy);
+	}
+
+	private boolean damageTarget(ServerLevel world, LivingEntity target, float damage, boolean active) {
+		boolean raider = skillEnabled(RAIDER);
+		if (raider && target.getType().builtInRegistryHolder().is(VikingPlunder.RAIDER_TARGETS)) damage *= 2;
+		float before = target.getHealth();
+		DamageSource source = damageSources().mobAttack(this);
+		if (!target.hurtServer(world, source, damage)) return false;
+		float dealt = before - target.getHealth();
+		if (dealt <= 0 || !isAlive()) return false;
+		EchoExperienceSystem.markParticipation(this, target);
+		if (raider) {
+			VikingPlunder.trySteal(world, this, target, source);
+			if (active && random.nextFloat() < 0.30F) heal(dealt * 0.10F);
+		}
+		return true;
+	}
+
+	private void roarWave(ServerLevel world) {
+		world.sendParticles(ModParticles.VIKING_RAGE_WAVE, getX(), getY() + 0.86, getZ(), 1, 0, 0, 0, 0);
+		world.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_KNOCKBACK,
+				getSoundSource(), 0.8F, 0.65F);
+		for (LivingEntity enemy : world.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(3.25, 1, 3.25),
+				target -> target.isAlive() && distanceToSqr(target) <= 3.25 * 3.25
+						&& isValidCombatEnemy(target) && canProtectAgainst(target) && hasLineOfSight(target))) {
+			Vec3 outward = enemy.position().subtract(position());
+			if (outward.horizontalDistanceSqr() < 1e-6) outward = facing(yBodyRot);
+			enemy.knockback(0.55, -outward.x, -outward.z);
+		}
+	}
+
+	private boolean inHookSector(LivingEntity enemy, Vec3 direction) {
+		Vec3 offset = enemy.position().subtract(position());
+		double length = offset.horizontalDistance();
+		return length >= 2.75 && length <= 7 && Math.abs(offset.y) <= 2
+				&& direction.dot(offset.multiply(1, 0, 1)) >= length * 0.5
+				&& enemy.isAlive() && isValidCombatEnemy(enemy) && canProtectAgainst(enemy) && hasLineOfSight(enemy);
+	}
+
+	private boolean hasHookTarget(ServerLevel world, LivingEntity target) {
+		Vec3 direction = target.position().subtract(position()).multiply(1, 0, 1).normalize();
+		return !world.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(7, 2, 7),
+				enemy -> inHookSector(enemy, direction)).isEmpty();
+	}
+
+	private void hookEnemies(ServerLevel world) {
+		Vec3 direction = hookDirection;
+		Vec3 front = position().add(direction.scale(1.45));
+		float attack = (float)getAttributeValue(Attributes.ATTACK_DAMAGE);
+		float hookDamage = EchoSkillScaling.vikingHookDamage(attack);
+		int armorBreak = EchoSkillScaling.vikingArmorBreak(attack);
+		boolean active = enraged();
+		int hits = 0;
+		for (LivingEntity enemy : world.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(7, 2, 7),
+				candidate -> inHookSector(candidate, direction))) {
+			if (!isAlive()) break;
+			Vec3 start = enemy.position();
+			Vec3 pull = front.subtract(start).multiply(1, 0, 1);
+			// Swept movement observes walls and the target's own collision box.
+			enemy.move(MoverType.SELF, pull);
+			VikingControl.apply(enemy, empoweredHook, armorBreak);
+			Vec3 path = enemy.position().subtract(start);
+			// A zero-count vanilla particle packet delivers the exact displacement to the provider.
+			world.sendParticles(ModParticles.VIKING_HOOK_BITE, start.x, start.y + enemy.getBbHeight() * 0.55,
+					start.z, 0, path.x, path.y, path.z, 1);
+			double reach = 0.6 + enemy.getBbWidth() * 0.5;
+			if (enemy.isAlive() && enemy.position().subtract(front).horizontalDistanceSqr() <= reach * reach
+					&& hasLineOfSight(enemy) && damageTarget(world, enemy, hookDamage, active)) hits++;
+			// Hold the landing point through the hit's normal knockback.
+			enemy.setDeltaMovement(Vec3.ZERO);
+		}
+		if (hits > 0) finishAttack(world, Math.min(30, 10 + (hits - 1) * 3), active);
+	}
+
+	@Override
+	protected float getDamageAfterMagicAbsorb(DamageSource source, float damage) {
+		float result = super.getDamageAfterMagicAbsorb(source, damage);
+		if (!skillEnabled(SHIP)) return result;
+		Vec3 origin = source.getSourcePosition();
+		Vec3 incoming = origin == null ? Vec3.ZERO : origin.subtract(position()).multiply(1, 0, 1);
+		if (source.getDirectEntity() instanceof Projectile shot && shot.getDeltaMovement().horizontalDistanceSqr() > 1E-6)
+			incoming = shot.getDeltaMovement().reverse().multiply(1, 0, 1);
+		if (facing(yBodyRot).dot(incoming) >= -1E-6) return result;
+		return result * (enraged() || source.is(DamageTypeTags.IS_PROJECTILE) || source.getDirectEntity() instanceof Projectile ? 0.50F : 0.75F);
+	}
+
+	@Override
+	public boolean hurtServer(ServerLevel world, DamageSource source, float damage) {
+		if (entityData.get(ACTION) == ROAR && world.getGameTime() < actionEnd
+				&& !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+		Entity attacker = source.getEntity();
+		LivingEntity owner = getOwner();
+		if (owner != null && (attacker == owner || attacker instanceof EchoWarriorEntity other && other.getOwner() == owner)) return false;
+		float before = getHealth();
+		boolean hit = super.hurtServer(world, source, damage);
+		if (hit && isAlive() && before > getHealth()) {
+			long now = world.getGameTime();
+			LivingEntity enemy = attacker instanceof LivingEntity living ? living : null;
+			visualBehavior.onHurt(now, enemy);
+			if (canProtectAgainst(enemy)) creeperTargeting.authorizeReactive(this, enemy, now);
+			addRage(world, 5, false);
+			if (skillEnabled(RUSH) && now >= rushReady) {
+				if (!enraged()) {
+					addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, 12, 3, false, false));
+					rushReady = now + 100;
+				} else if (!busy() && enemy != null && canProtectAgainst(enemy) && hasLineOfSight(enemy)
+						&& onGround() && tryLeap(world, enemy, now)) rushReady = now + 100;
+			}
+		}
+		reflectModuleMeleeDamage(world, source, before);
+		return hit;
+	}
+
+	private boolean tryLeap(ServerLevel world, LivingEntity enemy, long now) {
+		Vec3 towards = enemy.position().subtract(position()).multiply(1, 0, 1);
+		double distance = towards.length();
+		if (distance < 4 || distance > 10 || Math.abs(enemy.getY() - getY()) > 3) return false;
+		Vec3 end = enemy.position().subtract(towards.normalize().scale(1.35));
+		var floor = net.minecraft.core.BlockPos.containing(end.add(0, -0.05, 0));
+		if (!world.getBlockState(floor).isFaceSturdy(world, floor, net.minecraft.core.Direction.UP)
+				|| !world.getFluidState(floor.above()).isEmpty() || world.getBlockState(floor.above()).is(net.minecraft.tags.BlockTags.FIRE)
+				|| world.getBlockState(floor).is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)) return false;
+		leapStart = position();
+		leapEnd = end;
+		for (int step = 1; step <= 16; step++) {
+			if (!world.noCollision(this, getBoundingBox().move(arc(step / 16.0).subtract(position())))) return false;
+		}
+		leapAt = now;
+		start(LEAP, now, 25, 16, enemy, 1F);
+		return true;
+	}
+
+	private Vec3 arc(double t) { return leapStart.lerp(leapEnd, t).add(0, 5.6 * t * (1-t), 0); }
+
+	private boolean advanceLeap(ServerLevel world, long now) {
+		Vec3 next = arc(Math.clamp((now - leapAt) / 16.0, 0.0, 1.0));
+		Vec3 step = next.subtract(position());
+		if (!world.noCollision(this, getBoundingBox().move(step))) return false;
+		move(MoverType.SELF, step);
+		setDeltaMovement(Vec3.ZERO);
+		fallDistance = 0;
+		return position().distanceToSqr(next) < 0.03;
+	}
+
+	@Override
+	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+		controllers.add(new AnimationController<VikingBerserkerEchoEntity>("movement", 3,
+				test -> test.setAndContinue(!busy() && test.isMoving() ? WALK : REST)));
+		controllers.add(new AnimationController<VikingBerserkerEchoEntity>("action", 0, test -> {
+			test.setControllerSpeed(this.entityData.get(SPEED));
+			int action = this.entityData.get(ACTION);
+			return action == IDLE ? PlayState.STOP : test.setAndContinue(ACTION_CLIPS[action]);
+		}));
+	}
+
+	@Override public void recallTo(Player player) {
+		finishAction();
+		EchoSafeTeleport.teleportBesideOwner(this, player);
+	}
+
+	@Override public void dismiss() { discard(); }
+
+	@Override public void writeMigrationState(CompoundTag tag) {
+		tag.putInt("Rage", rage);
+		tag.putBoolean("Enraged", enraged());
+		tag.putInt("HasteStacks", hasteStacks);
+		tag.putLong("NextDecay", nextDecay);
+		tag.putLong("HookReady", hookReady);
+		tag.putLong("RushReady", rushReady);
+		tag.putLong("NextAttack", Math.max(nextAttack, actionEnd));
+		if (entityData.get(ACTION) == ROAR) {
+			tag.putLong("BlessingEnds", actionEnd);
+			tag.putLong("BlessingWaveAt", impactAt);
+			tag.putBoolean("BlessingWaveSent", impactDone);
+		}
+	}
+
+	@Override public void readMigrationState(CompoundTag tag) {
+		rage = Math.clamp(tag.getIntOr("Rage", 0), 0, 100);
+		this.entityData.set(ENRAGED, rage > 0 && tag.getBooleanOr("Enraged", false));
+		hasteStacks = enraged() ? Math.clamp(tag.getIntOr("HasteStacks", 0), 0, 5) : 0;
+		nextDecay = tag.getLongOr("NextDecay", 0);
+		hookReady = tag.getLongOr("HookReady", 0);
+		rushReady = tag.getLongOr("RushReady", 0);
+		nextAttack = tag.getLongOr("NextAttack", 0);
+		long now = level().getGameTime();
+		long blessingEnds = tag.getLongOr("BlessingEnds", 0);
+		if (enraged() && blessingEnds > now && blessingEnds <= now + 20) {
+			entityData.set(ACTION, ROAR);
+			entityData.set(SPEED, 1F);
+			actionEnd = blessingEnds;
+			impactAt = tag.getLongOr("BlessingWaveAt", blessingEnds - 12);
+			impactDone = tag.getBooleanOr("BlessingWaveSent", false) || impactAt < now;
+		}
+	}
+	public VikingBerserkerEchoEntity(EntityType<? extends VikingBerserkerEchoEntity> type, Level level) {
+		super(type, level);
+		this.setPersistenceRequired();
+	}
+
+	public static AttributeSupplier.Builder createAttributes() {
+		return PathfinderMob.createMobAttributes()
+				.add(Attributes.MAX_HEALTH, EchoHeroType.VIKING_BERSERKER.baseMaximumHealth())
+				.add(Attributes.ARMOR, EchoHeroType.VIKING_BERSERKER.baseArmor())
+				.add(Attributes.ATTACK_DAMAGE, EchoHeroType.VIKING_BERSERKER.baseAttackDamage())
+				.add(Attributes.MOVEMENT_SPEED, EchoHeroType.VIKING_BERSERKER.baseMovementSpeed())
+				.add(Attributes.FOLLOW_RANGE, 32.0)
+				.add(Attributes.KNOCKBACK_RESISTANCE, EchoHeroType.VIKING_BERSERKER.baseKnockbackResistance());
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(ATTENTION_X, 0.0F);
+		builder.define(ENRAGED, false);
+		builder.define(ACTION, 0);
+		builder.define(SPEED, 1.0F);
+		builder.define(ATTENTION_Y, 0.0F);
+		builder.define(ATTENTION_Z, 0.0F);
+		builder.define(EYE_ATTENTION_X, 0.0F);
+		builder.define(EYE_ATTENTION_Y, 0.0F);
+		builder.define(EYE_ATTENTION_Z, 0.0F);
+		builder.define(VISUAL_REACTION, VISUAL_NORMAL);
+		builder.define(VISUAL_REACTION_UNTIL, 0L);
+		builder.define(BLINK_START, -100L);
+		builder.define(BLINK_COUNT, (byte)0);
+		builder.define(CURIOUS_TILT, (byte)0);
+		builder.define(VISUAL_SEQUENCE, 0);
+		builder.define(ATTENTION_STARTED_AT, 0L);
+		builder.define(CAUGHT_REACTION_START, -100L);
+	}
+
+	@Override
+	protected void registerGoals() {
+		this.goalSelector.addGoal(0, new FloatGoal(this));
+	}
+
+	@Override
+	public List<? extends ExtendedSensor<?>> getSensors(VikingBerserkerEchoEntity owner) {
+		return List.of(new NearbyLivingEntitySensor<VikingBerserkerEchoEntity>());
+	}
+
+	@Override
+	public List<? extends BehaviorControl<?>> getAlwaysRunningBehaviours(VikingBerserkerEchoEntity owner) {
+		return List.of(new MoveToWalkTarget<>());
+	}
+
+	@Override
+	public List<? extends BehaviorControl<?>> getIdleBehaviours(VikingBerserkerEchoEntity owner) {
+		return List.of(new EchoFollowOwner<VikingBerserkerEchoEntity>());
+	}
+
+	@Override
+	public List<? extends BehaviorControl<?>> getFightingBehaviours(VikingBerserkerEchoEntity owner) {
+		return List.of(new InvalidateAttackTarget<VikingBerserkerEchoEntity>(),
+				new SetWalkTargetToAttackTarget<VikingBerserkerEchoEntity>().speedModifier(1.0F).closeEnoughDist(2));
+	}
+
+	private @Nullable LivingEntity selectProtectiveTarget(LivingEntity owner) {
+		long now = this.level().getGameTime();
+		this.creeperTargeting.validate(this, now, this::canProtectAgainst);
+		LivingEntity ownAttacker = this.getLastHurtByMob();
+		if (isRecentWithin(this, this.getLastHurtByMobTimestamp(), EchoTargetVisibilityMemory.GRACE_TICKS)
+				&& canProtectAgainst(ownAttacker)) {
+			this.creeperTargeting.authorizeReactive(this, ownAttacker, now);
+			this.targetVisibility.observe(this, ownAttacker, now);
+			return ownAttacker;
+		}
+		if (this.alertMode == EchoRelicState.AlertMode.PEACEFUL) return null;
+		LivingEntity ownerAttacker = owner.getLastHurtByMob();
+		if (isRecentWithin(owner, owner.getLastHurtByMobTimestamp(), EchoTargetVisibilityMemory.GRACE_TICKS)
+				&& canProtectAgainst(ownerAttacker)) {
+			this.creeperTargeting.authorizeReactive(this, ownerAttacker, now);
+			this.targetVisibility.observe(this, ownerAttacker, now);
+			return ownerAttacker;
+		}
+		LivingEntity ownerTarget = EchoAssistPolicy.followsOwner(this) ? owner.getLastHurtMob() : null;
+		if (isRecentWithin(owner, owner.getLastHurtMobTimestamp(), EchoTargetVisibilityMemory.GRACE_TICKS)
+				&& canProtectAgainst(ownerTarget)) {
+			this.creeperTargeting.authorizeReactive(this, ownerTarget, now);
+			this.targetVisibility.observe(this, ownerTarget, now);
+			return ownerTarget;
+		}
+		LivingEntity current = this.getTarget();
+		if (canProtectAgainst(current) && this.creeperTargeting.canTarget(this, current, now, false)
+				&& this.targetVisibility.canRetain(this, current, now)) return current;
+		if (this.alertMode != EchoRelicState.AlertMode.AGGRESSIVE) return null;
+		double range = EchoAccessorySystem.proactiveRange(this, 16.0,
+				this.activityMode == EchoRelicState.ActivityMode.WAIT);
+		AABB box = this.activityMode == EchoRelicState.ActivityMode.WAIT
+				? new AABB(this.activityAnchor.x - range, this.activityAnchor.y - 4.0, this.activityAnchor.z - range,
+					this.activityAnchor.x + range, this.activityAnchor.y + 4.0, this.activityAnchor.z + range)
+				: this.getBoundingBox().inflate(range);
+		LivingEntity selected = this.level().getEntitiesOfClass(Monster.class, box,
+				candidate -> canProtectAgainst(candidate)
+						&& this.creeperTargeting.canTarget(this, candidate, now,
+								EchoAccessorySystem.has(this, ModItems.CAT_BELL_FISH_CHARM_ACCESSORY))
+						&& this.hasLineOfSight(candidate)).stream()
+				.min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+		this.targetVisibility.observe(this, selected, now);
+		return selected;
+	}
+
+	private void applySelectedCombatTarget(@Nullable LivingEntity target) {
+		if (target != null) {
+			BrainUtil.setTargetOfEntity(this, target);
+			return;
+		}
+		this.setTarget(null);
+		this.targetVisibility.clear();
+		BrainUtil.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
+	}
+
+	private static boolean isRecent(LivingEntity source, int timestamp) {
+		return timestamp > 0 && source.tickCount - timestamp <= 100;
+	}
+
+	private static boolean isRecentWithin(LivingEntity source, int timestamp, int ticks) {
+		return timestamp > 0 && source.tickCount - timestamp <= ticks;
+	}
+
+	private boolean canProtectAgainst(@Nullable LivingEntity target) {
+		if (target == null || !target.isAlive() || this.distanceToSqr(target) > 1024.0 || !this.canAttack(target)) return false;
+		if (this.activityMode == EchoRelicState.ActivityMode.WAIT) return target.position().distanceToSqr(this.activityAnchor) <= 64.0;
+		if (this.activityMode == EchoRelicState.ActivityMode.WANDER) return target.position().distanceToSqr(this.activityAnchor) <= 256.0;
+		return true;
+	}
+
+	private boolean isValidCombatEnemy(LivingEntity target) {
+		if (!this.canAttack(target)) return false;
+		if (target == this.getTarget() || target instanceof Monster) return true;
+		if (target == this.getLastHurtByMob() && isRecent(this, this.getLastHurtByMobTimestamp())) return true;
+		LivingEntity owner = this.getOwner();
+		return owner != null && (
+				target == owner.getLastHurtByMob() && isRecent(owner, owner.getLastHurtByMobTimestamp())
+						|| EchoAssistPolicy.followsOwner(this) && target == owner.getLastHurtMob() && isRecent(owner, owner.getLastHurtMobTimestamp())
+		);
+	}
+
+	private void enforceActivityBoundary(LivingEntity owner) {
+		LivingEntity target = this.getTarget();
+		Vec3 center = this.activityMode == EchoRelicState.ActivityMode.FOLLOW ? owner.position() : this.activityAnchor;
+		double giveUp = this.activityMode == EchoRelicState.ActivityMode.WAIT ? 8.0
+				: this.activityMode == EchoRelicState.ActivityMode.WANDER ? 24.0 : 32.0;
+		if (target != null && target.position().distanceToSqr(center) > giveUp * giveUp) {
+			BrainUtil.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
+			this.setTarget(null);
+		}
+	}
+
+	@Override
+    public EchoRelicState.AssistMode assistMode() { return this.assistMode; }
+
+	@Override
+	public boolean canAttack(LivingEntity target) {
+        if (!EchoAssistPolicy.allowsTarget(this, target)) return false;
+		LivingEntity owner = this.getOwner();
+		if (target == this || target == owner || target.isAlliedTo(this) || owner != null && owner.isAlliedTo(target)) return false;
+		if (target instanceof Player player && (player.isCreative() || player.isSpectator())) return false;
+		if (target instanceof EchoWarriorEntity echo && owner != null && owner == echo.getOwner()) return false;
+		if (target instanceof OwnableEntity ownable && owner != null && ownable.getRootOwner() == owner) return false;
+		return super.canAttack(target);
+	}
+
+	@Override
+	protected boolean considersEntityAsAlly(Entity other) {
+		LivingEntity owner = this.getOwner();
+		if (other == owner) return true;
+		if (other instanceof EchoWarriorEntity echo && owner != null && owner == echo.getOwner()) return true;
+		return owner != null && owner.isAlliedTo(other) || super.considersEntityAsAlly(other);
+	}
+
+	public Vec3 getSyncedAttentionPoint() {
+		return new Vec3(this.entityData.get(ATTENTION_X), this.entityData.get(ATTENTION_Y), this.entityData.get(ATTENTION_Z));
+	}
+
+	public Vec3 getSyncedEyeAttentionPoint() {
+		return new Vec3(this.entityData.get(EYE_ATTENTION_X), this.entityData.get(EYE_ATTENTION_Y), this.entityData.get(EYE_ATTENTION_Z));
+	}
+
+	public byte getVisualReaction() { return this.entityData.get(VISUAL_REACTION); }
+	public long getVisualReactionUntil() { return this.entityData.get(VISUAL_REACTION_UNTIL); }
+	public long getBlinkStart() { return this.entityData.get(BLINK_START); }
+	public byte getBlinkCount() { return this.entityData.get(BLINK_COUNT); }
+	public byte getCuriousTilt() { return this.entityData.get(CURIOUS_TILT); }
+	public int getVisualSequence() { return this.entityData.get(VISUAL_SEQUENCE); }
+	public long getAttentionStartedAt() { return this.entityData.get(ATTENTION_STARTED_AT); }
+	public long getCaughtReactionStart() { return this.entityData.get(CAUGHT_REACTION_START); }
+
+	@Override
+	public void setVisualAttentionPoint(Vec3 point) {
+		this.entityData.set(ATTENTION_X, (float)point.x);
+		this.entityData.set(ATTENTION_Y, (float)point.y);
+		this.entityData.set(ATTENTION_Z, (float)point.z);
+	}
+
+	@Override
+	public void setVisualEyeAttentionPoint(Vec3 point) {
+		this.entityData.set(EYE_ATTENTION_X, (float)point.x);
+		this.entityData.set(EYE_ATTENTION_Y, (float)point.y);
+		this.entityData.set(EYE_ATTENTION_Z, (float)point.z);
+	}
+
+	@Override
+	public void setVisualReaction(byte reaction, long until) {
+		this.entityData.set(VISUAL_REACTION, reaction);
+		this.entityData.set(VISUAL_REACTION_UNTIL, until);
+	}
+
+	@Override
+	public void setVisualBlink(long start, byte count) {
+		this.entityData.set(BLINK_START, start);
+		this.entityData.set(BLINK_COUNT, count);
+	}
+
+	@Override public void setVisualCuriousTilt(byte tilt) { this.entityData.set(CURIOUS_TILT, tilt); }
+	@Override public void bumpVisualSequence() { this.entityData.set(VISUAL_SEQUENCE, this.entityData.get(VISUAL_SEQUENCE) + 1); }
+	@Override public void setVisualAttentionStartedAt(long startedAt) { this.entityData.set(ATTENTION_STARTED_AT, startedAt); }
+	@Override public void setVisualCaughtReactionStart(long startedAt) { this.entityData.set(CAUGHT_REACTION_START, startedAt); }
+	@Override public float visualBodyYaw() { return this.yBodyRot; }
+
+	@Override
+	public void turnVisualBodyToward(Vec3 point, float maxDegrees) {
+		float desiredYaw = yawToward(this.getX(), this.getZ(), point.x, point.z);
+		float delta = Mth.wrapDegrees(desiredYaw - this.yBodyRot);
+		this.yBodyRot += Mth.clamp(delta, -maxDegrees, maxDegrees);
+		this.setYRot(this.yBodyRot);
+	}
+
+	@Override
+	public boolean canBreatheUnderwater() {
+		return true;
+	}
+
+	private void tickNaturalHealing(ServerLevel level, ItemStack relic) {
+		long now = level.getGameTime();
+		if (this.getHealth() >= this.getMaxHealth() || this.getTarget() != null || busy()
+				|| this.tickCount - this.getLastHurtByMobTimestamp() < 100 || now - this.lastNaturalHealAt < 40L) return;
+		if (this.summonerUuid == null
+				|| !EchoBindingSystem.consumeFractionalFuel(level, this.summonerUuid, SummonerFuel.healCost(relic))) return;
+		this.heal(1.0F);
+		this.lastNaturalHealAt = now;
+		level.sendParticles(ParticleTypes.SOUL, this.getX(), this.getY() + 1.0, this.getZ(), 2, 0.15, 0.3, 0.15, 0.0);
+	}
+
+	@Override
+	public void bindTo(Player owner, UUID summonerUuid) {
+		this.ownerReference = EntityReference.of(owner);
+		this.summonerUuid = summonerUuid;
+		this.activityAnchor = this.position();
+		this.visualBehavior.bindTo(owner);
+	}
+
+	@Override
+	public void applyRelicState(ItemStack relic, boolean resetAnchor) {
+		if (relic.isEmpty()) return;
+		String relicId = EchoRelicState.relicId(relic);
+		if (!relicId.isEmpty() && (relicIdentity == null || !relicId.equals(relicIdentity.toString()))) {
+			try { relicIdentity = UUID.fromString(relicId); }
+			catch (IllegalArgumentException invalidId) { relicIdentity = null; }
+		}
+		EchoRelicState.ActivityMode previousActivity = this.activityMode;
+		EchoRelicState.AssistMode previousAssist = this.assistMode;
+		EchoRelicState.AlertMode previousAlert = this.alertMode;
+
+		this.activityMode = EchoRelicState.activityMode(relic);
+		this.alertMode = EchoRelicState.alertMode(relic);
+		this.assistMode = EchoRelicState.assistMode(relic);
+		this.enabledSkills = EchoRelicState.enabledSkills(relic);
+		if (!skillEnabled(RAGE)) clearRage();
+		if (previousActivity != this.activityMode || previousAlert != this.alertMode || previousAssist != this.assistMode || resetAnchor) {
+			this.setTarget(null);
+			this.targetVisibility.clear();
+			BrainUtil.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
+		}
+		if (previousActivity != this.activityMode || resetAnchor) EchoActivityMovement.reset(this);
+		if (resetAnchor || this.activityAnchor == Vec3.ZERO) this.activityAnchor = this.position();
+		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(EchoRelicState.maximumHealth(relic));
+		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(EchoRelicState.attackDamage(relic));
+		this.getAttribute(Attributes.ARMOR).setBaseValue(EchoRelicState.armor(relic));
+		this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(EchoRelicState.movementSpeed(relic));
+		this.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(EchoRelicState.knockbackResistance(relic));
+		this.applyModuleState();
+		if (this.getHealth() > this.getMaxHealth()) this.setHealth(this.getMaxHealth());
+	}
+
+	@Override public LivingEntity livingEntity() { return this; }
+	@Override public EchoHeroType heroType() { return EchoHeroType.VIKING_BERSERKER; }
+	@Override public boolean shouldFollowOwner() { return this.activityMode == EchoRelicState.ActivityMode.FOLLOW && !busy(); }
+	@Override public boolean isFollowMovementSuppressed() { return busy() || this.visualBehavior.ownsMovement(); }
+	@Override public @Nullable UUID getOwnerUuid() {
+		if (this.level() instanceof ServerLevel level && this.summonerUuid != null) {
+			return EchoBindingSystem.controllerId(level, this.summonerUuid);
+		}
+		LivingEntity owner = getOwner();
+		return owner == null ? null : owner.getUUID();
+	}
+	@Override public @Nullable UUID getSummonerUuid() { return this.summonerUuid; }
+	@Override public long getBindingGeneration() { return this.bindingGeneration; }
+	@Override public void setBindingGeneration(long generation) { this.bindingGeneration = Math.max(0L, generation); }
+	@Override public @Nullable EntityReference<LivingEntity> getOwnerReference() { return this.ownerReference; }
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		EntityReference.store(this.ownerReference, output, "EchoOwner");
+		if (this.summonerUuid != null) output.putString("SummonerUuid", this.summonerUuid.toString());
+		output.putLong("BindingGeneration", this.bindingGeneration);
+		output.putInt("ActivityMode", this.activityMode.ordinal());
+		output.putInt("AssistMode", this.assistMode.ordinal());
+		output.putInt("AlertMode", this.alertMode.ordinal());
+		output.putInt("EnabledSkills", this.enabledSkills);
+		output.putDouble("ActivityAnchorX", this.activityAnchor.x);
+		output.putDouble("ActivityAnchorY", this.activityAnchor.y);
+		output.putDouble("ActivityAnchorZ", this.activityAnchor.z);
+		output.putLong("LastNaturalHealAt", this.lastNaturalHealAt);
+		CompoundTag combat = new CompoundTag();
+		writeMigrationState(combat);
+		output.store("VikingCombat", CompoundTag.CODEC, combat);
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.ownerReference = EntityReference.readWithOldOwnerConversion(input, "EchoOwner", this.level());
+		try { this.summonerUuid = UUID.fromString(input.getStringOr("SummonerUuid", "")); }
+		catch (IllegalArgumentException ignored) { this.summonerUuid = null; }
+		this.bindingGeneration = input.getLongOr("BindingGeneration", 0L);
+		this.activityMode = EchoRelicState.ActivityMode.byOrdinal(input.getIntOr("ActivityMode", 0));
+		this.assistMode = EchoRelicState.AssistMode.byOrdinal(input.getIntOr("AssistMode", 1));
+		this.alertMode = EchoRelicState.AlertMode.byOrdinal(input.getIntOr("AlertMode", 1));
+		this.enabledSkills = input.getIntOr("EnabledSkills", EchoHeroType.VIKING_BERSERKER.allSkillsEnabledMask());
+		this.activityAnchor = new Vec3(input.getDoubleOr("ActivityAnchorX", this.getX()),
+			input.getDoubleOr("ActivityAnchorY", this.getY()), input.getDoubleOr("ActivityAnchorZ", this.getZ()));
+		this.lastNaturalHealAt = input.getLongOr("LastNaturalHealAt", 0L);
+		input.read("VikingCombat", CompoundTag.CODEC).ifPresent(this::readMigrationState);
+	}
+
+	@Override protected boolean shouldDropLoot(ServerLevel level) { return false; }
+	@Override public AnimatableInstanceCache getAnimatableInstanceCache() { return this.animationCache; }
+
+	private static Vec3 facing(float yaw) {
+		double radians = Math.toRadians(yaw);
+		return new Vec3(-Math.sin(radians), 0.0, Math.cos(radians));
+	}
+
+	private static float yawToward(double fromX, double fromZ, double targetX, double targetZ) {
+		return (float)(Math.atan2(targetZ - fromZ, targetX - fromX) * 180.0 / Math.PI) - 90.0F;
+	}
+
+}

@@ -45,6 +45,7 @@ public final class EchoWarriorFabric implements ModInitializer {
 	}
 
 	private static void registerContent() {
+		com.yuriscat.echowarrior.ModParticles.register((id, value) -> Registry.register(BuiltInRegistries.PARTICLE_TYPE, id, value));
 		ModEffects.register((id, value) -> Registry.register(BuiltInRegistries.MOB_EFFECT, id, value));
 		ModEntities.register((id, value) -> Registry.register(BuiltInRegistries.ENTITY_TYPE, id, value));
 		ModBlocks.registerBlocks((id, value) -> Registry.register(BuiltInRegistries.BLOCK, id, value));

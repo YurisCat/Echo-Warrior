@@ -24,6 +24,8 @@ public final class ModEffects {
 	public static Holder<MobEffect> HUITZILOPOCHTLI_BLESSING;
 	public static Holder<MobEffect> OBSIDIAN_WOUND;
 	public static Holder<MobEffect> BLEEDING;
+	public static Holder<MobEffect> HOOK_STUN;
+	public static Holder<MobEffect> HOOK_ARMOR_BREAK;
 
 	private ModEffects() {
 	}
@@ -35,6 +37,8 @@ public final class ModEffects {
 		HUITZILOPOCHTLI_BLESSING = register(registrar, "huitzilopochtli_blessing", HUITZILOPOCHTLI_BLESSING_VALUE);
 		OBSIDIAN_WOUND = register(registrar, "obsidian_wound", OBSIDIAN_WOUND_VALUE);
 		BLEEDING = register(registrar, "bleeding", BLEEDING_VALUE);
+		HOOK_STUN = register(registrar, "hook_stun", new com.yuriscat.echowarrior.entity.VikingControl(false));
+		HOOK_ARMOR_BREAK = register(registrar, "hook_armor_break", new com.yuriscat.echowarrior.entity.VikingControl(true));
 	}
 
 	private static Holder<MobEffect> register(RegistryRegistrar<MobEffect> registrar, String path, MobEffect effect) {

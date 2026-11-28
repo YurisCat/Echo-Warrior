@@ -28,6 +28,10 @@ relevant creator's permission.
 
 ## Third-party acknowledgements
 
+The Viking Berserker's rage wave and hook sprites were rendered with PixelFX
+by Patch and Hugo Duprez. The original effect drawings are in
+`scripts/asset-tools/generate-viking-pixelfx.mjs`.
+
 Echo Warrior is built for Fabric and uses Fabric API, GeckoLib, and
 SmartBrainLib. Those projects and Minecraft retain their respective ownership
 and license terms. Historical references and museum materials cited by the

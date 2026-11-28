@@ -117,6 +117,7 @@
 | 埃及弓箭手 | Egyptian Archer | 实体名为 Egyptian Archer Echo。 | 固定 |
 | 中国关刀战士 | Chinese Guandao Warrior | Guandao 保留专名，不泛化为普通 spear 或 sword。 | 固定 |
 | 日本武士 | Japanese Samurai | 英雄名使用 Samurai。 | 固定 |
+| 维京狂战士 | Viking Berserker | 实体全称为 Viking Berserker Echo。 | 主线试玩 |
 | 古罗马 | Ancient Rome | 知识条目的文明分类。 | 固定 |
 | 墨西加 | Mexica | 特诺奇蒂特兰相关历史文化的精确称呼；与英雄展示名 Aztec Warrior 并存。 | 固定 |
 | 古埃及 | Ancient Egypt | 知识条目的文明分类。 | 固定 |
@@ -163,6 +164,11 @@
 | 日本武士 | 刺 | Stab |
 | 日本武士 | 斩 | Zan |
 | 日本武士 | 残心 | Zanshin |
+| 维京狂战士 | 海岸掠夺者 | Coastal Raider |
+| 维京狂战士 | 钩斧 | Hook Axe |
+| 维京狂战士 | 怒血奔腾 | Blood Rush |
+| 维京狂战士 | 乌勒尔之舟 | Ullr’s Ship |
+| 维京狂战士 | 狂战士之怒 | Berserker’s Rage |
 
 ## 作者确认记录
 

@@ -29,6 +29,7 @@ public final class BattlefieldSavedData extends SavedData {
 							.map(entry -> new SalvageTracker(entry.getKey(), entry.getValue())).toList()),
 			ReplacementJob.CODEC.listOf().optionalFieldOf("replacement_jobs", List.of())
 					.forGetter(data -> data.replacementJobs),
+			Codec.LONG.listOf().optionalFieldOf("relayed_sites", List.of()).forGetter(data -> List.copyOf(data.relayedSites)),
 			Codec.LONG.optionalFieldOf("last_placement_tick", -600L).forGetter(data -> data.lastPlacementTick)
 	).apply(instance, BattlefieldSavedData::new));
 	private static final SavedDataType<BattlefieldSavedData> TYPE = new SavedDataType<>(
@@ -38,6 +39,7 @@ public final class BattlefieldSavedData extends SavedData {
 	private final List<CompletedSite> completedSites = new ArrayList<>();
 	private final Map<UUID, Long> salvageTrackers = new HashMap<>();
 	private final List<ReplacementJob> replacementJobs = new ArrayList<>();
+	private final java.util.Set<Long> relayedSites = new java.util.HashSet<>();
 	private long lastPlacementTick = -600L;
 
 	public BattlefieldSavedData() {
@@ -48,6 +50,7 @@ public final class BattlefieldSavedData extends SavedData {
 			List<CompletedSite> completedSites,
 			List<SalvageTracker> salvageTrackers,
 			List<ReplacementJob> replacementJobs,
+			List<Long> relayedSites,
 			long lastPlacementTick
 	) {
 		for (RegionState state : regions) this.regions.put(state.key(), state);
@@ -56,6 +59,7 @@ public final class BattlefieldSavedData extends SavedData {
 			this.salvageTrackers.put(tracker.playerId(), tracker.centerPos());
 		}
 		this.replacementJobs.addAll(replacementJobs);
+		this.relayedSites.addAll(relayedSites);
 		this.lastPlacementTick = lastPlacementTick;
 	}
 
@@ -153,7 +157,7 @@ public final class BattlefieldSavedData extends SavedData {
 				this.completedSites.add(new CompletedSite(state.centerPos, now, remaining));
 				while (this.completedSites.size() > 96) this.completedSites.removeFirst();
 				entry.setValue(state.cooldown(now + 24000L));
-				scheduleReplacement(state.centerPos, now);
+				if (!relayedSites.remove(state.centerPos)) requestRelay(BlockPos.of(state.centerPos), now);
 			} else {
 				entry.setValue(state.withBrushables(remaining));
 			}
@@ -191,6 +195,10 @@ public final class BattlefieldSavedData extends SavedData {
 	}
 
 	public ActiveSite nearestActive(BlockPos origin, double maximumDistance) {
+		return nearestActive(origin, maximumDistance, null);
+	}
+
+	private ActiveSite nearestActive(BlockPos origin, double maximumDistance, Long excluded) {
 		double maximumSqr = maximumDistance * maximumDistance;
 		ActiveSite best = null;
 		double bestDistance = maximumSqr;
@@ -201,7 +209,7 @@ public final class BattlefieldSavedData extends SavedData {
 		for (int regionX = originRegionX - regionRadius; regionX <= originRegionX + regionRadius; regionX++) {
 			for (int regionZ = originRegionZ - regionRadius; regionZ <= originRegionZ + regionRadius; regionZ++) {
 				RegionState state = this.regions.get(ChunkPos.pack(regionX, regionZ));
-				if (state == null || state.status != Status.ACTIVE) continue;
+				if (state == null || state.status != Status.ACTIVE || excluded != null && state.centerPos == excluded) continue;
 				BlockPos center = BlockPos.of(state.centerPos);
 				double distance = horizontalDistanceSqr(center, origin);
 				if (distance <= bestDistance) {
@@ -303,6 +311,21 @@ public final class BattlefieldSavedData extends SavedData {
 	public void markPlaced(long now) {
 		this.lastPlacementTick = now;
 		setDirty();
+	}
+
+	public void enterSite(BlockPos center, long now) {
+		if (relayedSites.add(center.asLong())) {
+			requestRelay(center, now);
+			setDirty();
+		}
+	}
+
+	public boolean hasPendingRelay(long center) {
+		return replacementJobs.stream().anyMatch(job -> job.originCenter == center);
+	}
+
+	private void requestRelay(BlockPos origin, long now) {
+		if (nearestActive(origin, 896.0, origin.asLong()) == null) scheduleReplacement(origin.asLong(), now);
 	}
 
 	private void scheduleReplacement(long originCenter, long now) {

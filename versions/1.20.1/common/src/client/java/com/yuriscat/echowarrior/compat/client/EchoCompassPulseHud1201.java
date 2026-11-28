@@ -34,6 +34,7 @@ public final class EchoCompassPulseHud1201 {
             "message.echo_warrior.echo_compass.sound_disabled",
             "message.echo_warrior.echo_compass.echo_detected",
             "message.echo_warrior.echo_compass.no_nearby_site",
+            "message.echo_warrior.echo_compass.relay_pending",
             "message.echo_warrior.echo_compass.remaining_echoes",
             "message.echo_warrior.echo_compass.site_quiet"
     );

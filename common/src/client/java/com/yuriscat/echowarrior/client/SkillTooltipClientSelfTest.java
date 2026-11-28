@@ -53,11 +53,76 @@ public final class SkillTooltipClientSelfTest {
         check(EchoSkillTooltips.descriptions(base + "guandao.combo", 100, 30.9, true).size() == 6,
                 "combo has three damage lines plus two notes");
         checkTranslations(base);
+        checkVikingPresentation();
         check(text(EchoSkillTooltips.descriptions(base + "egyptian.cone_arrow", 200, 1, false)).contains("135%*"),
                 "tooltip preserves penetration above 100%");
         EchoWarrior.LOGGER.info("SKILL TOOLTIP CLIENT SELFTEST PASSED current-values=true styles=gray-red-green short-full=9 inline-formulas=true resource-locales=8 accessory-wrap=true locale={}",
                 net.minecraft.client.Minecraft.getInstance().options.languageCode);
     }
+    private static void checkVikingPresentation() {
+        var client = net.minecraft.client.Minecraft.getInstance();
+        var entity = com.yuriscat.echowarrior.ModEntities.VIKING_BERSERKER_ECHO.create(client.level,
+                net.minecraft.world.entity.EntitySpawnReason.LOAD);
+        check(entity != null, "Viking preview factory");
+        try {
+            var renderer = (VikingBerserkerEchoRenderer)client.getEntityRenderDispatcher().getRenderer(entity);
+            var model = renderer.getGeoModel();
+            var state = new net.minecraft.client.renderer.entity.state.EntityRenderState();
+            var mesh = model.getBakedModel(model.getModelResource(state));
+            for (var bone : List.of("Eyes_Left", "Eyes_Right", "Eyes_Left_Glow", "Eyes_Right_Glow"))
+                check(mesh.getBone(bone).isPresent(), "missing Viking eye bone " + bone);
+            for (var clip : List.of("idle", "walk", "attack_left", "attack_right", "hook_axe", "blessing", "jump_slash"))
+                check(model.getBakedAnimation(entity, "animation.viking_berserker." + clip) != null, "missing Viking clip " + clip);
+            for (var type : List.of(com.yuriscat.echowarrior.ModParticles.VIKING_RAGE_WAVE, com.yuriscat.echowarrior.ModParticles.VIKING_HOOK_BITE)) {
+                var particle = client.particleEngine.createParticle(type, 0, 160, 0, 2, 0, 1);
+                check(particle instanceof VikingFxParticle, "Viking particle provider registration");
+                int frames = type == com.yuriscat.echowarrior.ModParticles.VIKING_RAGE_WAVE ? 10 : 7;
+                for (int i = 0; i < frames; i++) {
+                    check(particle.isAlive(), "Viking sprite animation lifetime");
+                    particle.tick();
+                }
+                check(!particle.isAlive(), "Viking effect completes");
+            }
+            for (boolean rage : new boolean[]{false, true}) {
+                entity.setPreviewEnraged(rage);
+                renderer.captureDefaultRenderState(entity, null, state, 0);
+                var skin = model.getTextureResource(state);
+                check(skin.getPath().endsWith(rage ? "_enraged.png" : "viking_berserker_echo.png")
+                        && client.getResourceManager().getResource(skin).isPresent(), "Viking renderer resolves the correct skin");
+            }
+            var start = entity.getClass().getDeclaredMethod("start", int.class, long.class, int.class, int.class,
+                    net.minecraft.world.entity.LivingEntity.class, float.class);
+            start.setAccessible(true);
+            var manager = entity.getAnimatableInstanceCache().getManagerForId(entity.getId());
+            var controller = manager.getAnimationControllers().get("action");
+            for (float speed : new float[]{1F, 1.5F}) {
+                start.invoke(entity, 3, 0L, 34, 16, null, speed);
+                for (int frame = 0; frame < 3; frame++) {
+                    state.ageInTicks = ++entity.tickCount;
+                    state.addGeckolibData(com.geckolib.constant.DataTickets.PARTIAL_TICK, 0F);
+                    state.addGeckolibData(com.geckolib.constant.DataTickets.ANIMATABLE_MANAGER, manager);
+                    state.addGeckolibData(com.geckolib.constant.DataTickets.IS_MOVING, false);
+                    com.geckolib.animation.AnimationProcessor.extractControllerStates(entity, state, model);
+                }
+                check(controller.getAnimationSpeed() == speed && controller.getCurrentRawAnimation() != null,
+                        "hook animation processor reads live normal and rage speeds");
+            }
+            var lines = EchoSkillTooltips.descriptions("gui.echo_warrior.summoner.skill.viking.berserkers_rage", 30, 14, 64, true);
+            check(text(lines).contains("0.64"), "rage health formula reads preview max HP");
+            var colors = new HashSet<Integer>();
+            for (var line : lines) line.visit((style, part) -> {
+                if (style.getColor() != null) colors.add(style.getColor().getValue());
+                return Optional.empty();
+            }, Style.EMPTY);
+            check(colors.contains(0xAA0000), "rage description is dark red");
+            EchoWarrior.LOGGER.info("VIKING CLIENT SELFTEST PASSED baked=7 eye-anchors=2 skins=2 hook-speeds=1,1.5 rage-color=true live-formula=true pixelfx=10,7");
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Could not present the test Viking's hook action", error);
+        } finally {
+            entity.discard();
+        }
+    }
+
     private static void checkTranslations(String base) {
         var client = net.minecraft.client.Minecraft.getInstance();
         for (String locale : List.of("en_us", "zh_cn", "zh_tw", "ja_jp", "ru_ru", "pt_br", "es_es", "es_mx")) {
@@ -76,7 +141,7 @@ public final class SkillTooltipClientSelfTest {
                     String raw = entry.getValue().getAsString();
                     if (entry.getKey().contains(".full.")) {
                         check(!raw.contains("*"), "no expanded stars: " + locale + " " + entry.getKey());
-                        String plain = raw.replaceAll("</?(gray|attack|level)>", "");
+                        String plain = raw.replaceAll("</?(gray|attack|level|rage)>", "");
                         var values = java.util.regex.Pattern.compile("\\{[a-z][a-z0-9_]*\\}").matcher(plain);
                         while (values.find()) {
                             check(plain.substring(0, values.start()).matches("(?s).*[)）]\\s*[=＝]\\s*"),

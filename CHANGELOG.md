@@ -4,6 +4,17 @@ All notable development changes to Echo Warrior are recorded here.
 
 ## Unreleased
 
+### Added
+
+- Added the Viking Berserker to the Minecraft 26.1.2 Fabric and NeoForge playtest. Equip his Creative inventory relic in the Echo Summoner to try five skills, including a hook that pulls enemies into an immediate strike, a retaliatory leap and a rage burst that pushes nearby enemies away.
+- The Berserker gains attack speed as Rage rises. His sweeping axes can build Rage from several enemies in one swing. At full Rage his eyes glow red, the summoner switches skill icons, and each enemy damaged can heal him. Server settings control boss plunder and whether Berserkers share each creature's plunder history.
+
+### Changed
+
+- Across Minecraft 1.20.1, 1.21.1, 26.1.2 and 26.3, new battlefields can span connected gentle slopes. Buried finds stay on the same walkable patch of ground. Streams separate sites, and flowers, their supporting blocks and snow depth are preserved.
+- Bringing an Echo Compass within 24 blocks of a battlefield now starts the search for the next site while you excavate. The compass reuses an active site within 896 blocks when available. Otherwise the first search is 640–720 blocks away. Players visiting the same site share one search.
+- After uncovering the guaranteed find, you can keep digging or leave the 48-block area for three seconds to pick up the next signal. The compass tells you when the next site is still forming. Existing sites keep their locations, and pending searches resume after a restart.
+
 ## 0.3.1 - 2026-11-13
 
 ### Added

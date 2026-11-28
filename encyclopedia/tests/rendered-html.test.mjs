@@ -37,8 +37,8 @@ test("keeps the knowledge graph in a neutral content file", async () => {
   assert.ok(content.nodes.length >= 15);
   assert.ok(content.nodes.every((node) => Number.isFinite(node.x) && Number.isFinite(node.y)));
   assert.ok(content.nodes.some((node) => node.id === "roman_legionary"));
-  assert.equal(content.nodes.filter((node) => node.categoryId === "heroes" && node.nodeType === "hero").length, 5);
-  assert.equal(content.nodes.filter((node) => node.categoryId === "heroes" && node.nodeType === "skill").length, 22);
+  assert.equal(content.nodes.filter((node) => node.categoryId === "heroes" && node.nodeType === "hero").length, 6);
+  assert.equal(content.nodes.filter((node) => node.categoryId === "heroes" && node.nodeType === "skill").length, 27);
   assert.ok(content.nodes.some((node) =>
     node.id === "egyptian_backstep" && node.parentId === "egyptian_archer",
   ));
