@@ -56,6 +56,9 @@ public final class EchoWarriorFabricClient implements ClientModInitializer {
 		var particles = net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry.getInstance();
 		particles.register(com.yuriscat.echowarrior.ModParticles.VIKING_RAGE_WAVE, com.yuriscat.echowarrior.client.VikingFxParticle::provider);
 		particles.register(com.yuriscat.echowarrior.ModParticles.VIKING_HOOK_BITE, com.yuriscat.echowarrior.client.VikingFxParticle::provider);
+		particles.register(com.yuriscat.echowarrior.ModParticles.VIKING_ANGER, com.yuriscat.echowarrior.client.VikingAngerParticle::provider);
+		particles.register(com.yuriscat.echowarrior.ModParticles.VIKING_HURT_ANGER, com.yuriscat.echowarrior.client.VikingAngerParticle::provider);
+		particles.register(com.yuriscat.echowarrior.ModParticles.VIKING_RAGE_MOTE, com.yuriscat.echowarrior.client.VikingRageMoteParticle::provider);
         ClientPlayNetworking.registerGlobalReceiver(com.yuriscat.echowarrior.network.EchoProgressionPayload.TYPE, (packet, context) -> context.client().execute(packet::apply));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> com.yuriscat.echowarrior.item.EchoProgressionConfig.resetConnection());
 		ClientPlatformServices.install(payload -> {

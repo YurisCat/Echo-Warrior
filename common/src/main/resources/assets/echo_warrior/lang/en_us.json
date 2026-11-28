@@ -682,7 +682,7 @@
   "gui.echo_warrior.summoner.skill.viking.hook_axe.simple.2": "<rage>While Berserker’s Rage is active</rage>",
   "gui.echo_warrior.summoner.skill.viking.hook_axe.simple.3": "<rage>The hook is faster and both effects last longer.</rage>",
   "gui.echo_warrior.summoner.skill.viking.hook_axe.full.1": "The hook stuns enemies and breaks their armor. Each enemy pulled within reach immediately takes hook damage (75% × current Attack) = {hookdamage}.",
-  "gui.echo_warrior.summoner.skill.viking.hook_axe.full.2": "25% chance per attack with an enemy 2.75–7 blocks ahead in a 120° arc. Cooldown 6 seconds. The first enemy damaged grants 10 Rage and each additional enemy grants 3, up to 30 per cast.",
+  "gui.echo_warrior.summoner.skill.viking.hook_axe.full.2": "Attacks have a 25% chance to hook visible enemies 2.75–5 blocks ahead in a 120° arc. Cooldown 6 seconds. Marked enemies can be reeled in within a 160° arc even if they close in or retreat as far as 6.5 blocks. Gain 10 Rage for the first enemy damaged and 3 per additional enemy, up to 30.",
   "gui.echo_warrior.summoner.skill.viking.hook_axe.full.3": "Stuns for 0.5 seconds. Armor reduction (2 + 30% × Attack, rounded down, up to 255) = {sunder} for 3 seconds.",
   "gui.echo_warrior.summoner.skill.viking.hook_axe.full.4": "<rage>While Berserker’s Rage is active</rage>",
   "gui.echo_warrior.summoner.skill.viking.hook_axe.full.5": "<rage>The action is 50% faster. Stun lasts 1 second and armor break lasts 5 seconds.</rage>",

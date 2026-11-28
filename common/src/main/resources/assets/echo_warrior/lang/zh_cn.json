@@ -682,7 +682,7 @@
   "gui.echo_warrior.summoner.skill.viking.hook_axe.simple.2": "<rage>狂战士之怒激活时</rage>",
   "gui.echo_warrior.summoner.skill.viking.hook_axe.simple.3": "<rage>动作更快，眩晕和破甲持续更久。</rage>",
   "gui.echo_warrior.summoner.skill.viking.hook_axe.full.1": "钩住敌人使其眩晕并破甲。拉到身前时立即造成伤害（75% × 当前攻击力）＝{hookdamage} 点。",
-  "gui.echo_warrior.summoner.skill.viking.hook_axe.full.2": "攻击时有 25% 概率钩住前方 120°、2.75～7 格内的敌人，冷却 6 秒。首个掉血目标加 10 怒，其余每个加 3 怒，单次最多 30 怒。",
+  "gui.echo_warrior.summoner.skill.viking.hook_axe.full.2": "攻击时有 25% 概率钩住前方 120°、水平距离 2.75～5 格内的敌人，冷却 6 秒。起手锁定的敌人即使贴近或后退到 6.5 格，仍可在前方 160° 内拉回。首个掉血目标加 10 怒，其余每个加 3 怒，单次最多 30 怒。",
   "gui.echo_warrior.summoner.skill.viking.hook_axe.full.3": "眩晕 0.5 秒。削减护甲（2 ＋ 30% × 攻击力，向下取整，最高 255）＝{sunder} 点，持续 3 秒。",
   "gui.echo_warrior.summoner.skill.viking.hook_axe.full.4": "<rage>狂战士之怒激活时</rage>",
   "gui.echo_warrior.summoner.skill.viking.hook_axe.full.5": "<rage>动作速度提高 50%，眩晕延长至 1 秒，破甲延长至 5 秒。</rage>",

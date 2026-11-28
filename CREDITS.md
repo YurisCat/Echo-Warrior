@@ -28,7 +28,7 @@ relevant creator's permission.
 
 ## Third-party acknowledgements
 
-The Viking Berserker's rage wave and hook sprites were rendered with PixelFX
+The Viking Berserker's rage wave, hook and floating red anger marks were rendered with PixelFX
 by Patch and Hugo Duprez. The original effect drawings are in
 `scripts/asset-tools/generate-viking-pixelfx.mjs`.
 

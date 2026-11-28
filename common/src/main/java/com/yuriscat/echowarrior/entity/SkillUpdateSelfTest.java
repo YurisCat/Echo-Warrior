@@ -8,7 +8,7 @@ import com.yuriscat.echowarrior.item.EchoRelicState;
 import com.yuriscat.echowarrior.item.EchoSkillScaling;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.core.particles.ParticleTypes;
+import com.yuriscat.echowarrior.ModParticles;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
@@ -206,7 +206,7 @@ public final class SkillUpdateSelfTest {
         var boss = create(level, "minecraft:wither", fixtures);
         check(!VikingPlunder.eligibleTarget(boss, false) && VikingPlunder.eligibleTarget(boss, true)
                 && VikingPlunder.eligibleTarget(cow, false) && !VikingPlunder.eligibleTarget(owner, true), "boss toggle and player exclusion");
-        EchoWarrior.LOGGER.info("VIKING COMBAT SELFTEST PASSED sweep=35% rage-cap=30 speed=1-2.5 siphon=per-victim haste=per-swing blessing=20/8 plunder=shared-personal-boss hook-impact=75% rage-particles=1,3");
+        EchoWarrior.LOGGER.info("VIKING COMBAT SELFTEST PASSED sweep=35% rage-cap=30 speed=1-2.5 siphon=per-victim haste=per-swing blessing=20/8 plunder=shared-personal-boss hook-impact=75% rage-particles=1,1 cast-facing=tracked hook-range=5/6.5");
     }
 
     private static void testVikingHookImpact(ServerLevel level, ServerPlayer observer, List<LivingEntity> fixtures, long now) throws ReflectiveOperationException {
@@ -219,18 +219,17 @@ public final class SkillUpdateSelfTest {
         second.setPos(9.7, 240, 12);
         check(level.addFreshEntity(first) && level.addFreshEntity(second), "place two hook targets");
         echo.setTarget(first);
-        var start = echo.getClass().getDeclaredMethod("start", int.class, long.class, int.class, int.class, LivingEntity.class, float.class);
-        start.setAccessible(true);
         var tick = echo.getClass().getDeclaredMethod("tickCombat", ServerLevel.class, long.class);
         tick.setAccessible(true);
-        List<Integer> angerBursts = new ArrayList<>();
+        List<ClientboundLevelParticlesPacket> angerBursts = new ArrayList<>();
         var oldConnection = observer.connection;
         var oldPosition = observer.position();
         observer.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), observer,
                 CommonListenerCookie.createInitial(observer.getGameProfile(), false)) {
             @Override public void send(Packet<?> packet) {
-                if (packet instanceof ClientboundLevelParticlesPacket fx && fx.getParticle() == ParticleTypes.ANGRY_VILLAGER)
-                    angerBursts.add(fx.getCount());
+                if (packet instanceof ClientboundLevelParticlesPacket fx && (fx.getParticle() == ModParticles.VIKING_ANGER
+                        || fx.getParticle() == ModParticles.VIKING_HURT_ANGER))
+                    angerBursts.add(fx);
             }
         };
         observer.setPos(echo.position());
@@ -238,30 +237,85 @@ public final class SkillUpdateSelfTest {
         try {
             echo.hurtServer(level, level.damageSources().generic(), 2);
             echo.hurtServer(level, level.damageSources().generic(), 2);
-            check(echo.rage() == 5 && angerBursts.equals(List.of(1)), "only effective incoming damage emits one anger symbol");
-            start.invoke(echo, 3, now, 34, 16, first, 1F);
+            check(echo.rage() == 5 && angerBursts.size() == 1, "only effective incoming damage emits one initial anger symbol");
+            var oldDirection = create(level, "minecraft:husk", fixtures);
+            oldDirection.setPos(15, 240, 8);
+            check(level.addFreshEntity(oldDirection), "place hook facing control");
+            first.setPos(13.51, 240, 8);
+            check(!echo.tryStartHook(level, first, now), "5.01 blocks cannot initiate a hook");
+            first.setPos(13.5, 241.5, 8);
+            second.setPos(11.3, 240, 8.5);
+            var sidestep = create(level, "minecraft:husk", fixtures);
+            sidestep.setPos(11.3, 240, 7.4);
+            var escape = create(level, "minecraft:husk", fixtures);
+            escape.setPos(11.28, 240, 7.8);
+            var outsider = create(level, "minecraft:husk", fixtures);
+            outsider.setPos(8.5, 240, 14);
+            check(level.addFreshEntity(sidestep) && level.addFreshEntity(escape) && level.addFreshEntity(outsider), "place grace controls");
+            echo.setYBodyRot(90);
+            check(echo.tryStartHook(level, first, now), "5 horizontal blocks can initiate despite elevation");
+            check(close(Math.abs(net.minecraft.util.Mth.wrapDegrees(echo.yBodyRot - 90)), 48), "a rear target starts a fast partial turn");
+            for (int t = 1; t <= 5; t++) tick.invoke(echo, level, now + t);
+            check(close(net.minecraft.util.Mth.wrapDegrees(echo.yBodyRot + 90), 0), "windup turns body towards first position");
+            first.setPos(8.5, 240, 14.5);
+            second.setPos(8.5, 240, 8.95);
+            sidestep.setPos(11.7, 240, 9.2);
+            escape.setPos(8.5, 240, 14.51);
+            for (int t = 6; t <= 14; t++) tick.invoke(echo, level, now + t);
+            check(close(net.minecraft.util.Mth.wrapDegrees(echo.yBodyRot), 0) && close(echo.getYHeadRot(), echo.yBodyRot),
+                    "body and head follow the moving target before release");
             tick.invoke(echo, level, now + 15);
-            check(first.getHealth() == first.getMaxHealth() && first.getZ() == 13, "no damage during hook windup");
+            check(first.getHealth() == first.getMaxHealth() && first.getZ() == 14.5, "no damage during hook windup");
             tick.invoke(echo, level, now + 16);
-            for (var enemy : List.of(first, second)) {
+            for (var enemy : List.of(first, second, sidestep)) {
                 check(echo.distanceTo(enemy) < 2.0 && enemy.hasEffect(ModEffects.HOOK_STUN)
                         && enemy.hasEffect(ModEffects.HOOK_ARMOR_BREAK), "targets arrive under hook control");
                 check(close(enemy.getMaxHealth() - enemy.getHealth(), 5.25), "the pull hits each target immediately after armor break");
             }
             tick.invoke(echo, level, now + 17);
-            check(echo.rage() == 18 && angerBursts.equals(List.of(1, 3)), "two hook hits give 13 rage and one stronger burst");
+            check(echo.rage() == 21 && angerBursts.size() == 2, "one injury and one three-target attack send two initial marks");
+            check(close(second.getZ(), 8.95), "a locked target moving into point-blank range is hit without being pushed away");
+            check(!escape.hasEffect(ModEffects.HOOK_STUN) && !outsider.hasEffect(ModEffects.HOOK_STUN),
+                    "grace ends past 6.5 and cannot acquire an unmarked distant bystander");
+            check(oldDirection.getX() == 15 && oldDirection.getHealth() == oldDirection.getMaxHealth(), "old hook direction cannot pull");
+            check(angerBursts.getFirst().getParticle() == ModParticles.VIKING_HURT_ANGER
+                    && angerBursts.get(1).getParticle() == ModParticles.VIKING_ANGER,
+                    "injury and outgoing damage preserve separate lifetime profiles");
+            long burstTime = level.getGameTime();
+            echo.tickRageMarks(level, burstTime);
+            check(angerBursts.size() == 2, "secondary marks wait at least one tick");
+            echo.tickRageMarks(level, burstTime + 1);
+            check(angerBursts.size() == 4, "each rage event adds exactly one mark on the next tick");
+            echo.tickRageMarks(level, burstTime + 2);
+            for (var firstMark : angerBursts.subList(0, 2)) {
+                var siblings = angerBursts.stream().filter(fx -> fx.getParticle() == firstMark.getParticle()).toList();
+                check(siblings.size() >= 2 && siblings.size() <= 3, "two or three marks per rage event");
+                for (var sibling : siblings.subList(1, siblings.size())) {
+                    double separation = Math.hypot(sibling.getX() - firstMark.getX(), sibling.getZ() - firstMark.getZ());
+                    check(separation > 0.03 && separation < 0.30, "staggered marks use neighboring launch positions");
+                }
+            }
+            for (var fx : angerBursts) {
+                double radius = Math.hypot(fx.getX() - echo.getX(), fx.getZ() - echo.getZ());
+                check(radius <= echo.getBbWidth() * 0.23 && close(fx.getY(), echo.getBoundingBox().maxY + 0.20 * echo.getScale()),
+                        "each rage mark originates above the head");
+                check(fx.getCount() == 1 && fx.getXDist() == 0 && fx.getYDist() == 0 && fx.getZDist() == 0 && fx.getMaxSpeed() == 0,
+                        "the packet leaves motion to the vanilla angry-villager provider");
+            }
+            int emitted = angerBursts.size();
             check(close(first.getMaxHealth() - first.getHealth(), 5.25), "no repeat hit on the recovery frame");
 
             var obstruction = new net.minecraft.core.BlockPos(8, 240, 11);
             var previousBlock = level.getBlockState(obstruction);
             try {
-                level.setBlockAndUpdate(obstruction, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
                 first.setPos(8.5, 240, 13);
+                check(echo.tryStartHook(level, first, now + 120), "second hook locks at 5 blocks");
+                first.setPos(8.5, 240, 14.5);
                 first.invulnerableTime = 0;
-                start.invoke(echo, 3, now, 34, 16, first, 1F);
-                tick.invoke(echo, level, now + 16);
-                check(first.getZ() < 13 && echo.distanceTo(first) > 3 && close(first.getMaxHealth() - first.getHealth(), 5.25)
-                        && angerBursts.equals(List.of(1, 3)), "blocked pull cannot deliver a melee hit or a rage burst");
+                level.setBlockAndUpdate(obstruction, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                tick.invoke(echo, level, now + 136);
+                check(first.getZ() < 14.5 && echo.distanceTo(first) > 3 && close(first.getMaxHealth() - first.getHealth(), 5.25)
+                        && angerBursts.size() == emitted, "blocked pull cannot deliver a melee hit or a rage burst");
             } finally {
                 level.setBlockAndUpdate(obstruction, previousBlock);
             }
@@ -271,7 +325,7 @@ public final class SkillUpdateSelfTest {
             echo.readMigrationState(full);
             second.invulnerableTime = 0;
             echo.resolveHits(level, second, List.of());
-            check(angerBursts.equals(List.of(1, 3)), "a full meter cannot emit a gain burst");
+            check(angerBursts.size() == emitted, "a full meter cannot emit a gain burst");
             var relic = new ItemStack(BuiltInRegistries.ITEM.getValue(EchoWarrior.id("viking_berserker_relic")));
             EchoRelicState.toggleSkill(relic, 4);
             echo.applyRelicState(relic, false);
@@ -279,7 +333,7 @@ public final class SkillUpdateSelfTest {
             echo.resolveHits(level, second, List.of());
             echo.invulnerableTime = 0;
             echo.hurtServer(level, level.damageSources().generic(), 2);
-            check(echo.rage() == 0 && angerBursts.equals(List.of(1, 3)), "disabled rage produces no attack or injury feedback");
+            check(echo.rage() == 0 && angerBursts.size() == emitted, "disabled rage produces no attack or injury feedback");
         } finally {
             level.players().remove(observer);
             observer.connection = oldConnection;

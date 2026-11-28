@@ -1,6 +1,30 @@
 package com.yuriscat.echowarrior.client;
 
+import com.mojang.blaze3d.platform.NativeImage;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.particle.GlowParticle;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.phys.Vec3;
 import com.yuriscat.echowarrior.EchoWarrior;
+import com.yuriscat.echowarrior.ModParticles;
+import com.yuriscat.echowarrior.entity.VikingBerserkerEchoEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import java.util.HashSet;
@@ -73,9 +97,12 @@ public final class SkillTooltipClientSelfTest {
                 check(mesh.getBone(bone).isPresent(), "missing Viking eye bone " + bone);
             for (var clip : List.of("idle", "walk", "attack_left", "attack_right", "hook_axe", "blessing", "jump_slash"))
                 check(model.getBakedAnimation(entity, "animation.viking_berserker." + clip) != null, "missing Viking clip " + clip);
+            checkVikingRageParticles(client, entity);
+            checkVikingPupils(client, entity, renderer);
             for (var type : List.of(com.yuriscat.echowarrior.ModParticles.VIKING_RAGE_WAVE, com.yuriscat.echowarrior.ModParticles.VIKING_HOOK_BITE)) {
                 var particle = client.particleEngine.createParticle(type, 0, 160, 0, 2, 0, 1);
                 check(particle instanceof VikingFxParticle, "Viking particle provider registration");
+                checkPixelPitch((VikingFxParticle)particle, type == ModParticles.VIKING_RAGE_WAVE ? "viking_rage_wave" : "viking_hook_bite");
                 int frames = type == com.yuriscat.echowarrior.ModParticles.VIKING_RAGE_WAVE ? 10 : 7;
                 for (int i = 0; i < frames; i++) {
                     check(particle.isAlive(), "Viking sprite animation lifetime");
@@ -93,6 +120,16 @@ public final class SkillTooltipClientSelfTest {
             var start = entity.getClass().getDeclaredMethod("start", int.class, long.class, int.class, int.class,
                     net.minecraft.world.entity.LivingEntity.class, float.class);
             start.setAccessible(true);
+            start.invoke(entity, 3, client.level.getGameTime(), 34, 16, null, 1F);
+            var castYaw = entity.getClass().getDeclaredField("CAST_YAW");
+            castYaw.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            var yawKey = (net.minecraft.network.syncher.EntityDataAccessor<Float>)castYaw.get(null);
+            entity.getEntityData().set(yawKey, 131F);
+            for (int t = 0; t < 4; t++) entity.tick();
+            renderer.captureDefaultRenderState(entity, null, state, 1);
+            check(Math.abs(net.minecraft.util.Mth.wrapDegrees(state.getGeckolibData(com.geckolib.constant.DataTickets.ENTITY_BODY_YAW) - 131F)) < 0.01,
+                    "actual GeckoLib model follows the committed server hook direction");
             var manager = entity.getAnimatableInstanceCache().getManagerForId(entity.getId());
             var controller = manager.getAnimationControllers().get("action");
             for (float speed : new float[]{1F, 1.5F}) {
@@ -115,11 +152,156 @@ public final class SkillTooltipClientSelfTest {
                 return Optional.empty();
             }, Style.EMPTY);
             check(colors.contains(0xAA0000), "rage description is dark red");
-            EchoWarrior.LOGGER.info("VIKING CLIENT SELFTEST PASSED baked=7 eye-anchors=2 skins=2 hook-speeds=1,1.5 rage-color=true live-formula=true pixelfx=10,7");
-        } catch (ReflectiveOperationException error) {
+            EchoWarrior.LOGGER.info("VIKING CLIENT SELFTEST PASSED baked=7 eye-anchors=2 skins=2 hook-speeds=1,1.5 rage-color=true live-formula=true pixelfx=10,7 anger=vanilla-head-rise ember=anger-mark-full-bright mote-density=scaled mote-frenzy=live skill-world-texel=0.0375 body-world-texel=potion-range eye-trail=glow-cross");
+        } catch (ReflectiveOperationException | java.io.IOException error) {
             throw new IllegalStateException("Could not present the test Viking's hook action", error);
         } finally {
             entity.discard();
+        }
+    }
+
+    private static void checkVikingRageParticles(Minecraft client, VikingBerserkerEchoEntity entity) throws ReflectiveOperationException, java.io.IOException {
+        var pos = client.player.position().add(0, 12, 0);
+        entity.setPos(pos);
+        client.level.addEntity(entity);
+        for (var type : List.of(ModParticles.VIKING_ANGER, ModParticles.VIKING_HURT_ANGER)) {
+            boolean hurt = type == ModParticles.VIKING_HURT_ANGER;
+            var icon = client.particleEngine.createParticle(type, pos.x, pos.y + 64, pos.z, 0, 0, 0);
+            check(icon instanceof net.minecraft.client.particle.HeartParticle, "rage gain uses vanilla angry-villager particle");
+            int lifetime = icon.getLifetime();
+            check(lifetime >= (hurt ? 4 : 5) && lifetime <= (hurt ? 6 : 7), "double previous lifetime");
+            check(Math.abs(icon.getBoundingBox().minY - (pos.y + 64)) < 1e-5, "angry-villager origin is at the requested height");
+            var start = icon.getBoundingBox().getCenter();
+            double previousY = start.y;
+            for (int t = 0; t < lifetime; t++) {
+                icon.tick();
+                var point = icon.getBoundingBox().getCenter();
+                check(point.y > previousY && Math.hypot(point.x - start.x, point.z - start.z) < 0.05,
+                        "the villager feedback rises above its origin throughout its visible life");
+                previousY = point.y;
+            }
+        }
+
+        var emission = entity.getClass().getDeclaredMethod("shouldEmitRageMote");
+        emission.setAccessible(true);
+        for (int rage : new int[]{0, 10, 50, 100}) {
+            var state = new net.minecraft.nbt.CompoundTag();
+            state.putInt("Rage", rage);
+            entity.readMigrationState(state);
+            int emitted = 0;
+            for (int t = 0; t < 280; t++) if ((boolean)emission.invoke(entity)) emitted++;
+            check(emitted == (rage == 0 ? 0 : 5 + rage), "mote density at " + rage + " rage");
+        }
+        var dark = net.minecraft.core.BlockPos.containing(pos.x, client.level.getMinY() + 1, pos.z);
+        var mote = (VikingRageMoteParticle)client.particleEngine.createParticle(new ModParticles.RageMote(entity.getId()),
+                pos.x, dark.getY(), pos.z, 0, 0, 0);
+        check(mote != null && client.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, dark) == 0
+                && client.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, dark) == 0
+                && mote.getLightCoords(0) == net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, "ember renders full-bright in darkness");
+        var potion = new MobEffectInstance(MobEffects.SPEED, 200).getParticleOptions();
+        check(potion.getType() == ParticleTypes.ENTITY_EFFECT, "body-size reference is the potion swirl on a living entity");
+        checkPotionPixelPitch(client, pos, potion, Identifier.withDefaultNamespace("textures/particle/effect_7.png"));
+        var angerSprite = Identifier.withDefaultNamespace("textures/particle/angry.png");
+        checkPotionPixelPitch(client, pos, ModParticles.VIKING_ANGER, angerSprite);
+        checkPotionPixelPitch(client, pos, ModParticles.VIKING_HURT_ANGER, angerSprite);
+        checkPotionPixelPitch(client, pos, new ModParticles.RageMote(entity.getId()), EchoWarrior.id("textures/particle/viking_rage_mote/00.png"));
+        checkPotionPixelPitch(client, pos, ParticleTypes.SOUL, Identifier.withDefaultNamespace("textures/particle/soul_0.png"));
+        mote.tick();
+        double calmRise = mote.getBoundingBox().minY - dark.getY();
+        double before = mote.getBoundingBox().minY;
+        entity.setPreviewEnraged(true);
+        mote.tick();
+        check(calmRise > 0 && mote.getBoundingBox().minY - before > 2.7 * calmRise, "existing mote accelerates as the owner enters frenzy");
+        for (int i = 0; i < 12; i++) mote.tick();
+        check(!mote.isAlive(), "frenzied mote burns out sooner");
+        entity.setPreviewEnraged(false);
+    }
+
+    private static void checkPotionPixelPitch(Minecraft client, Vec3 pos, ParticleOptions options, Identifier texture) throws java.io.IOException {
+        try (var file = client.getResourceManager().open(texture); var image = NativeImage.read(file)) {
+            check(image.getWidth() == image.getHeight(), "square body particle sprite " + texture);
+            float min = Float.POSITIVE_INFINITY, max = 0F;
+            for (int i = 0; i < 16; i++) {
+                var particle = (SingleQuadParticle)client.particleEngine.createParticle(options, pos.x, pos.y, pos.z, 0, 0, 0);
+                check(particle != null, "body particle provider " + texture);
+                float pitch = 2 * particle.getQuadSize(1) / image.getWidth();
+                check(pitch >= 0.01875F - 1e-6F && pitch <= 0.0375F + 1e-6F, "potion world pixel size " + texture);
+                min = Math.min(min, pitch);
+                max = Math.max(max, pitch);
+                particle.remove();
+            }
+            check(max > min, "potion-sized particles retain natural size variation " + texture);
+        }
+    }
+
+    private static void checkPixelPitch(net.minecraft.client.particle.SingleQuadParticle particle, String name) throws java.io.IOException {
+        var manager = Minecraft.getInstance().getResourceManager();
+        try (var file = manager.open(EchoWarrior.id("textures/particle/" + name + "/00.png")); var image = NativeImage.read(file)) {
+            check(particle != null && image.getWidth() == image.getHeight()
+                    && Math.abs(2 * particle.getQuadSize(1) / image.getWidth() - 0.0375) < 1e-6, "vanilla world texel size: " + name);
+        }
+    }
+
+    private static void checkVikingPupils(Minecraft client, VikingBerserkerEchoEntity entity, VikingBerserkerEchoRenderer renderer) throws java.io.IOException, ReflectiveOperationException {
+        var manager = client.getResourceManager();
+        try (var file = manager.open(Identifier.withDefaultNamespace("textures/particle/angry.png")); var image = NativeImage.read(file)) {
+            var vanilla = (net.minecraft.client.particle.SingleQuadParticle)client.particleEngine.createParticle(
+                    net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER, 0, 160, 0, 0, 0, 0);
+            check(image.getWidth() == 8 && vanilla != null && vanilla.getQuadSize(1) >= 0.15F && vanilla.getQuadSize(1) <= 0.30F,
+                    "fully opened vanilla angry villager reference");
+        }
+        var skin = EchoWarrior.id("textures/entity/viking_berserker_echo_enraged.png");
+        try (var file = manager.open(skin); var image = NativeImage.read(file)) {
+            for (int x = 65; x < 67; x++) check(image.getPixel(x, 56) == 0xffb21222 && image.getPixel(x, 57) == 0xffff4e46,
+                    "enraged pupil has its two authored reds");
+        }
+        var queueField = ParticleEngine.class.getDeclaredField("particlesToAdd");
+        queueField.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var queue = (java.util.Queue<Particle>)queueField.get(client.particleEngine);
+        var timeField = VikingBerserkerEchoRenderer.class.getDeclaredField("GAME_TIME");
+        timeField.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var time = (DataTicket<Long>)timeField.get(null);
+        Vec3 start = client.gameRenderer.getMainCamera().position().add(0, 0, 3);
+        entity.snapTo(start);
+        long now = client.level.getGameTime();
+        // Consume the model's draw task so GeckoLib reaches both eye-anchor callbacks.
+        try (var buffer = new ByteBufferBuilder(65536)) {
+            var collector = new SubmitNodeStorage() {
+                @Override public void submitCustomGeometry(PoseStack stack, RenderType type, SubmitNodeCollector.CustomGeometryRenderer draw) {
+                    var vertices = new BufferBuilder(buffer, VertexFormat.Mode.QUADS, DefaultVertexFormat.ENTITY);
+                    draw.render(stack.last(), vertices);
+                    try (var mesh = vertices.buildOrThrow()) { check(mesh.drawState().vertexCount() > 0, "Viking model geometry"); }
+                }
+            };
+            for (int frame = 0; frame < 6; frame++) {
+                entity.setPreviewEnraged(frame >= 1 && frame <= 4);
+                if (frame == 3) entity.setPos(start.add(0.3, 0, 0));
+                if (frame == 4) entity.snapTo(start.add(3, 0, 0));
+                var state = renderer.createRenderState(entity, 1);
+                state.addGeckolibData(time, now + Math.max(0, frame - 2));
+                int before = queue.size();
+                renderer.performRenderPass(state, new PoseStack(), collector, new CameraRenderState());
+                var sparks = queue.stream().skip(before).filter(GlowParticle.class::isInstance).map(GlowParticle.class::cast).toList();
+                switch (frame) {
+                    case 1, 4 -> {
+                        check(sparks.size() == 2, "one cross per eye on first sample or teleport");
+                        double separation = sparks.getFirst().getBoundingBox().getCenter().distanceTo(sparks.getLast().getBoundingBox().getCenter());
+                        check(separation > 0.12 && separation < 0.4, "separate red crosses at the two pupils");
+                    }
+                    case 3 -> check(sparks.size() > 2 && sparks.size() <= 16, "movement fills the short eye trails");
+                    default -> check(sparks.isEmpty(), "no duplicate crosses in one tick or outside frenzy");
+                }
+                for (var spark : sparks) {
+                    check(spark.getLifetime() == 4 && spark.getQuadSize(1) >= 0.024F - 1e-6F && spark.getQuadSize(1) <= 0.048F + 1e-6F,
+                            "original glow-cross lifetime and scale");
+                    var position = spark.getBoundingBox().getCenter();
+                    check(position.distanceToSqr(entity.getEyePosition()) < 1, "world particle is near its Viking's eyes");
+                    spark.tick();
+                    check(position.distanceToSqr(spark.getBoundingBox().getCenter()) < 1e-10, "glow cross stays at the sampled world position");
+                }
+            }
         }
     }
 

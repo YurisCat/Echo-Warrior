@@ -60,7 +60,9 @@ import net.tslat.smartbrainlib.api.core.sensor.vanilla.NearbyLivingEntitySensor;
 import net.tslat.smartbrainlib.util.BrainUtil;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -130,35 +132,75 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 			VikingBerserkerEchoEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Float> SPEED = SynchedEntityData.defineId(
 			VikingBerserkerEchoEntity.class, EntityDataSerializers.FLOAT);
-	private int rage, hasteStacks;
+	private static final EntityDataAccessor<Float> CAST_YAW = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Integer> RAGE_AMOUNT = SynchedEntityData.defineId(
+			VikingBerserkerEchoEntity.class, EntityDataSerializers.INT);
+	private static final float TURN_PER_TICK = 48F;
+	private int hasteStacks;
+	private int moteCharge = 260;
 	private long nextDecay, hookReady, rushReady, nextAttack, actionEnd, impactAt;
 	private boolean leftNext, impactDone;
 	private @Nullable UUID relicIdentity;
 	private boolean empoweredHook;
-	private Vec3 hookDirection = Vec3.ZERO;
-	private Vec3 swingAxis = Vec3.ZERO;
+	private static final double HOOK_RANGE = 5.0;
+	private static final double HOOK_FOLLOW_THROUGH = HOOK_RANGE + 1.5;
+	private final Set<UUID> hookTargets = new HashSet<>();
 	private @Nullable UUID actionTarget;
 	private Vec3 leapStart = Vec3.ZERO, leapEnd = Vec3.ZERO;
 	private long leapAt;
+	private long lastAimAt;
+	private float castTurnStep = TURN_PER_TICK;
 
 	public boolean enraged() { return this.entityData.get(ENRAGED); }
 	public void setPreviewEnraged(boolean value) { if (level().isClientSide()) entityData.set(ENRAGED, value); }
-	public int rage() { return rage; }
-	public float attackSpeedMultiplier() { return 1F + rage / 100F + 0.10F * hasteStacks; }
+	public int rage() { return entityData.get(RAGE_AMOUNT); }
+	public float attackSpeedMultiplier() { return 1F + rage() / 100F + 0.10F * hasteStacks; }
+	public boolean hasDirectedAction() {
+		int action = entityData.get(ACTION);
+		return action == LEFT || action == RIGHT || action == HOOKING || action == LEAP;
+	}
 	UUID plunderIdentity() { return relicIdentity == null ? getUUID() : relicIdentity; }
 	private boolean busy() { return this.entityData.get(ACTION) != IDLE; }
 	private boolean skillEnabled(int slot) { return (enabledSkills & (1 << slot)) != 0; }
 	@Override public boolean isVisualCombatActive(long now) { return busy() || getTarget() != null; }
 
+	private record RageMark(long tick, boolean attack, double offsetX, double offsetZ) { }
+	private final List<RageMark> pendingRageMarks = new ArrayList<>(4);
+
+	private void startRageBurst(ServerLevel world, long now, boolean attack) {
+		var random = world.getRandom();
+		float angle = random.nextFloat() * Mth.TWO_PI;
+		double radius = getBbWidth() * 0.22;
+		double dx = Mth.cos(angle) * radius, dz = Mth.sin(angle) * radius;
+		sendRageMark(world, new RageMark(now, attack, 0, 0));
+		pendingRageMarks.add(new RageMark(now + 1, attack, dx, dz));
+		if (random.nextBoolean()) pendingRageMarks.add(new RageMark(now + 2, attack, -dx, -dz));
+	}
+
+	void tickRageMarks(ServerLevel world, long now) {
+		for (var iter = pendingRageMarks.iterator(); iter.hasNext();) {
+			var mark = iter.next();
+			if (now < mark.tick) continue;
+			if (now == mark.tick) sendRageMark(world, mark);
+			iter.remove();
+		}
+	}
+
+	private void sendRageMark(ServerLevel world, RageMark mark) {
+		world.sendParticles(mark.attack ? ModParticles.VIKING_ANGER : ModParticles.VIKING_HURT_ANGER,
+				getX() + mark.offsetX, getBoundingBox().maxY + 0.20 * getScale(), getZ() + mark.offsetZ,
+				1, 0, 0, 0, 0);
+	}
+
 	private void addRage(ServerLevel world, int points, boolean fromAttack) {
+		int rage = rage();
 		if (!skillEnabled(RAGE) || rage >= 100) return;
 		long now = world.getGameTime();
 		if (rage == 0) nextDecay = now + 20;
 		rage = Math.min(100, rage + points);
-		// The vanilla provider lifts the symbol half a block above its spawn point.
-		double spread = fromAttack ? 0.30 : 0.07;
-		world.sendParticles(ParticleTypes.ANGRY_VILLAGER, getX(), getY() + getBbHeight() - 0.26, getZ(),
-				fromAttack ? 3 : 1, spread, fromAttack ? 0.11 : 0.03, spread, 0);
+		entityData.set(RAGE_AMOUNT, rage);
+		startRageBurst(world, now, fromAttack);
 		if (rage == 100 && !enraged()) {
 			this.entityData.set(ENRAGED, true);
 			start(ROAR, now, 20, 8, null, 1F);
@@ -166,7 +208,8 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 	}
 
 	private void clearRage() {
-		rage = 0;
+		pendingRageMarks.clear();
+		entityData.set(RAGE_AMOUNT, 0);
 		hasteStacks = 0;
 		if (this.entityData.get(ACTION) == ROAR) finishAction();
 		this.entityData.set(ENRAGED, false);
@@ -190,6 +233,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 			if (!relic.isEmpty()) tickNaturalHealing(world, relic);
 			if (getTarget() != null) EchoExperienceSystem.markParticipation(this, getTarget());
 		}
+		if (!pendingRageMarks.isEmpty()) tickRageMarks(world, now);
 		tickRage(now);
 		if (tickCount % 5 == 0 && !busy()) {
 			applySelectedCombatTarget(selectProtectiveTarget(owner));
@@ -203,21 +247,59 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 	}
 
 	void tickRage(long now) {
+		int rage = rage();
 		if (rage <= 0 || now < nextDecay) return;
 		int seconds = (int)Math.min(20, 1 + (now - nextDecay) / 20);
 		nextDecay += seconds * 20L;
 		if (enraged() && seconds == 1) heal(getMaxHealth() * 0.01F);
-		rage = Math.max(0, rage - 5 * seconds);
-		if (rage == 0) clearRage();
+		int remaining = rage - 5 * seconds;
+		if (remaining <= 0) clearRage();
+		else entityData.set(RAGE_AMOUNT, remaining);
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
-		if (!level().isClientSide()) visualBehavior.tickBodyFacing(level().getGameTime());
+		if (hasDirectedAction()) {
+			float aim = entityData.get(CAST_YAW);
+			yBodyRot = level().isClientSide() ? Mth.approachDegrees(yBodyRotO, aim, 60F) : aim;
+			setYRot(yBodyRot);
+			setYHeadRot(yBodyRot);
+		} else if (!level().isClientSide()) visualBehavior.tickBodyFacing(level().getGameTime());
+		if (level().isClientSide() && isAlive() && !isInvisible() && shouldEmitRageMote()) {
+			float angle = random.nextFloat() * Mth.TWO_PI;
+			double radius = getBbWidth() * (0.38 + random.nextDouble() * 0.32);
+			level().addParticle(new ModParticles.RageMote(getId()), getX() + Mth.cos(angle) * radius,
+					getY() + getBbHeight() * (0.12 + random.nextDouble() * 0.64),
+					getZ() + Mth.sin(angle) * radius, 0, 0, 0);
+		}
+	}
+
+	private boolean shouldEmitRageMote() {
+		if (rage() == 0) {
+			moteCharge = 260;
+			return false;
+		}
+		moteCharge += 5 + rage();
+		if (moteCharge < 280) return false;
+		moteCharge -= 280;
+		return true;
+	}
+
+	private void aimAt(LivingEntity target, long now) {
+		lastAimAt = now;
+		Vec3 offset = target.position().subtract(position());
+		if (offset.horizontalDistanceSqr() < 0.0001) return;
+		float aim = Mth.approachDegrees(entityData.get(CAST_YAW),
+				yawToward(getX(), getZ(), target.getX(), target.getZ()), castTurnStep);
+		entityData.set(CAST_YAW, aim);
+		yBodyRot = aim;
+		setYRot(aim);
+		setYHeadRot(aim);
 	}
 
 	private void start(int action, long now, int duration, int impact, @Nullable LivingEntity target, float speed) {
+		hookTargets.clear();
 		this.entityData.set(ACTION, action);
 		this.entityData.set(SPEED, speed);
 		actionEnd = now + Math.max(1, Math.round(duration / speed));
@@ -225,16 +307,18 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		impactDone = false;
 		actionTarget = target == null ? null : target.getUUID();
 		getNavigation().stop();
-		if (target != null) turnVisualBodyToward(target.position(), 180);
-		if (action == LEFT || action == RIGHT)
-			swingAxis = facing(yBodyRot).yRot((float)Math.toRadians(action == RIGHT ? -14 : 14));
-		if (action == HOOKING) {
-			empoweredHook = enraged();
-			hookDirection = facing(yBodyRot);
+		entityData.set(CAST_YAW, yBodyRot);
+		if (target != null) {
+			float turn = Math.abs(Mth.wrapDegrees(yawToward(getX(), getZ(), target.getX(), target.getZ()) - yBodyRot));
+			long aimTicks = Math.max(1, impactAt - now - (action == HOOKING ? 1 : 0));
+			castTurnStep = Math.max(TURN_PER_TICK, turn / aimTicks);
+			aimAt(target, now);
 		}
+		if (action == HOOKING) empoweredHook = enraged();
 	}
 
 	private void finishAction() {
+		hookTargets.clear();
 		this.entityData.set(ACTION, IDLE);
 		actionTarget = null;
 	}
@@ -243,6 +327,11 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		int action = this.entityData.get(ACTION);
 		if (action != IDLE) {
 			getNavigation().stop();
+			// Let the release pose settle before contact, especially for the long hook.
+			LivingEntity target = actionTarget != null && world.getEntity(actionTarget) instanceof LivingEntity living ? living : null;
+			if (!impactDone && now > lastAimAt && now <= impactAt - (action == HOOKING ? 2 : 1)
+					&& target != null && target.isAlive() && hasLineOfSight(target))
+				aimAt(target, now);
 			if (action == LEAP && !impactDone && !advanceLeap(world, now)) {
 				finishAction();
 				return;
@@ -251,7 +340,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 				impactDone = true;
 				if (action == HOOKING) hookEnemies(world);
 				else if (action == ROAR) roarWave(world);
-				else strike(world, actionTarget != null && world.getEntity(actionTarget) instanceof LivingEntity target ? target : null);
+				else strike(world, target);
 			}
 			if (now < actionEnd) return;
 			finishAction();
@@ -259,16 +348,17 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		LivingEntity target = getTarget();
 		if (target == null || now < nextAttack || !canProtectAgainst(target) || !hasLineOfSight(target)) return;
 		double distance = distanceTo(target);
-		if (distance > 7.0) return;
-		if (distance > 2.5 + target.getBbWidth() / 2 && (!skillEnabled(HOOK) || now < hookReady)) return;
+		boolean meleeInReach = distance <= Math.min(7.0, 2.5 + target.getBbWidth() / 2);
+		Vec3 offset = target.position().subtract(position());
+		boolean hookReadyToTry = skillEnabled(HOOK) && now >= hookReady
+				&& offset.horizontalDistanceSqr() <= HOOK_RANGE * HOOK_RANGE && Math.abs(offset.y) <= 2;
+		if (!meleeInReach && !hookReadyToTry) return;
 		ItemStack relic = activeRelic();
 		int interval = Math.max(8, Math.round((relic.isEmpty() ? heroType().baseAttackIntervalTicks()
 				: EchoTalentSystem.attackIntervalTicks(this, relic)) / attackSpeedMultiplier()));
 		nextAttack = now + interval;
-		if (skillEnabled(HOOK) && now >= hookReady && random.nextFloat() < 0.25F && hasHookTarget(world, target)) {
-			hookReady = now + 120;
-			start(HOOKING, now, 34, 16, target, enraged() ? 1.5F : 1F);
-		} else if (distance <= 2.5 + target.getBbWidth() / 2) {
+		if (hookReadyToTry && random.nextFloat() < 0.25F && tryStartHook(world, target, now)) return;
+		if (meleeInReach) {
 			start(leftNext ? LEFT : RIGHT, now, 18, 8, target, (float)heroType().baseAttackIntervalTicks() / interval);
 			leftNext = !leftNext;
 		}
@@ -276,9 +366,12 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 
 	void strike(ServerLevel world, @Nullable LivingEntity target) {
 		if (!isAlive()) return;
+		Vec3 forward = facing(entityData.get(CAST_YAW));
 		boolean primaryInReach = target != null && target.isAlive() && isValidCombatEnemy(target) && canProtectAgainst(target)
-				&& hasLineOfSight(target) && distanceTo(target) <= 3.0 + target.getBbWidth() * 0.5;
+				&& hasLineOfSight(target) && distanceTo(target) <= 3.0 + target.getBbWidth() * 0.5
+				&& (!hasDirectedAction() || forward.dot(target.position().subtract(position())) >= 0);
 		int action = entityData.get(ACTION);
+		Vec3 swingAxis = forward.yRot((float)Math.toRadians(action == RIGHT ? -14 : 14));
 		List<LivingEntity> nearby = action == LEFT || action == RIGHT
 				? world.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(2.6, 0.6, 2.6),
 						enemy -> enemy != target && inAxeArc(enemy, swingAxis))
@@ -342,42 +435,49 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		}
 	}
 
-	private boolean inHookSector(LivingEntity enemy, Vec3 direction) {
+	private boolean inHookSector(LivingEntity enemy, Vec3 direction, boolean locked) {
 		Vec3 offset = enemy.position().subtract(position());
 		double length = offset.horizontalDistance();
-		return length >= 2.75 && length <= 7 && Math.abs(offset.y) <= 2
-				&& direction.dot(offset.multiply(1, 0, 1)) >= length * 0.5
+		return (locked || length >= 2.75) && length <= (locked ? HOOK_FOLLOW_THROUGH : HOOK_RANGE) && Math.abs(offset.y) <= 2
+				&& direction.dot(offset) >= length * (locked ? 0.173648 : 0.5) // 80° or 60° on each side
 				&& enemy.isAlive() && isValidCombatEnemy(enemy) && canProtectAgainst(enemy) && hasLineOfSight(enemy);
 	}
 
-	private boolean hasHookTarget(ServerLevel world, LivingEntity target) {
+	boolean tryStartHook(ServerLevel world, LivingEntity target, long now) {
 		Vec3 direction = target.position().subtract(position()).multiply(1, 0, 1).normalize();
-		return !world.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(7, 2, 7),
-				enemy -> inHookSector(enemy, direction)).isEmpty();
+		var candidates = world.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(HOOK_RANGE, 2, HOOK_RANGE),
+				enemy -> inHookSector(enemy, direction, false));
+		if (candidates.isEmpty()) return false;
+		LivingEntity aim = candidates.contains(target) ? target : candidates.stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElseThrow();
+		start(HOOKING, now, 34, 16, aim, enraged() ? 1.5F : 1F);
+		for (LivingEntity candidate : candidates) hookTargets.add(candidate.getUUID());
+		hookReady = now + 120;
+		return true;
 	}
 
 	private void hookEnemies(ServerLevel world) {
-		Vec3 direction = hookDirection;
+		Vec3 direction = facing(entityData.get(CAST_YAW));
 		Vec3 front = position().add(direction.scale(1.45));
 		float attack = (float)getAttributeValue(Attributes.ATTACK_DAMAGE);
 		float hookDamage = EchoSkillScaling.vikingHookDamage(attack);
 		int armorBreak = EchoSkillScaling.vikingArmorBreak(attack);
 		boolean active = enraged();
 		int hits = 0;
-		for (LivingEntity enemy : world.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(7, 2, 7),
-				candidate -> inHookSector(candidate, direction))) {
+		for (LivingEntity enemy : world.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(HOOK_FOLLOW_THROUGH, 2, HOOK_FOLLOW_THROUGH),
+				candidate -> inHookSector(candidate, direction, hookTargets.contains(candidate.getUUID())))) {
 			if (!isAlive()) break;
 			Vec3 start = enemy.position();
 			Vec3 pull = front.subtract(start).multiply(1, 0, 1);
 			// Swept movement observes walls and the target's own collision box.
-			enemy.move(MoverType.SELF, pull);
+			if (start.subtract(position()).horizontalDistanceSqr() > 1.45 * 1.45) enemy.move(MoverType.SELF, pull);
 			VikingControl.apply(enemy, empoweredHook, armorBreak);
 			Vec3 path = enemy.position().subtract(start);
 			// A zero-count vanilla particle packet delivers the exact displacement to the provider.
 			world.sendParticles(ModParticles.VIKING_HOOK_BITE, start.x, start.y + enemy.getBbHeight() * 0.55,
 					start.z, 0, path.x, path.y, path.z, 1);
 			double reach = 0.6 + enemy.getBbWidth() * 0.5;
-			if (enemy.isAlive() && enemy.position().subtract(front).horizontalDistanceSqr() <= reach * reach
+			boolean inHand = enemy.position().subtract(position()).horizontalDistanceSqr() <= 1.45 * 1.45;
+			if (enemy.isAlive() && (inHand || enemy.position().subtract(front).horizontalDistanceSqr() <= reach * reach)
 					&& hasLineOfSight(enemy) && damageTarget(world, enemy, hookDamage, active)) hits++;
 			// Hold the landing point through the hit's normal knockback.
 			enemy.setDeltaMovement(Vec3.ZERO);
@@ -474,7 +574,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 	@Override public void dismiss() { discard(); }
 
 	@Override public void writeMigrationState(CompoundTag tag) {
-		tag.putInt("Rage", rage);
+		tag.putInt("Rage", rage());
 		tag.putBoolean("Enraged", enraged());
 		tag.putInt("HasteStacks", hasteStacks);
 		tag.putLong("NextDecay", nextDecay);
@@ -489,7 +589,8 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 	}
 
 	@Override public void readMigrationState(CompoundTag tag) {
-		rage = Math.clamp(tag.getIntOr("Rage", 0), 0, 100);
+		int rage = Math.clamp(tag.getIntOr("Rage", 0), 0, 100);
+		entityData.set(RAGE_AMOUNT, rage);
 		this.entityData.set(ENRAGED, rage > 0 && tag.getBooleanOr("Enraged", false));
 		hasteStacks = enraged() ? Math.clamp(tag.getIntOr("HasteStacks", 0), 0, 5) : 0;
 		nextDecay = tag.getLongOr("NextDecay", 0);
@@ -528,6 +629,8 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		builder.define(ENRAGED, false);
 		builder.define(ACTION, 0);
 		builder.define(SPEED, 1.0F);
+		builder.define(CAST_YAW, 0F);
+		builder.define(RAGE_AMOUNT, 0);
 		builder.define(ATTENTION_Y, 0.0F);
 		builder.define(ATTENTION_Z, 0.0F);
 		builder.define(EYE_ATTENTION_X, 0.0F);

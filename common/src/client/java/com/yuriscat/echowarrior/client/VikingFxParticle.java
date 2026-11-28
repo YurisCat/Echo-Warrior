@@ -14,6 +14,11 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 public final class VikingFxParticle extends SingleQuadParticle {
+	// Vanilla's fully opened angry-villager quad is at least 0.30 blocks across for eight texels.
+	static float halfWidth(int authoredPixels) {
+		return authoredPixels * (0.30F / 8F) / 2F;
+	}
+
 	private final SpriteSet sprites;
 	private final boolean wave;
 	private final Vec3 start;
@@ -26,7 +31,7 @@ public final class VikingFxParticle extends SingleQuadParticle {
 		this.start = new Vec3(x, y, z);
 		this.pull = pull;
 		this.lifetime = wave ? 10 : 7;
-		this.quadSize = wave ? 3.8F : 0.53F;
+		this.quadSize = halfWidth(wave ? 200 : 28);
 		this.hasPhysics = false;
 		setSize(quadSize * 2, wave ? 0.15F : quadSize * 2);
 	}

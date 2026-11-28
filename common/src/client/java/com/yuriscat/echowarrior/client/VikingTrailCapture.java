@@ -1,0 +1,128 @@
+package com.yuriscat.echowarrior.client;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.yuriscat.echowarrior.ModEntities;
+import com.yuriscat.echowarrior.entity.VikingBerserkerEchoEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.util.ARGB;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.Vec3;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+
+/** Optional framebuffer evidence from the same world renderer used during gameplay. */
+final class VikingTrailCapture {
+	private static VikingBerserkerEchoEntity viking;
+	private static Entity originalCamera;
+	private static Vec3 origin;
+	private static boolean hiddenGui;
+	private static int ticks;
+	private static int angerTicks;
+	private static boolean readingFrame, savedAnger;
+
+	static boolean finished(Minecraft client) {
+		if (!Boolean.getBoolean("echo_warrior.test.capture_viking_trail")) return true;
+		if (ticks++ == 0) {
+			originalCamera = client.getCameraEntity();
+			hiddenGui = client.options.hideGui;
+			client.options.hideGui = true;
+			var camera = EntityType.ARMOR_STAND.create(client.level, EntitySpawnReason.LOAD);
+			camera.snapTo(client.player.position().add(0, 5, 0), 0, 0);
+			client.setCameraEntity(camera);
+			origin = camera.getEyePosition().add(0, -1.5, 3.2);
+			viking = ModEntities.VIKING_BERSERKER_ECHO.create(client.level, EntitySpawnReason.LOAD);
+			viking.snapTo(origin, 180F, 0);
+			viking.setNoGravity(true);
+			viking.setVisualAttentionPoint(camera.getEyePosition());
+			viking.setVisualEyeAttentionPoint(camera.getEyePosition());
+			client.level.addEntity(viking);
+		}
+		viking.setYRot(180F); viking.setYHeadRot(180F); viking.setYBodyRot(180F);
+		viking.setDeltaMovement(Vec3.ZERO);
+		if (ticks == 18) capture(client, "normal");
+		if (ticks == 20) viking.setPreviewEnraged(true);
+		if (ticks == 26 && !savedAnger) {
+			if (angerTicks % 12 == 0) triggerDamage(client);
+			if (!readingFrame) captureAnger(client);
+			if (++angerTicks > 100) throw new IllegalStateException("No rendered rage particle above the Viking's head");
+			ticks--;
+			return false;
+		}
+		if (ticks == 44) capture(client, "front");
+		if (ticks > 48 && ticks <= 72) {
+			float yaw = 180F + 1.8F * (ticks - 48);
+			viking.setPos(origin.add(0.48 * Math.sin((ticks - 48) * 0.22), 0, 0));
+			viking.setYRot(yaw); viking.setYHeadRot(yaw); viking.setYBodyRot(yaw);
+			var aim = viking.getEyePosition().add(Vec3.directionFromRotation(0, yaw).scale(4));
+			viking.setVisualAttentionPoint(aim); viking.setVisualEyeAttentionPoint(aim);
+		}
+		if (ticks == 66) capture(client, "turn");
+		if (ticks == 74) {
+			var state = new net.minecraft.nbt.CompoundTag();
+			state.putInt("Rage", 75);
+			viking.readMigrationState(state);
+			viking.snapTo(origin, 180F, 0);
+			var aim = client.getCameraEntity().getEyePosition();
+			viking.setVisualAttentionPoint(aim);
+			viking.setVisualEyeAttentionPoint(aim);
+		}
+		if (ticks == 112) capture(client, "body");
+		if (ticks < 118) return false;
+		viking.discard();
+		client.setCameraEntity(originalCamera);
+		client.options.hideGui = hiddenGui;
+		return true;
+	}
+
+	private static void triggerDamage(Minecraft client) {
+		var server = client.getSingleplayerServer();
+		var dimension = client.level.dimension();
+		Vec3 location = viking.position();
+		server.execute(() -> {
+			var level = server.getLevel(dimension);
+			var fixture = ModEntities.VIKING_BERSERKER_ECHO.create(level, EntitySpawnReason.LOAD);
+			fixture.snapTo(location);
+			fixture.hurtServer(level, level.damageSources().generic(), 2);
+			fixture.discard();
+		});
+	}
+
+	// Damage and frame extraction run on different clocks. Save a frame containing the actual sprite.
+	private static void captureAnger(Minecraft client) {
+		readingFrame = true;
+		Screenshot.takeScreenshot(client.getMainRenderTarget(), image -> {
+			try (image) {
+				if (hasGoldenPixelsAboveHead(image)) {
+					var dir = Files.createDirectories(client.gameDirectory.toPath().resolve("screenshots"));
+					image.writeToFile(dir.resolve("viking-anger.png"));
+					savedAnger = true;
+				}
+			} catch (IOException error) {
+				throw new UncheckedIOException(error);
+			} finally {
+				readingFrame = false;
+			}
+		});
+	}
+
+	private static boolean hasGoldenPixelsAboveHead(NativeImage image) {
+		int h = image.getHeight(), mid = image.getWidth() / 2, gold = 0;
+		for (int y = h / 8; y < h * 3 / 8; y++) {
+			for (int x = mid - h / 10; x < mid + h / 10; x++) {
+				int color = image.getPixel(x, y);
+				if (ARGB.red(color) > 150 && ARGB.green(color) > 105 && ARGB.blue(color) < ARGB.green(color) * 0.65 && ++gold >= 8) return true;
+			}
+		}
+		return false;
+	}
+
+	private static void capture(Minecraft client, String name) {
+		Screenshot.grab(client.gameDirectory, "viking-" + name + ".png", client.getMainRenderTarget(), 1, message ->
+				com.yuriscat.echowarrior.EchoWarrior.LOGGER.info("Viking framebuffer {}: {}", name, message.getString()));
+	}
+}

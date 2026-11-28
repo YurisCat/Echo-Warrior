@@ -11,8 +11,8 @@ import com.yuriscat.echowarrior.entity.VikingBerserkerEchoEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -44,6 +44,7 @@ public final class VikingBerserkerEchoRenderer extends GeoEntityRenderer<VikingB
 	private static final DataTicket<Boolean> ENRAGED = DataTickets.create("echo_warrior_viking_enraged", Boolean.class);
 	private static final DataTicket<Boolean> IN_WORLD = DataTickets.create("echo_warrior_viking_in_world", Boolean.class);
 	private final Map<Integer, VisualState> visualStates = new HashMap<>();
+	private ClientLevel visualLevel;
 	public VikingBerserkerEchoRenderer(EntityRendererProvider.Context context) {
 		super(context, new com.geckolib.model.DefaultedEntityGeoModel<VikingBerserkerEchoEntity>(ModEntities.VIKING_BERSERKER_ECHO) {
 			@Override public net.minecraft.resources.Identifier getTextureResource(com.geckolib.renderer.base.GeoRenderState state) {
@@ -69,9 +70,11 @@ public final class VikingBerserkerEchoRenderer extends GeoEntityRenderer<VikingB
 				Mth.lerp(partialTick, entity.yo, entity.getY()) + entity.getEyeHeight(),
 				Mth.lerp(partialTick, entity.zo, entity.getZ())
 		));
-		renderState.addGeckolibData(ATTENTION_POINT, entity.getSyncedAttentionPoint());
-		renderState.addGeckolibData(EYE_ATTENTION_POINT, entity.getSyncedEyeAttentionPoint());
-		renderState.addGeckolibData(BODY_YAW, Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot));
+		float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+		Vec3 aim = entity.getEyePosition(partialTick).add(Vec3.directionFromRotation(0, bodyYaw).scale(4));
+		renderState.addGeckolibData(ATTENTION_POINT, entity.hasDirectedAction() ? aim : entity.getSyncedAttentionPoint());
+		renderState.addGeckolibData(EYE_ATTENTION_POINT, entity.hasDirectedAction() ? aim : entity.getSyncedEyeAttentionPoint());
+		renderState.addGeckolibData(BODY_YAW, bodyYaw);
 		renderState.addGeckolibData(REACTION, entity.getVisualReaction());
 		renderState.addGeckolibData(GAME_TIME, entity.level().getGameTime());
 		renderState.addGeckolibData(BLINK_START, entity.getBlinkStart());
@@ -100,6 +103,10 @@ public final class VikingBerserkerEchoRenderer extends GeoEntityRenderer<VikingB
 		float attentionAge = gameTime + partialTick - renderPass.getGeckolibData(ATTENTION_STARTED_AT);
 		float caughtReactionAge = gameTime + partialTick - renderPass.getGeckolibData(CAUGHT_REACTION_START);
 
+		if (visualLevel != Minecraft.getInstance().level) {
+			visualLevel = Minecraft.getInstance().level;
+			visualStates.clear();
+		}
 		if (this.visualStates.size() > 256 && !this.visualStates.containsKey(entityId)) this.visualStates.clear();
 		VisualState state = this.visualStates.computeIfAbsent(entityId, ignored -> new VisualState());
 		float age = renderPass.renderState().ageInTicks;

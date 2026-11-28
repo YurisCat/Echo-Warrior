@@ -107,6 +107,9 @@ final class EchoWarriorNeoForgeClient {
 	private static void onParticles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
 		event.registerSpriteSet(com.yuriscat.echowarrior.ModParticles.VIKING_RAGE_WAVE, com.yuriscat.echowarrior.client.VikingFxParticle::provider);
 		event.registerSpriteSet(com.yuriscat.echowarrior.ModParticles.VIKING_HOOK_BITE, com.yuriscat.echowarrior.client.VikingFxParticle::provider);
+		event.registerSpriteSet(com.yuriscat.echowarrior.ModParticles.VIKING_ANGER, com.yuriscat.echowarrior.client.VikingAngerParticle::provider);
+		event.registerSpriteSet(com.yuriscat.echowarrior.ModParticles.VIKING_HURT_ANGER, com.yuriscat.echowarrior.client.VikingAngerParticle::provider);
+		event.registerSpriteSet(com.yuriscat.echowarrior.ModParticles.VIKING_RAGE_MOTE, com.yuriscat.echowarrior.client.VikingRageMoteParticle::provider);
 	}
 
 	private static void onMenuScreens(RegisterMenuScreensEvent event) {
