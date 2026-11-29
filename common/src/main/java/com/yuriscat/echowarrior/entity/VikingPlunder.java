@@ -37,12 +37,12 @@ final class VikingPlunder {
 
 	static void trySteal(ServerLevel level, VikingBerserkerEchoEntity echo, LivingEntity victim, DamageSource source) {
 		if (!eligibleTarget(victim, VikingPlunderConfig.allowBossPlunder()) || !level.getGameRules().get(GameRules.MOB_DROPS)) return;
-		double chance = EchoSkillScaling.vikingPlunderChance(echo.getAttributeValue(Attributes.ATTACK_DAMAGE));
 		var state = EchoCombatState.of(victim);
 		var identity = echo.plunderIdentity();
 		boolean shared = VikingPlunderConfig.sharePlunderHistory();
 		// Legacy saves only identify the victim, so that history belongs to the shared tier.
-		if (state.plunderedBy(identity, shared) || shared && victim.entityTags().contains(PLUNDERED)) chance /= 8;
+		boolean previouslyPlundered = state.plunderedBy(identity, shared) || shared && victim.entityTags().contains(PLUNDERED);
+		double chance = EchoSkillScaling.vikingPlunderChance(echo.getAttributeValue(Attributes.ATTACK_DAMAGE), previouslyPlundered);
 		if (echo.getRandom().nextDouble() >= chance) return;
 		var key = victim.getLootTable();
 		if (key.isEmpty()) return;

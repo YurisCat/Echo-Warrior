@@ -11,6 +11,7 @@ import com.yuriscat.echowarrior.layout.SummonerLayout;
 import com.yuriscat.echowarrior.layout.SummonerLayout.Element;
 import com.yuriscat.echowarrior.menu.SummonerMenu;
 import com.yuriscat.echowarrior.item.SummonerFuel;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -422,6 +423,10 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 			if (heroType == EchoHeroType.JAPANESE_SAMURAI && index == 3 && this.menu.legionCooldownTicks() > 0) {
 				renderRadialCooldown(graphics, iconX, iconY, 1.0F - this.menu.legionCooldownTicks() / 200.0F);
 			}
+			if (heroType == EchoHeroType.VIKING_BERSERKER) {
+				float progress = this.menu.vikingCooldownProgress(index);
+				if (progress < 1F) renderRadialCooldown(graphics, iconX, iconY, progress);
+			}
 			if ((this.menu.enabledSkills() & 1 << index) == 0) {
 				graphics.fill(iconX, iconY, iconX + 16, iconY + 16, 0x99000000);
 				for (int pixel = 1; pixel < 15; pixel++) {
@@ -432,10 +437,21 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 				drawBorder(graphics, iconX - 1, iconY - 1, iconX + 17, iconY + 17, 0xFFD8B55A);
 			}
 			if (activeChargeSkill) {
-				graphics.text(this.font, Integer.toString(this.menu.shieldCharges()),
-						iconX + 10, iconY + 8, 0xFFFFFFFF, true);
+				renderSkillNumber(graphics, this.font, iconX, iconY, this.menu.shieldCharges(), 0xFFFFFFFF);
+			}
+			if (heroType == EchoHeroType.VIKING_BERSERKER && index == 4) {
+				renderVikingRage(graphics, this.font, iconX, iconY, this.menu.vikingRage(), this.menu.vikingEnraged());
 			}
 		}
+	}
+
+	static void renderVikingRage(GuiGraphicsExtractor graphics, Font font, int iconX, int iconY, int rage, boolean enraged) {
+		if (rage > 0) renderSkillNumber(graphics, font, iconX, iconY, rage, enraged ? 0xFFFF5050 : 0xFFFFAA33);
+	}
+
+	private static void renderSkillNumber(GuiGraphicsExtractor graphics, Font font, int iconX, int iconY, int number, int color) {
+		String label = Integer.toString(number);
+		graphics.text(font, label, iconX + 16 - font.width(label), iconY + 8, color, true);
 	}
 
 	private static void renderRadialCooldown(GuiGraphicsExtractor graphics, int left, int top, float progress) {

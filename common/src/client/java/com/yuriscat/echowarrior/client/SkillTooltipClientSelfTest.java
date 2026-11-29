@@ -99,6 +99,7 @@ public final class SkillTooltipClientSelfTest {
                 check(model.getBakedAnimation(entity, "animation.viking_berserker." + clip) != null, "missing Viking clip " + clip);
             checkVikingRageParticles(client, entity);
             checkVikingPupils(client, entity, renderer);
+            checkRageCounter(client);
             for (var type : List.of(com.yuriscat.echowarrior.ModParticles.VIKING_RAGE_WAVE, com.yuriscat.echowarrior.ModParticles.VIKING_HOOK_BITE)) {
                 var particle = client.particleEngine.createParticle(type, 0, 160, 0, 2, 0, 1);
                 check(particle instanceof VikingFxParticle, "Viking particle provider registration");
@@ -144,19 +145,68 @@ public final class SkillTooltipClientSelfTest {
                 check(controller.getAnimationSpeed() == speed && controller.getCurrentRawAnimation() != null,
                         "hook animation processor reads live normal and rage speeds");
             }
-            var lines = EchoSkillTooltips.descriptions("gui.echo_warrior.summoner.skill.viking.berserkers_rage", 30, 14, 64, true);
-            check(text(lines).contains("0.64"), "rage health formula reads preview max HP");
-            var colors = new HashSet<Integer>();
-            for (var line : lines) line.visit((style, part) -> {
-                if (style.getColor() != null) colors.add(style.getColor().getValue());
-                return Optional.empty();
-            }, Style.EMPTY);
-            check(colors.contains(0xAA0000), "rage description is dark red");
+            checkVikingSkillCopy();
             EchoWarrior.LOGGER.info("VIKING CLIENT SELFTEST PASSED baked=7 eye-anchors=2 skins=2 hook-speeds=1,1.5 rage-color=true live-formula=true pixelfx=10,7 anger=vanilla-head-rise ember=anger-mark-full-bright mote-density=scaled mote-frenzy=live skill-world-texel=0.0375 body-world-texel=potion-range eye-trail=glow-cross");
         } catch (ReflectiveOperationException | java.io.IOException error) {
             throw new IllegalStateException("Could not present the test Viking's hook action", error);
         } finally {
             entity.discard();
+        }
+    }
+
+    private static void checkVikingSkillCopy() {
+        for (var skill : List.of("coastal_raider", "hook_axe", "blood_rush", "ullrs_ship", "berserkers_rage")) {
+            String key = "gui.echo_warrior.summoner.skill.viking." + skill;
+            var normal = EchoSkillTooltips.descriptions(key, 1, 7, false);
+            var alt = EchoSkillTooltips.descriptions(key, 1, 7, true);
+            boolean hasNote = switch (skill) {
+                case "coastal_raider", "hook_axe", "blood_rush" -> true;
+                default -> false;
+            };
+            check(alt.size() == normal.size() + (hasNote ? 1 : 0) && normal.equals(alt.subList(0, normal.size())),
+                    "Alt retains the short description and reveals only its note: " + skill);
+            int normalLines = switch (skill) {
+                case "hook_axe", "blood_rush" -> 1;
+                default -> 2;
+            };
+            for (int i = 0; i < alt.size(); i++) {
+                int color = i < normalLines ? 0xFFFFFF : i < normal.size() ? 0xAA0000 : 0xAAAAAA;
+                var colors = new HashSet<Integer>();
+                alt.get(i).visit((style, part) -> {
+                    if (!part.isEmpty()) colors.add(style.getColor() == null ? -1 : style.getColor().getValue());
+                    return Optional.empty();
+                }, Style.EMPTY);
+                var expected = skill.equals("hook_axe") && i == normal.size() ? java.util.Set.of(color, 0xFF5555) : java.util.Set.of(color);
+                check(colors.equals(expected), "Viking tooltip color: " + skill);
+            }
+            if (hasNote) check(alt.getLast().getString().startsWith("-"), "Alt note uses the shared dash format");
+            if (skill.equals("hook_axe")) {
+                check(alt.getLast().getString().contains("4")
+                                && EchoSkillTooltips.descriptions(key, 30, 14, true).getLast().getString().contains("6"),
+                        "armor reduction in the Alt note follows current Attack");
+            }
+        }
+    }
+
+    private static void checkRageCounter(Minecraft client) {
+        for (int rage : new int[]{0, 5, 95, 100}) {
+            for (boolean enraged : new boolean[]{false, true}) {
+                var state = new net.minecraft.client.renderer.state.gui.GuiRenderState();
+                var graphics = new net.minecraft.client.gui.GuiGraphicsExtractor(client, state, 0, 0);
+                SummonerPreviewScreen.renderVikingRage(graphics, client.font, 40, 30, rage, enraged);
+                var labels = new java.util.ArrayList<net.minecraft.client.renderer.state.gui.GuiTextRenderState>();
+                state.forEachText(labels::add);
+                check(labels.size() == (rage == 0 ? 0 : 1), "rage counter hides at zero");
+                if (labels.isEmpty()) continue;
+                var label = labels.getFirst();
+                var text = new StringBuilder();
+                label.text.accept((i, style, codePoint) -> { text.appendCodePoint(codePoint); return true; });
+                int width = client.font.width(label.text);
+                var right = label.pose.transformPosition(label.x + width, label.y, new org.joml.Vector2f());
+                check(text.toString().equals(Integer.toString(rage)) && label.color == (enraged ? 0xFFFF5050 : 0xFFFFAA33)
+                                && right.x == 56 && right.y == 38 && label.pose.m00() == 1 && label.pose.m11() == 1 && label.dropShadow,
+                        "every rage value ends at the same bottom-right edge at full charge-count size");
+            }
         }
     }
 

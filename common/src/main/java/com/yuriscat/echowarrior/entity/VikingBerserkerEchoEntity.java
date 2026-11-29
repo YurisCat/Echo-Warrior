@@ -27,6 +27,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -38,6 +39,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
@@ -120,6 +122,8 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 	private Vec3 activityAnchor = Vec3.ZERO;
 	private long lastNaturalHealAt;
 	private static final int RAIDER = 0, HOOK = 1, RUSH = 2, SHIP = 3, RAGE = 4;
+	private static final int HOOK_COOLDOWN_TICKS = 160, RUSH_COOLDOWN_TICKS = 100;
+	private static final Identifier BLOOD_RUSH_SPEED = EchoWarrior.id("blood_rush_speed");
 	private static final int IDLE = 0, RIGHT = 1, LEFT = 2, HOOKING = 3, LEAP = 4, ROAR = 5;
 	private static final String[] CLIPS = {"idle", "attack_right", "attack_left", "hook_axe", "jump_slash", "blessing"};
 	private static final RawAnimation[] ACTION_CLIPS = java.util.Arrays.stream(CLIPS)
@@ -140,10 +144,11 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 	private int hasteStacks;
 	private int moteCharge = 260;
 	private long nextDecay, hookReady, rushReady, nextAttack, actionEnd, impactAt;
+	private long rushSpeedEnds;
 	private boolean leftNext, impactDone;
 	private @Nullable UUID relicIdentity;
 	private boolean empoweredHook;
-	private static final double HOOK_RANGE = 5.0;
+	private static final double HOOK_RANGE = 4.0;
 	private static final double HOOK_FOLLOW_THROUGH = HOOK_RANGE + 1.5;
 	private final Set<UUID> hookTargets = new HashSet<>();
 	private @Nullable UUID actionTarget;
@@ -155,6 +160,33 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 	public boolean enraged() { return this.entityData.get(ENRAGED); }
 	public void setPreviewEnraged(boolean value) { if (level().isClientSide()) entityData.set(ENRAGED, value); }
 	public int rage() { return entityData.get(RAGE_AMOUNT); }
+	public record SkillStatus(int rage, boolean enraged, int hookRemaining, int rushRemaining) {
+		public static final SkillStatus IDLE = new SkillStatus(0, false, 0, 0);
+
+		private static SkillStatus at(long now, int rage, boolean enraged, long hookReady, long rushReady) {
+			return new SkillStatus(rage, enraged && rage > 0, Math.clamp(hookReady - now, 0, HOOK_COOLDOWN_TICKS),
+					Math.clamp(rushReady - now, 0, RUSH_COOLDOWN_TICKS));
+		}
+
+		public static SkillStatus fromSnapshot(CompoundTag state, long now) {
+			int rage = Math.clamp(state.getIntOr("Rage", 0), 0, 100);
+			long nextDecay = state.getLongOr("NextDecay", 0);
+			if (now >= nextDecay) rage = Math.max(0, rage - 5 * (int)Math.min(20, 1 + (now - nextDecay) / 20));
+			return at(now, rage, state.getBooleanOr("Enraged", false), state.getLongOr("HookReady", 0), state.getLongOr("RushReady", 0));
+		}
+
+		public static float cooldownProgress(int skill, int hookRemaining, int rushRemaining) {
+			return switch (skill) {
+				case HOOK -> 1F - (float)hookRemaining / HOOK_COOLDOWN_TICKS;
+				case RUSH -> 1F - (float)rushRemaining / RUSH_COOLDOWN_TICKS;
+				default -> 1F;
+			};
+		}
+	}
+
+	public SkillStatus skillStatus(long now) {
+		return SkillStatus.at(now, rage(), enraged(), hookReady, rushReady);
+	}
 	public float attackSpeedMultiplier() { return 1F + rage() / 100F + 0.10F * hasteStacks; }
 	public boolean hasDirectedAction() {
 		int action = entityData.get(ACTION);
@@ -221,6 +253,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 			discard();
 			return;
 		}
+		if (!level().isClientSide() && rushSpeedEnds != 0) updateRushSpeed(level().getGameTime());
 		super.aiStep();
 		if (!(level() instanceof ServerLevel world) || !isAlive()) return;
 		long now = world.getGameTime();
@@ -346,22 +379,16 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 			finishAction();
 		}
 		LivingEntity target = getTarget();
-		if (target == null || now < nextAttack || !canProtectAgainst(target) || !hasLineOfSight(target)) return;
-		double distance = distanceTo(target);
-		boolean meleeInReach = distance <= Math.min(7.0, 2.5 + target.getBbWidth() / 2);
-		Vec3 offset = target.position().subtract(position());
-		boolean hookReadyToTry = skillEnabled(HOOK) && now >= hookReady
-				&& offset.horizontalDistanceSqr() <= HOOK_RANGE * HOOK_RANGE && Math.abs(offset.y) <= 2;
-		if (!meleeInReach && !hookReadyToTry) return;
+		boolean hookReadyToCast = skillEnabled(HOOK) && now >= hookReady;
+		if (target == null || (!hookReadyToCast && now < nextAttack) || !canProtectAgainst(target) || !hasLineOfSight(target)) return;
+		if (hookReadyToCast && tryStartHook(world, target, now)) return;
+		if (now < nextAttack || distanceTo(target) > Math.min(7.0, 2.5 + target.getBbWidth() / 2)) return;
 		ItemStack relic = activeRelic();
 		int interval = Math.max(8, Math.round((relic.isEmpty() ? heroType().baseAttackIntervalTicks()
 				: EchoTalentSystem.attackIntervalTicks(this, relic)) / attackSpeedMultiplier()));
 		nextAttack = now + interval;
-		if (hookReadyToTry && random.nextFloat() < 0.25F && tryStartHook(world, target, now)) return;
-		if (meleeInReach) {
-			start(leftNext ? LEFT : RIGHT, now, 18, 8, target, (float)heroType().baseAttackIntervalTicks() / interval);
-			leftNext = !leftNext;
-		}
+		start(leftNext ? LEFT : RIGHT, now, 18, 8, target, (float)heroType().baseAttackIntervalTicks() / interval);
+		leftNext = !leftNext;
 	}
 
 	void strike(ServerLevel world, @Nullable LivingEntity target) {
@@ -394,7 +421,14 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 
 	private void finishAttack(ServerLevel world, int gained, boolean wasEnraged) {
 		if (gained <= 0 || !isAlive()) return;
-		if (wasEnraged && random.nextFloat() < 0.30F) hasteStacks = Math.min(5, hasteStacks + 1);
+		if (wasEnraged) {
+			long now = world.getGameTime();
+			if (hookReady > now) {
+				int refundTicks = random.nextBoolean() ? 10 : 20;
+				hookReady = Math.max(now, hookReady - refundTicks);
+			}
+			if (random.nextFloat() < 0.30F) hasteStacks = Math.min(5, hasteStacks + 1);
+		}
 		addRage(world, gained, true);
 	}
 
@@ -408,7 +442,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 
 	private boolean damageTarget(ServerLevel world, LivingEntity target, float damage, boolean active) {
 		boolean raider = skillEnabled(RAIDER);
-		if (raider && target.getType().builtInRegistryHolder().is(VikingPlunder.RAIDER_TARGETS)) damage *= 2;
+		if (raider && target.getType().builtInRegistryHolder().is(VikingPlunder.RAIDER_TARGETS)) damage *= 1.5F;
 		float before = target.getHealth();
 		DamageSource source = damageSources().mobAttack(this);
 		if (!target.hurtServer(world, source, damage)) return false;
@@ -443,7 +477,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 				&& enemy.isAlive() && isValidCombatEnemy(enemy) && canProtectAgainst(enemy) && hasLineOfSight(enemy);
 	}
 
-	boolean tryStartHook(ServerLevel world, LivingEntity target, long now) {
+	private boolean tryStartHook(ServerLevel world, LivingEntity target, long now) {
 		Vec3 direction = target.position().subtract(position()).multiply(1, 0, 1).normalize();
 		var candidates = world.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(HOOK_RANGE, 2, HOOK_RANGE),
 				enemy -> inHookSector(enemy, direction, false));
@@ -451,7 +485,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		LivingEntity aim = candidates.contains(target) ? target : candidates.stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElseThrow();
 		start(HOOKING, now, 34, 16, aim, enraged() ? 1.5F : 1F);
 		for (LivingEntity candidate : candidates) hookTargets.add(candidate.getUUID());
-		hookReady = now + 120;
+		hookReady = now + HOOK_COOLDOWN_TICKS;
 		return true;
 	}
 
@@ -514,14 +548,27 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 			addRage(world, 5, false);
 			if (skillEnabled(RUSH) && now >= rushReady) {
 				if (!enraged()) {
-					addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, 12, 3, false, false));
-					rushReady = now + 100;
+					rushSpeedEnds = now + EchoSkillScaling.VIKING_RUSH_DURATION_TICKS;
+					updateRushSpeed(now);
+					rushReady = now + RUSH_COOLDOWN_TICKS;
 				} else if (!busy() && enemy != null && canProtectAgainst(enemy) && hasLineOfSight(enemy)
-						&& onGround() && tryLeap(world, enemy, now)) rushReady = now + 100;
+						&& onGround() && tryLeap(world, enemy, now)) rushReady = now + RUSH_COOLDOWN_TICKS;
 			}
 		}
 		reflectModuleMeleeDamage(world, source, before);
 		return hit;
+	}
+
+	void updateRushSpeed(long now) {
+		var movement = getAttribute(Attributes.MOVEMENT_SPEED);
+		long remaining = rushSpeedEnds - now;
+		if (remaining <= 0 || !skillEnabled(RUSH)) {
+			rushSpeedEnds = 0;
+			movement.removeModifier(BLOOD_RUSH_SPEED);
+			return;
+		}
+		movement.addOrUpdateTransientModifier(new AttributeModifier(BLOOD_RUSH_SPEED, EchoSkillScaling.vikingRushSpeedBonus(remaining),
+				AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 	}
 
 	private boolean tryLeap(ServerLevel world, LivingEntity enemy, long now) {
@@ -580,6 +627,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		tag.putLong("NextDecay", nextDecay);
 		tag.putLong("HookReady", hookReady);
 		tag.putLong("RushReady", rushReady);
+		tag.putLong("RushSpeedEnds", rushSpeedEnds);
 		tag.putLong("NextAttack", Math.max(nextAttack, actionEnd));
 		if (entityData.get(ACTION) == ROAR) {
 			tag.putLong("BlessingEnds", actionEnd);
@@ -598,6 +646,8 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		rushReady = tag.getLongOr("RushReady", 0);
 		nextAttack = tag.getLongOr("NextAttack", 0);
 		long now = level().getGameTime();
+		rushSpeedEnds = tag.getLongOr("RushSpeedEnds", 0);
+		updateRushSpeed(now);
 		long blessingEnds = tag.getLongOr("BlessingEnds", 0);
 		if (enraged() && blessingEnds > now && blessingEnds <= now + 20) {
 			entityData.set(ACTION, ROAR);
@@ -884,6 +934,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		this.assistMode = EchoRelicState.assistMode(relic);
 		this.enabledSkills = EchoRelicState.enabledSkills(relic);
 		if (!skillEnabled(RAGE)) clearRage();
+		if (!skillEnabled(RUSH) && rushSpeedEnds != 0) updateRushSpeed(level().getGameTime());
 		if (previousActivity != this.activityMode || previousAlert != this.alertMode || previousAssist != this.assistMode || resetAnchor) {
 			this.setTarget(null);
 			this.targetVisibility.clear();

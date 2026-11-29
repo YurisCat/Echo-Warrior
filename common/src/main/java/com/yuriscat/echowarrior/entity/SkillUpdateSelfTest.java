@@ -129,7 +129,7 @@ public final class SkillUpdateSelfTest {
         float before = raider.getHealth();
         echo.setTarget(raider);
         echo.strike(level, raider);
-        check(close(before - raider.getHealth(), 14), "Viking double damage to illagers");
+        check(close(before - raider.getHealth(), 10.5), "Viking deals 50% extra damage to illagers");
         echo.setTarget(cow);
         for (int i = 0; i < 9; i++) {
             cow.invulnerableTime = 0;
@@ -168,7 +168,12 @@ public final class SkillUpdateSelfTest {
         VikingControl.apply(raider, true, EchoSkillScaling.vikingArmorBreak(7));
         check(raider.getEffect(ModEffects.HOOK_STUN).getDuration() == 20 && raider.getEffect(ModEffects.HOOK_ARMOR_BREAK).getAmplifier() == 3,
                 "hook stun and attack-scaled armor break");
-        check(close(EchoSkillScaling.vikingLeapDamage(14), 17.5) && close(EchoSkillScaling.vikingPlunderChance(7), 0.1), "attribute formulas");
+        check(close(EchoSkillScaling.vikingLeapDamage(14), 17.5), "attack-scaled leap");
+        check(close(EchoSkillScaling.vikingPlunderChance(7, false), 0.05)
+                        && close(EchoSkillScaling.vikingPlunderChance(7, true), 0.00625)
+                        && close(EchoSkillScaling.vikingPlunderChance(14, false), 0.06)
+                        && close(EchoSkillScaling.vikingPlunderChance(14, true), 0.0075),
+                "first and repeat plunder rolls both scale at half their former rates");
 
         for (String id : new String[]{"sheep", "evoker", "ravager"}) {
             var mob = create(level, "minecraft:" + id, fixtures);
@@ -193,6 +198,7 @@ public final class SkillUpdateSelfTest {
             check(any == !id.equals("ravager"), "filtered real loot table for " + id);
         }
         testVikingSweep(level, fixtures, now);
+        testVikingBloodRush(level, fixtures, now);
         testVikingHookImpact(level, owner, fixtures, now);
         UUID first = echo.plunderIdentity(), second = restored.plunderIdentity();
         var untouched = create(level, "minecraft:cow", fixtures);
@@ -206,7 +212,39 @@ public final class SkillUpdateSelfTest {
         var boss = create(level, "minecraft:wither", fixtures);
         check(!VikingPlunder.eligibleTarget(boss, false) && VikingPlunder.eligibleTarget(boss, true)
                 && VikingPlunder.eligibleTarget(cow, false) && !VikingPlunder.eligibleTarget(owner, true), "boss toggle and player exclusion");
-        EchoWarrior.LOGGER.info("VIKING COMBAT SELFTEST PASSED sweep=35% rage-cap=30 speed=1-2.5 siphon=per-victim haste=per-swing blessing=20/8 plunder=shared-personal-boss hook-impact=75% rage-particles=1,1 cast-facing=tracked hook-range=5/6.5");
+        EchoWarrior.LOGGER.info("VIKING COMBAT SELFTEST PASSED sweep=35% rage-cap=30 speed=1-2.5 siphon=per-victim haste=per-swing blessing=20/8 plunder=shared-personal-boss hook-impact=75% rage-particles=1,1 cast-facing=tracked hook-range=4/5.5 hook-refund=10/20");
+    }
+
+    private static void testVikingBloodRush(ServerLevel level, List<LivingEntity> fixtures, long now) {
+        var echo = (VikingBerserkerEchoEntity)create(level, "echo_warrior:viking_berserker_echo", fixtures);
+        double baseSpeed = echo.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        check(echo.hurtServer(level, level.damageSources().generic(), 2), "Blood Rush requires actual damage");
+        check(close(echo.getAttributeValue(Attributes.MOVEMENT_SPEED), baseSpeed * 1.8), "Blood Rush starts at +80%");
+        var saved = new CompoundTag();
+        echo.writeMigrationState(saved);
+        var restored = (VikingBerserkerEchoEntity)create(level, "echo_warrior:viking_berserker_echo", fixtures);
+        restored.readMigrationState(saved);
+        double[] multipliers = {1.80, 1.45, 1.20, 1.05, 1.00};
+        for (int t = 0; t <= 40; t += 10) {
+            restored.updateRushSpeed(now + t);
+            check(close(restored.getAttributeValue(Attributes.MOVEMENT_SPEED), baseSpeed * multipliers[t / 10]), "Blood Rush curve tick " + t);
+            var status = restored.skillStatus(now + t);
+            check(status.rushRemaining() == 100 - t && status.hookRemaining() == 0, "independent Blood Rush cooldown");
+        }
+        var old = saved.copy();
+        old.remove("RushSpeedEnds");
+        echo.readMigrationState(old);
+        check(close(echo.getAttributeValue(Attributes.MOVEMENT_SPEED), baseSpeed), "old cooldown alone never starts a speed burst");
+        saved.putLong("HookReady", now + 160);
+        saved.putInt("Rage", 10);
+        saved.putLong("NextDecay", now + 20);
+        var halfway = VikingBerserkerEchoEntity.SkillStatus.fromSnapshot(saved, now + 50);
+        check(halfway.rage() == 0 && !halfway.enraged() && halfway.hookRemaining() == 110 && halfway.rushRemaining() == 50,
+                "unloaded Viking skill indicators follow world time");
+        check(close(VikingBerserkerEchoEntity.SkillStatus.cooldownProgress(2, 70, 50), 0.5)
+                        && close(VikingBerserkerEchoEntity.SkillStatus.cooldownProgress(1, 80, 0), 0.5)
+                        && close(VikingBerserkerEchoEntity.SkillStatus.cooldownProgress(4, 60, 50), 1),
+                "each cooldown fills only its own skill icon");
     }
 
     private static void testVikingHookImpact(ServerLevel level, ServerPlayer observer, List<LivingEntity> fixtures, long now) throws ReflectiveOperationException {
@@ -241,31 +279,37 @@ public final class SkillUpdateSelfTest {
             var oldDirection = create(level, "minecraft:husk", fixtures);
             oldDirection.setPos(15, 240, 8);
             check(level.addFreshEntity(oldDirection), "place hook facing control");
-            first.setPos(13.51, 240, 8);
-            check(!echo.tryStartHook(level, first, now), "5.01 blocks cannot initiate a hook");
-            first.setPos(13.5, 241.5, 8);
+            var windDown = new CompoundTag();
+            echo.writeMigrationState(windDown);
+            windDown.putLong("NextAttack", now + 80);
+            echo.readMigrationState(windDown);
+            first.setPos(12.51, 240, 8);
+            tick.invoke(echo, level, now);
+            check(echo.skillStatus(now).hookRemaining() == 0, "no eligible target leaves Hook Axe ready");
+            first.setPos(12.5, 241.5, 8);
             second.setPos(11.3, 240, 8.5);
             var sidestep = create(level, "minecraft:husk", fixtures);
             sidestep.setPos(11.3, 240, 7.4);
             var escape = create(level, "minecraft:husk", fixtures);
             escape.setPos(11.28, 240, 7.8);
             var outsider = create(level, "minecraft:husk", fixtures);
-            outsider.setPos(8.5, 240, 14);
+            outsider.setPos(8.5, 240, 13);
             check(level.addFreshEntity(sidestep) && level.addFreshEntity(escape) && level.addFreshEntity(outsider), "place grace controls");
             echo.setYBodyRot(90);
-            check(echo.tryStartHook(level, first, now), "5 horizontal blocks can initiate despite elevation");
+            tick.invoke(echo, level, now);
+            check(echo.skillStatus(now).hookRemaining() == 160, "eligible target automatically triggers Hook Axe during normal attack recovery");
             check(close(Math.abs(net.minecraft.util.Mth.wrapDegrees(echo.yBodyRot - 90)), 48), "a rear target starts a fast partial turn");
             for (int t = 1; t <= 5; t++) tick.invoke(echo, level, now + t);
             check(close(net.minecraft.util.Mth.wrapDegrees(echo.yBodyRot + 90), 0), "windup turns body towards first position");
-            first.setPos(8.5, 240, 14.5);
+            first.setPos(8.5, 240, 13.5);
             second.setPos(8.5, 240, 8.95);
             sidestep.setPos(11.7, 240, 9.2);
-            escape.setPos(8.5, 240, 14.51);
+            escape.setPos(8.5, 240, 13.51);
             for (int t = 6; t <= 14; t++) tick.invoke(echo, level, now + t);
             check(close(net.minecraft.util.Mth.wrapDegrees(echo.yBodyRot), 0) && close(echo.getYHeadRot(), echo.yBodyRot),
                     "body and head follow the moving target before release");
             tick.invoke(echo, level, now + 15);
-            check(first.getHealth() == first.getMaxHealth() && first.getZ() == 14.5, "no damage during hook windup");
+            check(first.getHealth() == first.getMaxHealth() && first.getZ() == 13.5, "no damage during hook windup");
             tick.invoke(echo, level, now + 16);
             for (var enemy : List.of(first, second, sidestep)) {
                 check(echo.distanceTo(enemy) < 2.0 && enemy.hasEffect(ModEffects.HOOK_STUN)
@@ -276,7 +320,7 @@ public final class SkillUpdateSelfTest {
             check(echo.rage() == 21 && angerBursts.size() == 2, "one injury and one three-target attack send two initial marks");
             check(close(second.getZ(), 8.95), "a locked target moving into point-blank range is hit without being pushed away");
             check(!escape.hasEffect(ModEffects.HOOK_STUN) && !outsider.hasEffect(ModEffects.HOOK_STUN),
-                    "grace ends past 6.5 and cannot acquire an unmarked distant bystander");
+                    "grace ends past 5.5 and cannot acquire an unmarked distant bystander");
             check(oldDirection.getX() == 15 && oldDirection.getHealth() == oldDirection.getMaxHealth(), "old hook direction cannot pull");
             check(angerBursts.getFirst().getParticle() == ModParticles.VIKING_HURT_ANGER
                     && angerBursts.get(1).getParticle() == ModParticles.VIKING_ANGER,
@@ -308,13 +352,16 @@ public final class SkillUpdateSelfTest {
             var obstruction = new net.minecraft.core.BlockPos(8, 240, 11);
             var previousBlock = level.getBlockState(obstruction);
             try {
-                first.setPos(8.5, 240, 13);
-                check(echo.tryStartHook(level, first, now + 120), "second hook locks at 5 blocks");
-                first.setPos(8.5, 240, 14.5);
+                first.setPos(8.5, 240, 12);
+                tick.invoke(echo, level, now + 159);
+                check(echo.skillStatus(now + 159).hookRemaining() == 1, "cannot recast one tick early");
+                tick.invoke(echo, level, now + 160);
+                check(echo.skillStatus(now + 160).hookRemaining() == 160, "second hook automatically locks at 4 blocks on expiry");
+                first.setPos(8.5, 240, 13.5);
                 first.invulnerableTime = 0;
                 level.setBlockAndUpdate(obstruction, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
-                tick.invoke(echo, level, now + 136);
-                check(first.getZ() < 14.5 && echo.distanceTo(first) > 3 && close(first.getMaxHealth() - first.getHealth(), 5.25)
+                tick.invoke(echo, level, now + 176);
+                check(first.getZ() < 13.5 && echo.distanceTo(first) > 3 && close(first.getMaxHealth() - first.getHealth(), 5.25)
                         && angerBursts.size() == emitted, "blocked pull cannot deliver a melee hit or a rage burst");
             } finally {
                 level.setBlockAndUpdate(obstruction, previousBlock);
@@ -334,6 +381,21 @@ public final class SkillUpdateSelfTest {
             echo.invulnerableTime = 0;
             echo.hurtServer(level, level.damageSources().generic(), 2);
             check(echo.rage() == 0 && angerBursts.size() == emitted, "disabled rage produces no attack or injury feedback");
+
+            var furious = (VikingBerserkerEchoEntity)create(level, "echo_warrior:viking_berserker_echo", fixtures);
+            furious.setPos(echo.position());
+            furious.readMigrationState(full);
+            first.setPos(8.5, 240, 12);
+            second.setPos(9, 240, 11.5);
+            first.invulnerableTime = second.invulnerableTime = 0;
+            float firstHealth = first.getHealth(), secondHealth = second.getHealth();
+            furious.setTarget(first);
+            tick.invoke(furious, level, now);
+            tick.invoke(furious, level, now + 11);
+            int refund = 160 - 11 - furious.skillStatus(now + 11).hookRemaining();
+            check(first.getHealth() < firstHealth && second.getHealth() < secondHealth
+                            && (refund == 10 || refund == 20),
+                    "a damaging frenzy hook discounts its own cooldown once across the entire group");
         } finally {
             level.players().remove(observer);
             observer.connection = oldConnection;
@@ -373,6 +435,7 @@ public final class SkillUpdateSelfTest {
         var setup = new CompoundTag();
         setup.putInt("Rage", 100);
         setup.putBoolean("Enraged", true);
+        setup.putLong("HookReady", now + 160);
         echo.readMigrationState(setup);
         echo.setHealth(5);
         echo.getRandom().setSeed(631);
@@ -380,15 +443,36 @@ public final class SkillUpdateSelfTest {
         for (int i = 0; i < 32; i++) siphonVictims.add(create(level, "minecraft:cow", fixtures));
         echo.resolveHits(level, null, siphonVictims);
         check(echo.getHealth() > 5.25F && echo.attackSpeedMultiplier() <= 2.101F, "multiple independent secondary siphons, at most one haste stack");
+        int remaining = echo.skillStatus(now).hookRemaining();
+        check(remaining == 150 || remaining == 140, "one enraged attack rolls one hook refund across all victims");
+        echo.resolveHits(level, null, List.of());
+        check(echo.skillStatus(now).hookRemaining() == remaining, "a miss does not refund Hook Axe");
+        var extra = pack.get(1);
+        var refunds = new java.util.HashSet<Integer>();
+        for (int i = 0; i < 32; i++) {
+            echo.readMigrationState(setup);
+            extra.setHealth(extra.getMaxHealth());
+            extra.invulnerableTime = 0;
+            echo.resolveHits(level, extra, List.of());
+            refunds.add(160 - echo.skillStatus(now).hookRemaining());
+        }
+        check(refunds.equals(java.util.Set.of(10, 20)), "seeded damaging attacks produce both half-second and one-second refunds");
+        setup.putLong("HookReady", now + 5);
+        echo.readMigrationState(setup);
+        extra.invulnerableTime = 0;
+        echo.resolveHits(level, extra, List.of());
+        check(echo.skillStatus(now).hookRemaining() == 0, "partial remaining second refunds to ready");
         setup.putInt("HasteStacks", 5);
         echo.readMigrationState(setup);
         check(close(echo.attackSpeedMultiplier(), 2.5), "five stacks add to full rage speed");
 
         setup.putInt("Rage", 90);
         setup.putBoolean("Enraged", false);
+        setup.putLong("HookReady", now + 120);
         echo.readMigrationState(setup);
         primary.invulnerableTime = 0;
         echo.resolveHits(level, primary, List.of());
+        check(echo.skillStatus(now).hookRemaining() == 120, "the strike activating frenzy does not retroactively refund Hook Axe");
         behind.setDeltaMovement(Vec3.ZERO);
         tick.invoke(echo, level, now + 7);
         check(behind.getDeltaMovement().horizontalDistanceSqr() == 0, "wave waits for arms to open");
