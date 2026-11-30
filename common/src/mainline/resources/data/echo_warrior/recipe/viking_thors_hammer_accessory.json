@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CRC",
+    " I ",
+    " I "
+  ],
+  "key": {
+    "C": "echo_warrior:courage_legacy",
+    "R": "minecraft:lightning_rod",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "echo_warrior:viking_thors_hammer_accessory"
+  }
+}

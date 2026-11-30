@@ -18,6 +18,10 @@ public final class EchoCombatState {
     private long nextLeafTick;
     private long nextObsidianTick;
     private long restrictedUntil;
+    private UUID lastDirectTarget;
+
+    public void rememberDirectTarget(UUID target) { lastDirectTarget = target; }
+    public boolean lastDirectTargetIs(UUID target) { return target.equals(lastDirectTarget); }
     private java.util.Set<UUID> vikingPlunderers;
 
     boolean plunderedBy(UUID relic, boolean shared) {
@@ -68,6 +72,7 @@ public final class EchoCombatState {
         tag.putLong("NextLeaf", nextLeafTick);
         tag.putLong("NextObsidian", nextObsidianTick);
         tag.putLong("RestrictedUntil", restrictedUntil);
+        if (lastDirectTarget != null) tag.putString("LastDirectTarget", lastDirectTarget.toString());
         if (vikingPlunderers != null) {
             CompoundTag plunder = new CompoundTag();
             for (UUID id : vikingPlunderers) plunder.putBoolean(id.toString(), true);
@@ -89,6 +94,7 @@ public final class EchoCombatState {
         return result;
     }
     public void load(CompoundTag tag) {
+        lastDirectTarget = uuid(tag.getStringOr("LastDirectTarget", ""));
         vikingPlunderers = null;
         for (String key : tag.getCompoundOrEmpty("VikingPlunderers").keySet()) {
             UUID id = uuid(key);

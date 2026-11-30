@@ -1,5 +1,7 @@
 package com.yuriscat.echowarrior.item;
 
+import com.yuriscat.echowarrior.ModItems;
+import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -25,12 +27,17 @@ public final class SummonerFuel {
 		CustomData.update(DataComponents.CUSTOM_DATA, summoner, tag -> tag.putInt(FUEL_KEY, clamped));
 	}
 
-	public static int summonCost(ItemStack relic) {
-		return (int)Math.ceil(BASE_SUMMON_COST * EchoRelicState.summonCostPercent(relic) / 100.0);
+	public static int costPercent(ItemStack relic, List<ItemStack> accessories) {
+		int base = EchoRelicState.summonCostPercent(relic);
+		return EchoAccessorySystem.contains(accessories, ModItems.VIKING_ANTLER_COMB_ACCESSORY) ? base * 80 / 100 : base;
 	}
 
-	public static double healCost(ItemStack relic) {
-		return BASE_HEAL_COST * EchoRelicState.summonCostPercent(relic) / 100.0;
+	public static int summonCost(ItemStack relic, List<ItemStack> accessories) {
+		return (int)Math.ceil(BASE_SUMMON_COST * costPercent(relic, accessories) / 100.0);
+	}
+
+	public static double healCost(ItemStack relic, List<ItemStack> accessories) {
+		return BASE_HEAL_COST * costPercent(relic, accessories) / 100.0;
 	}
 
 	public static boolean consume(ItemStack summoner, int amount) {

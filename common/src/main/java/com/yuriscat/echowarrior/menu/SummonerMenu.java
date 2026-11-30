@@ -336,7 +336,7 @@ public final class SummonerMenu extends AbstractContainerMenu {
 					+ EchoAccessorySystem.armorBonus(this.summonerContainer)) * 10.0));
 			this.spiritMovement.set((int)Math.round(EchoRelicState.movementPercent(relic)
 					* EchoAccessorySystem.movementMultiplier(this.summonerContainer)));
-			this.summonCostPercent.set(EchoRelicState.summonCostPercent(relic));
+			this.summonCostPercent.set(SummonerFuel.costPercent(relic, this.summonerContainer.getItems()));
 			int mask = EchoRelicState.traitMask(relic);
 			this.traitMaskLow.set(mask & 0xFFFF);
 			this.traitMaskHigh.set(mask >>> 16);

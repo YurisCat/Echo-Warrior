@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FTF",
+    "GGG"
+  ],
+  "key": {
+    "F": "echo_warrior:fortitude_legacy",
+    "T": "echo_warrior:craft_legacy",
+    "G": "minecraft:gold_ingot"
+  },
+  "result": {
+    "id": "echo_warrior:viking_tortoise_brooch_accessory"
+  }
+}

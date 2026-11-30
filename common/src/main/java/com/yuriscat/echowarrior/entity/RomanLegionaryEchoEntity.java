@@ -1103,7 +1103,7 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 			return;
 		}
 		if (this.summonerUuid == null
-				|| !EchoBindingSystem.consumeFractionalFuel(level, this.summonerUuid, SummonerFuel.healCost(relic))) return;
+				|| !EchoBindingSystem.consumeFractionalFuel(level, this.summonerUuid, SummonerFuel.healCost(relic, EchoBindingSystem.accessories(level, this.summonerUuid)))) return;
 		this.heal(1.0F);
 		this.lastNaturalHealAt = now;
 		level.sendParticles(ParticleTypes.SOUL, this.getX(), this.getY() + 1.0, this.getZ(), 2, 0.15, 0.3, 0.15, 0.0);

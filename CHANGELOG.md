@@ -8,9 +8,13 @@ All notable development changes to Echo Warrior are recorded here.
 
 - Added the Viking Berserker to the Minecraft 26.1.2 Fabric and NeoForge playtest. Equip his Creative inventory relic in the Echo Summoner to try five skills, including a hook that pulls enemies into an immediate strike, a retaliatory leap and a rage burst that pushes nearby enemies away.
 - The Berserker gains attack speed as Rage rises. His sweeping axes can build Rage from several enemies in one swing. At full Rage his eyes glow red, the summoner switches skill icons, and each enemy damaged can heal him. Server settings control boss plunder and whether Berserkers share each creature's plunder history.
+- Five craftable Viking accessories are available to all six Echoes on 26.1.2. Thor’s Hammer arcs between enemies, the Oath Arm Ring rewards attacking the owner’s target, the Penannular Cloak Pin resists knockback, the Tortoise Brooch grants Resistance after a hit, and the Carved Antler Comb saves fuel.
+- Collect five Viking Knowledge Fragments on 26.1.2, including the longship that returned to Dublin and the horned helmet from Wagner’s stage. Find them in cartographers’ chests, dungeons, mineshafts and stronghold libraries, or read all 45 pages in the Creative collection.
 
 ### Changed
 
+- Added translations for the Viking Berserker, five knowledge pages, accessory tooltips, lightning subtitle and the Echo Compass’s next-battlefield message across all supported languages. The hammer and brooch each show two effect lines.
+- The Berserker’s axes leave a short white trail during swings, hooks and leaping strikes. Each jump of Thor’s Hammer now has its own flash and crackle.
 - Coastal Raider now deals 50% bonus damage to raiders and piglin-aligned mobs. Plunder chances are halved at every attack value. With 7 Attack, the roll is 5% before the first successful plunder and 0.625% afterward.
 - Viking skill tooltips now use short descriptions. Hold Alt to see the repeat-plunder rule, Hook Axe’s current armor reduction, or the duration of Blood Rush’s speed burst.
 - Hook Axe now casts automatically when an enemy is in reach and has an eight-second cooldown. During frenzy, each attack that damages one or more enemies reduces the remaining cooldown by either half a second or one second, with an equal chance of each. The summoner right-aligns Rage and skill charges at their normal size.

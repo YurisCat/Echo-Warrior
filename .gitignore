@@ -69,6 +69,7 @@ Desktop.ini
 # Temporary files
 temporary-delivery/
 /encyclopedia/exports/
+/assets-source/audio/viking_hammer_arc_dry.ogg
 __pycache__/
 *.pyc
 *.log

@@ -903,7 +903,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		if (this.getHealth() >= this.getMaxHealth() || this.getTarget() != null || busy()
 				|| this.tickCount - this.getLastHurtByMobTimestamp() < 100 || now - this.lastNaturalHealAt < 40L) return;
 		if (this.summonerUuid == null
-				|| !EchoBindingSystem.consumeFractionalFuel(level, this.summonerUuid, SummonerFuel.healCost(relic))) return;
+				|| !EchoBindingSystem.consumeFractionalFuel(level, this.summonerUuid, SummonerFuel.healCost(relic, EchoBindingSystem.accessories(level, this.summonerUuid)))) return;
 		this.heal(1.0F);
 		this.lastNaturalHealAt = now;
 		level.sendParticles(ParticleTypes.SOUL, this.getX(), this.getY() + 1.0, this.getZ(), 2, 0.15, 0.3, 0.15, 0.0);

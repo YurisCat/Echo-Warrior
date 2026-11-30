@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -83,6 +84,63 @@ public final class SkillTooltipClientSelfTest {
         EchoWarrior.LOGGER.info("SKILL TOOLTIP CLIENT SELFTEST PASSED current-values=true styles=gray-red-green short-full=9 inline-formulas=true resource-locales=8 accessory-wrap=true locale={}",
                 net.minecraft.client.Minecraft.getInstance().options.languageCode);
     }
+    private static void checkVikingSweeps(VikingBerserkerEchoEntity entity, VikingBerserkerEchoRenderer renderer) {
+        var state = renderer.createRenderState(entity, 1);
+        var model = renderer.getGeoModel();
+        state.addGeckolibData(VikingBerserkerEchoRenderer.IN_WORLD, true);
+        float previousTravel = 0;
+        record Frame(double time, int ribbons, int alpha) {}
+        var normal = List.of(new Frame(0.25, 0, 0), new Frame(0.40, 1, 128), new Frame(0.58, 1, 60), new Frame(0.72, 0, 0));
+        record Action(String clip, List<Frame> frames) {}
+        for (var action : List.of(new Action("attack_right", normal), new Action("attack_left", normal),
+                new Action("hook_axe", List.of(new Frame(0.18, 0, 0), new Frame(0.42, 1, 128),
+                        new Frame(0.68, 1, 128), new Frame(0.89, 0, 0), new Frame(1.04, 1, 128), new Frame(1.3, 0, 0))),
+                new Action("jump_slash", List.of(new Frame(0.24, 0, 0), new Frame(0.42, 2, 128),
+                        new Frame(0.64, 0, 0), new Frame(0.80, 2, 128), new Frame(1.0, 0, 0))),
+                new Action("blessing", List.of(new Frame(0.40, 0, 0))))) {
+            var animation = model.getBakedAnimation(entity, "animation.viking_berserker." + action.clip);
+            for (Frame frame : action.frames) {
+                double time = frame.time;
+                var point = com.geckolib.animation.state.AnimationPoint.createFor(animation, null, animation.loopType(), time);
+                var controller = new com.geckolib.animation.state.ControllerState(point, null, -1, 0, false, null, state,
+                        new it.unimi.dsi.fastutil.objects.Reference2DoubleOpenHashMap<>());
+                state.addGeckolibData(com.geckolib.constant.DataTickets.ANIMATION_CONTROLLER_STATES,
+                        new com.geckolib.animation.state.ControllerState[]{controller});
+                int[] draws = {0};
+                float[] travel = {0};
+                var collector = new SubmitNodeStorage() {
+                    @Override public void submitCustomGeometry(PoseStack stack, RenderType type, SubmitNodeCollector.CustomGeometryRenderer draw) {
+                        if (type != VikingAxeSweepLayer.SWEEP) return;
+                        try (var buffer = new ByteBufferBuilder(4096)) {
+                            var vertices = new BufferBuilder(buffer, VertexFormat.Mode.QUADS, DefaultVertexFormat.ENTITY);
+                            draw.render(stack.last(), vertices);
+                            try (var ribbon = vertices.buildOrThrow()) {
+                                int count = ribbon.drawState().vertexCount();
+                                check(count >= 4, "visible axe ribbon");
+                                var data = ribbon.vertexBuffer();
+                                var format = DefaultVertexFormat.ENTITY;
+                                int stride = format.getVertexSize();
+                                int alphaOffset = format.getOffset(VertexFormatElement.COLOR) + 3;
+                                for (int i = 0; i < count; i++)
+                                    check(Byte.toUnsignedInt(data.get(i * stride + alphaOffset)) == frame.alpha, "axe trail opacity");
+                                int x = format.getOffset(VertexFormatElement.POSITION);
+                                travel[0] = data.getFloat((count - 3) * stride + x) - data.getFloat(x);
+                            }
+                        }
+                        draws[0]++;
+                    }
+                };
+                renderer.performRenderPass(state, new PoseStack(), collector, new CameraRenderState());
+                check(draws[0] == frame.ribbons, "axe sweep window for " + action.clip + " at " + time);
+                if (action.clip.startsWith("attack_") && time == 0.40) {
+                    check(Math.abs(travel[0]) > 0.1 && (previousTravel == 0 || travel[0] * previousTravel < 0), "opposite blade trajectories");
+                    previousTravel = travel[0];
+                }
+            }
+        }
+        EchoWarrior.LOGGER.info("VIKING AXE SWEEP CLIENT SELFTEST PASSED alpha=128 normal=opposite hook=cast,pull,chop jump=two-axes");
+    }
+
     private static void checkVikingPresentation() {
         var client = net.minecraft.client.Minecraft.getInstance();
         var entity = com.yuriscat.echowarrior.ModEntities.VIKING_BERSERKER_ECHO.create(client.level,
@@ -97,6 +155,7 @@ public final class SkillTooltipClientSelfTest {
                 check(mesh.getBone(bone).isPresent(), "missing Viking eye bone " + bone);
             for (var clip : List.of("idle", "walk", "attack_left", "attack_right", "hook_axe", "blessing", "jump_slash"))
                 check(model.getBakedAnimation(entity, "animation.viking_berserker." + clip) != null, "missing Viking clip " + clip);
+            checkVikingSweeps(entity, renderer);
             checkVikingRageParticles(client, entity);
             checkVikingPupils(client, entity, renderer);
             checkRageCounter(client);
@@ -362,6 +421,11 @@ public final class SkillTooltipClientSelfTest {
             try (var reader = new java.io.InputStreamReader(
                     client.getResourceManager().getResource(id).orElseThrow().open(), java.nio.charset.StandardCharsets.UTF_8)) {
                 var entries = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                for (var page : com.yuriscat.echowarrior.knowledge.KnowledgeCatalog.entriesForCulture("viking")) {
+                    var body = Component.literal(entries.get(page.bodyKey()).getAsString());
+                    var layout = KnowledgeReaderScreen.layoutBody(client.font, body, !page.illustrations().isEmpty());
+                    check(layout.fits(), "Viking knowledge text fits on the page: " + locale + " " + page.id());
+                }
                 for (var entry : entries.entrySet()) {
                     if (locale.equals(client.options.languageCode)
                             && entry.getKey().startsWith("item.echo_warrior.accessory.")
@@ -397,6 +461,7 @@ public final class SkillTooltipClientSelfTest {
                 throw new IllegalStateException("Cannot check skill locale: " + locale, failure);
             }
         }
+        EchoWarrior.LOGGER.info("VIKING KNOWLEDGE LAYOUT PASSED pages=5 locales=8");
     }
     private static void checkAccessoryTooltip(String key, net.minecraft.client.Minecraft client) {
         for (int color : new int[]{0x93CE85, 0xE46D6D}) {

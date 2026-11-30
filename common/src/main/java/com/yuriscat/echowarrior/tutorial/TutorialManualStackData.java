@@ -13,15 +13,21 @@ public final class TutorialManualStackData {
 
 	public static int bookmark(ItemStack stack) {
 		if (!stack.is(ModItems.TUTORIAL_MANUAL)) return 0;
-		int page = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
-				.copyTag().getIntOr(BOOKMARK, 0);
+		var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+		if (tag.contains("EchoWarriorTutorialPageId")) return TutorialManualCatalog.indexOf(tag.getStringOr("EchoWarriorTutorialPageId", "cover"));
+		int page = tag.getIntOr(BOOKMARK, 0);
+		// In the original 44-page edition the four credit pages started at index 40.
+		if (page >= 40) page = TutorialManualCatalog.indexOf("thanks") + Math.min(3, page - 40);
 		return Math.clamp(page, 0, TutorialManualCatalog.pageCount() - 1);
 	}
 
 	public static void setBookmark(ItemStack stack, int page) {
 		if (!stack.is(ModItems.TUTORIAL_MANUAL)) return;
 		int normalized = Math.clamp(page, 0, TutorialManualCatalog.pageCount() - 1);
-		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(BOOKMARK, normalized));
+		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+			tag.putInt(BOOKMARK, normalized);
+			tag.putString("EchoWarriorTutorialPageId", TutorialManualCatalog.page(normalized).id());
+		});
 	}
 
 	/** The renderer calls this only for the old and new snapshots of one hand slot. */

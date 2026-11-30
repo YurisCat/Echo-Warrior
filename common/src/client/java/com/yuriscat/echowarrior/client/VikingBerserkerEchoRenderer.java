@@ -42,7 +42,7 @@ public final class VikingBerserkerEchoRenderer extends GeoEntityRenderer<VikingB
 	private static final DataTicket<Long> ATTENTION_STARTED_AT = DataTickets.create("echo_warrior_viking_attention_started_at", Long.class);
 	private static final DataTicket<Long> CAUGHT_REACTION_START = DataTickets.create("echo_warrior_viking_caught_reaction_start", Long.class);
 	private static final DataTicket<Boolean> ENRAGED = DataTickets.create("echo_warrior_viking_enraged", Boolean.class);
-	private static final DataTicket<Boolean> IN_WORLD = DataTickets.create("echo_warrior_viking_in_world", Boolean.class);
+	static final DataTicket<Boolean> IN_WORLD = DataTickets.create("echo_warrior_viking_in_world", Boolean.class);
 	private final Map<Integer, VisualState> visualStates = new HashMap<>();
 	private ClientLevel visualLevel;
 	public VikingBerserkerEchoRenderer(EntityRendererProvider.Context context) {
@@ -54,6 +54,7 @@ public final class VikingBerserkerEchoRenderer extends GeoEntityRenderer<VikingB
 		});
 		this.shadowRadius = 0.5F;
 		this.shadowStrength = 0.75F;
+		withRenderLayer(new VikingAxeSweepLayer(this));
 	}
 
 	@Override

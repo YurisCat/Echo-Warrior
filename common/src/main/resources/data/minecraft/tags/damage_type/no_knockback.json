@@ -4,6 +4,10 @@
     "echo_warrior:samurai_first_slash",
     "echo_warrior:samurai_stab",
     "echo_warrior:roman_first_strike",
-    "echo_warrior:quetzalcoatl_curse"
+    "echo_warrior:quetzalcoatl_curse",
+    {
+      "id": "echo_warrior:viking_chain_lightning",
+      "required": false
+    }
   ]
 }

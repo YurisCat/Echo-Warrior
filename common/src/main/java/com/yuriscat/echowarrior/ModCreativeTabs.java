@@ -77,6 +77,11 @@ public final class ModCreativeTabs {
 							output.accept(ModItems.HAWKEYE_LENS_ACCESSORY);
 							output.accept(ModItems.WINDCHASER_FEATHER_ACCESSORY);
 							output.accept(ModItems.HOLLOW_BIRD_BONE_ACCESSORY);
+							output.accept(ModItems.VIKING_OATH_ARM_RING_ACCESSORY);
+							output.accept(ModItems.VIKING_THORS_HAMMER_ACCESSORY);
+							output.accept(ModItems.VIKING_CLOAK_PIN_ACCESSORY);
+							output.accept(ModItems.VIKING_TORTOISE_BROOCH_ACCESSORY);
+							output.accept(ModItems.VIKING_ANTLER_COMB_ACCESSORY);
 						})
 						.build()
 		);

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "nTn",
+    "C C",
+    "GGG"
+  ],
+  "key": {
+    "n": "minecraft:gold_nugget",
+    "T": "echo_warrior:craft_legacy",
+    "C": "echo_warrior:courage_legacy",
+    "G": "minecraft:gold_ingot"
+  },
+  "result": {
+    "id": "echo_warrior:viking_oath_arm_ring_accessory"
+  }
+}

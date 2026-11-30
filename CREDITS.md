@@ -28,9 +28,15 @@ relevant creator's permission.
 
 ## Third-party acknowledgements
 
+The Viking hammer's arc sound is a 220 ms edit of BOOM Library's “Spark Crumble”
+from Magic Wisp Construction Kit. Four in-game mixes use this same recording for
+both the discharge and its short decaying reflections. The sound remains subject to the original
+library license. The dry source edit is kept locally by the author.
+
 The Viking Berserker's rage wave, hook and floating red anger marks were rendered with PixelFX
 by Patch and Hugo Duprez. The original effect drawings are in
-`scripts/asset-tools/generate-viking-pixelfx.mjs`.
+`scripts/asset-tools/generate-viking-pixelfx.mjs`. The forked hammer arcs use
+the PixelFX lightning brushes in `scripts/asset-tools/generate-hammer-arc.mjs`.
 
 Echo Warrior is built for Fabric and uses Fabric API, GeckoLib, and
 SmartBrainLib. Those projects and Minecraft retain their respective ownership

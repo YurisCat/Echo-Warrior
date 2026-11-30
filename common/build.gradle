@@ -5,6 +5,7 @@ plugins {
 
 sourceSets {
 	main {
+		resources.srcDir 'src/mainline/resources'
 		java {
 			srcDirs = ['src/main/java', 'src/client/java']
 		}

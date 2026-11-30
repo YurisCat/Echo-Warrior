@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT_DATA = ROOT / "common/src/main/resources/data/echo_warrior"
+MAINLINE_DATA = ROOT / "common/src/mainline/resources/data/echo_warrior"
 DEFAULT_OUTPUT = ROOT / "human-work/generated/knowledge-loot-tables/data/echo_warrior"
 
 CULTURES = {
@@ -123,34 +124,33 @@ def knowledge_entry(entry_id: str) -> dict[str, object]:
 
 
 def load_knowledge_by_culture() -> dict[str, list[str]]:
-    catalog_path = PROJECT_DATA / "knowledge/entries.json"
-    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-    grouped = {culture: [] for culture in CULTURES}
-    ordered_entries = sorted(catalog["entries"], key=lambda entry: (list(CULTURES).index(entry["culture"]), entry["order"]))
-    for entry in ordered_entries:
-        culture = entry["culture"]
-        if culture not in grouped:
-            raise ValueError(f"Unknown knowledge culture {culture}")
-        grouped[culture].append(entry["id"])
+    grouped = {culture: [] for culture in (*CULTURES, "viking")}
+    for path in (PROJECT_DATA / "knowledge/entries.json", MAINLINE_DATA / "knowledge/viking.json"):
+        catalog = json.loads(path.read_text(encoding="utf-8"))
+        for entry in sorted(catalog["entries"], key=lambda entry: entry["order"]):
+            grouped[entry["culture"]].append(entry["id"])
     for culture, ids in grouped.items():
-        if len(ids) != 8:
-            raise ValueError(f"{culture} has {len(ids)} knowledge entries, expected 8")
+        expected = 5 if culture == "viking" else 8
+        if len(ids) != expected or len(set(ids)) != expected:
+            raise ValueError(f"{culture} must contain {expected} distinct knowledge entries")
     return grouped
 
 
 def generate_chest_knowledge_tables(
     knowledge_by_culture: dict[str, list[str]], output_data: Path
 ) -> None:
-    """Generate the two-stage neutral roll: culture first, then one of its eight pages."""
+    """Generate the two-stage neutral roll: culture first, then a page of that culture."""
     base_dir = output_data / "loot_table/gameplay/knowledge_fragment"
+    mainline_dir = MAINLINE_DATA / "loot_table/gameplay/knowledge_fragment" if output_data == PROJECT_DATA else base_dir
     root_entries = []
-    for culture in CULTURES:
+    for culture, entry_ids in knowledge_by_culture.items():
         culture_entries = []
-        for entry_id in knowledge_by_culture[culture]:
+        for entry_id in entry_ids:
             entry = knowledge_entry(entry_id)
             entry["weight"] = 1
             culture_entries.append(entry)
-        write_json(base_dir / f"{culture}.json", {
+        culture_dir = base_dir if culture in CULTURES else mainline_dir
+        write_json(culture_dir / f"{culture}.json", {
             "type": "minecraft:chest",
             "pools": [{"rolls": 1, "entries": culture_entries}],
             "random_sequence": f"echo_warrior:gameplay/knowledge_fragment/{culture}",
@@ -160,7 +160,7 @@ def generate_chest_knowledge_tables(
             "value": f"echo_warrior:gameplay/knowledge_fragment/{culture}",
             "weight": 1,
         })
-    write_json(base_dir / "random.json", {
+    write_json(mainline_dir / "random.json", {
         "type": "minecraft:chest",
         "pools": [{"rolls": 1, "entries": root_entries}],
         "random_sequence": "echo_warrior:gameplay/knowledge_fragment/random",
@@ -220,7 +220,7 @@ def main() -> None:
     for rarity, values in all_by_rarity.items():
         write_json(
             output_data / f"tags/item/accessories/rarity/{rarity}.json",
-            {"replace": False, "values": values},
+            {"replace": False, "values": [*values, {"id": f"#echo_warrior:accessories/viking/{rarity}", "required": False}]},
         )
     write_json(output_data / "tags/item/recyclable_knowledge.json", {
         "replace": False,

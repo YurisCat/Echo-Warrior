@@ -1,6 +1,9 @@
 package com.yuriscat.echowarrior.mixin;
 
 import com.yuriscat.echowarrior.item.EchoAccessorySystem;
+import com.yuriscat.echowarrior.item.VikingAccessoryCombat;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.yuriscat.echowarrior.item.EchoTalentSystem;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -15,10 +18,19 @@ import com.yuriscat.echowarrior.entity.EchoAssistPolicy;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityAccessoryMixin {
+	// Observe actual health loss for melee, arrows and lethal hits on both loaders.
+	@WrapOperation(method = "hurtServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)V"))
+	private void echoWarrior$afterHealthLoss(LivingEntity victim, ServerLevel level, DamageSource source, float amount, Operation<Void> original) {
+		float before = victim.getHealth();
+		original.call(victim, level, source, amount);
+		if (victim.getHealth() < before) VikingAccessoryCombat.afterHealthLoss(level, victim, source);
+	}
+
 	@ModifyVariable(method = "hurtServer", at = @At("HEAD"), argsOnly = true, ordinal = 0)
 	private float echoWarrior$applyAccessoryCritical(float amount, ServerLevel level, DamageSource source) {
 		LivingEntity victim = (LivingEntity)(Object)this;
-        if (source.is(com.yuriscat.echowarrior.ModDamageTypes.QUETZALCOATL_CURSE)
+        if (source.is(com.yuriscat.echowarrior.ModDamageTypes.VIKING_CHAIN_LIGHTNING)
+                || source.is(com.yuriscat.echowarrior.ModDamageTypes.QUETZALCOATL_CURSE)
                 || source.is(com.yuriscat.echowarrior.ModDamageTypes.BLEEDING)
                 || source.is(com.yuriscat.echowarrior.ModDamageTypes.OBSIDIAN_WOUND)) return amount;
 		float talented = EchoTalentSystem.modifyOutgoingDamage(victim, level, source, amount);

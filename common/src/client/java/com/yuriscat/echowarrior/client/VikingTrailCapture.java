@@ -24,9 +24,19 @@ final class VikingTrailCapture {
 	private static int ticks;
 	private static int angerTicks;
 	private static boolean readingFrame, savedAnger;
+	private record Shot(String name, double time) {}
+	private record SweepCapture(int action, String clip, int duration, int impact, Shot... shots) {}
+	private static final SweepCapture[] SWEEPS = {
+			new SweepCapture(1, "attack_right", 18, 8, new Shot("right-0", .37), new Shot("right-1", .405), new Shot("right-2", .44)),
+			new SweepCapture(2, "attack_left", 18, 8, new Shot("left-0", .37), new Shot("left-1", .405), new Shot("left-2", .44)),
+			new SweepCapture(3, "hook_axe", 34, 16, new Shot("hook-cast", .42), new Shot("hook-pull", .70), new Shot("hook-chop", 1.045)),
+			new SweepCapture(4, "jump_slash", 25, 16, new Shot("jump-chop", .425), new Shot("jump-land", .81))
+	};
+	private static int sweepIndex, nextShot, sweepStart = 15;
 
 	static boolean finished(Minecraft client) {
-		if (!Boolean.getBoolean("echo_warrior.test.capture_viking_trail")) return true;
+		boolean sweep = Boolean.getBoolean("echo_warrior.test.capture_viking_sweep");
+		if (!sweep && !Boolean.getBoolean("echo_warrior.test.capture_viking_trail")) return true;
 		if (ticks++ == 0) {
 			originalCamera = client.getCameraEntity();
 			hiddenGui = client.options.hideGui;
@@ -44,6 +54,10 @@ final class VikingTrailCapture {
 		}
 		viking.setYRot(180F); viking.setYHeadRot(180F); viking.setYBodyRot(180F);
 		viking.setDeltaMovement(Vec3.ZERO);
+		if (sweep) {
+			if (!captureSweeps(client)) return false;
+			return finish(client);
+		}
 		if (ticks == 18) capture(client, "normal");
 		if (ticks == 20) viking.setPreviewEnraged(true);
 		if (ticks == 26 && !savedAnger) {
@@ -73,10 +87,43 @@ final class VikingTrailCapture {
 		}
 		if (ticks == 112) capture(client, "body");
 		if (ticks < 118) return false;
+		return finish(client);
+	}
+
+	private static boolean finish(Minecraft client) {
 		viking.discard();
 		client.setCameraEntity(originalCamera);
 		client.options.hideGui = hiddenGui;
 		return true;
+	}
+
+	private static boolean captureSweeps(Minecraft client) {
+		if (sweepIndex == SWEEPS.length) return ticks >= sweepStart;
+		var scene = SWEEPS[sweepIndex];
+		if (ticks == sweepStart) {
+			try {
+				var start = viking.getClass().getDeclaredMethod("start", int.class, long.class, int.class, int.class,
+						net.minecraft.world.entity.LivingEntity.class, float.class);
+				start.setAccessible(true);
+				start.invoke(viking, scene.action, client.level.getGameTime(), scene.duration, scene.impact, null, 0.22F);
+			} catch (ReflectiveOperationException error) {
+				throw new IllegalStateException("Unable to pose the sweep capture", error);
+			}
+		}
+		var controller = viking.getAnimatableInstanceCache().getManagerForId(viking.getId()).getAnimationControllers().get("action");
+		var point = controller.getCurrentAnimationPoint();
+		var shot = scene.shots[nextShot];
+		if (point != null && point.animation().name().equals("animation.viking_berserker." + scene.clip)
+				&& point.animTime() >= shot.time && point.animTime() < shot.time + 0.045) {
+			capture(client, "sweep-" + shot.name);
+			if (++nextShot == scene.shots.length) {
+				sweepIndex++;
+				nextShot = 0;
+				sweepStart = ticks + 8;
+			}
+		}
+		if (ticks - sweepStart > 180) throw new IllegalStateException("Missing axe sweep screenshot: " + shot.name);
+		return false;
 	}
 
 	private static void triggerDamage(Minecraft client) {

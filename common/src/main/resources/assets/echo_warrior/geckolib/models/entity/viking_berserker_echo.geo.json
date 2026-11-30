@@ -1541,6 +1541,42 @@
             25.5,
             -4.08
           ]
+        },
+        {
+          "name": "AxeEdge_Right",
+          "parent": "weapon",
+          "pivot": [
+            -5,
+            7.5,
+            -10.5
+          ]
+        },
+        {
+          "name": "AxeCheek_Right",
+          "parent": "weapon",
+          "pivot": [
+            -5,
+            11,
+            -8.5
+          ]
+        },
+        {
+          "name": "AxeEdge_Left",
+          "parent": "weapon2",
+          "pivot": [
+            5,
+            7.5,
+            -10.5
+          ]
+        },
+        {
+          "name": "AxeCheek_Left",
+          "parent": "weapon2",
+          "pivot": [
+            5,
+            11,
+            -8.5
+          ]
         }
       ]
     }

@@ -282,7 +282,7 @@ public final class TestEchoSummonerItem extends Item {
 			return SummonResult.NO_RELIC;
 		}
 		EchoRelicState.ensureInitialized(relic, level.getRandom(), level.getGameTime());
-		int summonCost = SummonerFuel.summonCost(relic);
+		int summonCost = SummonerFuel.summonCost(relic, accessoryStacks(binding.summonerState()));
 		if (SummonerFuel.amount(stack) < summonCost) {
 			return SummonResult.NOT_ENOUGH_FUEL;
 		}

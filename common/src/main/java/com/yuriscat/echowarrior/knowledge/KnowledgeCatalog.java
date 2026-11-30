@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.yuriscat.echowarrior.EchoWarrior;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 
@@ -28,8 +27,7 @@ import java.util.Optional;
  * wording, sources and illustrations may be revised without rewriting saves.</p>
  */
 public final class KnowledgeCatalog {
-	private static final String RESOURCE = "/data/echo_warrior/knowledge/entries.json";
-	private static final List<String> CULTURE_ORDER = List.of("roman", "aztec", "egyptian", "chinese", "japanese");
+	private static final List<String> CULTURE_ORDER = List.of("roman", "aztec", "egyptian", "chinese", "japanese", "viking");
 	private static final List<Entry> ENTRIES = load();
 	private static final Map<String, Entry> BY_ID = indexById(ENTRIES);
 	private static final Map<String, List<Entry>> BY_CULTURE = indexByCulture(ENTRIES);
@@ -83,56 +81,64 @@ public final class KnowledgeCatalog {
 		return "knowledge.echo_warrior.culture." + culture;
 	}
 
-	private static List<Entry> load() {
-		try (InputStream stream = KnowledgeCatalog.class.getResourceAsStream(RESOURCE)) {
-			if (stream == null) throw new IllegalStateException("Missing knowledge catalog " + RESOURCE);
+	private static JsonArray readEntries(String file) throws IOException {
+		String path = "/data/echo_warrior/knowledge/" + file;
+		try (InputStream stream = KnowledgeCatalog.class.getResourceAsStream(path)) {
+			if (stream == null) throw new IllegalStateException("Missing knowledge catalog " + path);
 			try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-				JsonArray array = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("entries");
-				List<Entry> entries = new ArrayList<>(array.size());
-				Map<String, Boolean> ids = new LinkedHashMap<>();
-				for (JsonElement element : array) {
-					JsonObject object = element.getAsJsonObject();
-					String id = object.get("id").getAsString();
-					if (ids.put(id, Boolean.TRUE) != null) throw new IllegalStateException("Duplicate knowledge id " + id);
-					String culture = object.get("culture").getAsString();
-					if (!CULTURE_ORDER.contains(culture)) throw new IllegalStateException("Unknown knowledge culture " + culture);
-					List<Illustration> illustrations = new ArrayList<>();
-					String illustrationBinding = object.has("illustration_binding")
-							? object.get("illustration_binding").getAsString()
-							: "none";
-					if (!"none".equals(illustrationBinding) && !"high".equals(illustrationBinding)) {
-						throw new IllegalStateException("Unknown illustration binding " + illustrationBinding + " for " + id);
-					}
-					JsonArray illustrationArray = "high".equals(illustrationBinding) && object.has("illustrations")
-							? object.getAsJsonArray("illustrations")
-							: new JsonArray();
-					for (JsonElement illustrationElement : illustrationArray) {
-						JsonObject illustration = illustrationElement.getAsJsonObject();
-						String type = illustration.get("type").getAsString();
-						Identifier resource = Identifier.parse(illustration.get("resource").getAsString());
-						String nameKey = illustration.has("name_key") ? illustration.get("name_key").getAsString() : "";
-						illustrations.add(new Illustration(type, resource, nameKey));
-					}
-					entries.add(new Entry(
-							id,
-							culture,
-							object.get("order").getAsInt(),
-							object.get("title_key").getAsString(),
-							object.get("body_key").getAsString(),
-							List.copyOf(illustrations)
-					));
-				}
-				entries.sort((left, right) -> {
-					int culture = Integer.compare(CULTURE_ORDER.indexOf(left.culture()), CULTURE_ORDER.indexOf(right.culture()));
-					return culture != 0 ? culture : Integer.compare(left.order(), right.order());
-				});
-				if (entries.size() != 40) throw new IllegalStateException("Knowledge catalog must contain exactly 40 entries, found " + entries.size());
-				for (String culture : CULTURE_ORDER) {
-					long count = entries.stream().filter(entry -> entry.culture().equals(culture)).count();
-					if (count != 8) throw new IllegalStateException("Culture " + culture + " must contain exactly 8 entries, found " + count);
-				}
-				return Collections.unmodifiableList(entries);
+				return JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("entries");
 			}
+		}
+	}
+
+	private static List<Entry> load() {
+		try {
+			JsonArray array = readEntries("entries.json");
+			array.addAll(readEntries("viking.json"));
+			List<Entry> entries = new ArrayList<>(array.size());
+			Map<String, Boolean> ids = new LinkedHashMap<>();
+			for (JsonElement element : array) {
+				JsonObject object = element.getAsJsonObject();
+				String id = object.get("id").getAsString();
+				if (ids.put(id, Boolean.TRUE) != null) throw new IllegalStateException("Duplicate knowledge id " + id);
+				String culture = object.get("culture").getAsString();
+				if (!CULTURE_ORDER.contains(culture)) throw new IllegalStateException("Unknown knowledge culture " + culture);
+				List<Illustration> illustrations = new ArrayList<>();
+				String illustrationBinding = object.has("illustration_binding")
+						? object.get("illustration_binding").getAsString()
+						: "none";
+				if (!"none".equals(illustrationBinding) && !"high".equals(illustrationBinding)) {
+					throw new IllegalStateException("Unknown illustration binding " + illustrationBinding + " for " + id);
+				}
+				JsonArray illustrationArray = "high".equals(illustrationBinding) && object.has("illustrations")
+						? object.getAsJsonArray("illustrations")
+						: new JsonArray();
+				for (JsonElement illustrationElement : illustrationArray) {
+					JsonObject illustration = illustrationElement.getAsJsonObject();
+					String type = illustration.get("type").getAsString();
+					Identifier resource = Identifier.parse(illustration.get("resource").getAsString());
+					String nameKey = illustration.has("name_key") ? illustration.get("name_key").getAsString() : "";
+					illustrations.add(new Illustration(type, resource, nameKey));
+				}
+				entries.add(new Entry(
+						id,
+						culture,
+						object.get("order").getAsInt(),
+						object.get("title_key").getAsString(),
+						object.get("body_key").getAsString(),
+						List.copyOf(illustrations)
+				));
+			}
+			entries.sort((left, right) -> {
+				int culture = Integer.compare(CULTURE_ORDER.indexOf(left.culture()), CULTURE_ORDER.indexOf(right.culture()));
+				return culture != 0 ? culture : Integer.compare(left.order(), right.order());
+			});
+			for (String culture : CULTURE_ORDER) {
+				long count = entries.stream().filter(entry -> entry.culture().equals(culture)).count();
+				int expected = culture.equals("viking") ? 5 : 8;
+				if (count != expected) throw new IllegalStateException("Culture " + culture + " must contain " + expected + " entries, found " + count);
+			}
+			return Collections.unmodifiableList(entries);
 		} catch (IOException | RuntimeException exception) {
 			throw new IllegalStateException("Could not load bundled knowledge catalog", exception);
 		}

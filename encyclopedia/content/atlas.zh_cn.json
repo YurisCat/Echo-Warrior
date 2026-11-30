@@ -202,7 +202,7 @@
             "title": "获得与阅读",
             "paragraphs": [
               "使用任意一张独立知识碎片和一本书无序合成《回声、战士与你》。右键打开后，手册会把当前页保存到该物品上；关闭、转交或重新进入世界后仍从上次位置继续阅读。",
-              "手册共 44 页，分为标题、搜寻英灵、回声英灵、英灵饰品和制作人员名单五个章节。封面与简介分开，25 个现有英灵饰品分别拥有一页效果和合成表。"
+              "26.1.2 主线手册共 49 页，分为标题、搜寻英灵、回声英灵、英灵饰品和制作人员名单五个章节。封面与简介分开，30 个英灵饰品分别拥有一页效果和合成表。"
             ]
           },
           {
@@ -528,7 +528,7 @@
         }
       ],
       "article": {
-        "summary": "用一个数据驱动物品承载 40 个历史条目；同页可堆叠，合集只显示唯一页面并记录重复数量。",
+        "summary": "26.1.2 主线共有 45 张知识碎片。可以单张阅读，也可以装订成册。重复收进册里的碎片会叠在同一页。",
         "tags": [
           "知识碎片",
           "收集",
@@ -548,7 +548,7 @@
               {
                 "title": "文明中立箱子",
                 "meta": "先文明、后页面",
-                "body": "制图师村庄箱与简单地牢箱各 25% 获得 1 张；废弃矿井箱 15% 获得 1 张；要塞图书馆箱 75% 获得 1～2 张，重复允许。"
+                "body": "村庄制图师的箱子和地牢箱各有 25% 的概率出现碎片，废弃矿井箱为 15%，要塞图书馆箱为 75%。前三种每次给 1 张，图书馆给 1～2 张。每张先从六种文明中等权选一种，再从该文明的页面中等权抽取。"
               },
               {
                 "title": "村庄图书馆说明",
@@ -562,8 +562,8 @@
             "title": "合成与收纳",
             "paragraphs": [
               "任意知识碎片与知识碎片集可以无序合并。一次合成至少占用两个合成格；合并多本合集时，阅读位置继承合成栏中从左上向右下扫描到的第一本。也可以把手持的一整叠碎片左键放入物品栏中的合集。",
-              "合集没有容量上限。相同页面只在翻页序列中出现一次，角落以低干扰的 xN 记录持有数量；只有一张时不显示数量。固定顺序为古罗马、墨西加、古埃及、古代中国、日本武家，各文明内部按条目顺序排列。",
-              "创造模式提供独立的“知识碎片”标签页，以知识碎片集作为标签图标；其中第一个物品是全满合集，40 个具体页面各收录 1 张，随后再列出全部 40 个独立页面。知识物品不再重复出现在“英灵回声”主标签页。知识碎片与知识碎片集均使用各自独立的人工绘制图标。"
+              "合集没有容量上限。相同页面只在翻页序列中出现一次，角落以低干扰的 xN 记录持有数量；只有一张时不显示数量。固定顺序为古罗马、墨西加、古埃及、古代中国、日本武家、维京，各文明内部按条目顺序排列。",
+              "创造模式提供独立的“知识碎片”标签页，以知识碎片集作为标签图标；其中第一个物品是全满合集，45 个页面各收录 1 张，后面依次列出 45 张独立碎片。知识物品不再重复出现在“英灵回声”主标签页。知识碎片与知识碎片集均使用各自独立的人工绘制图标。"
             ]
           },
           {
@@ -572,7 +572,7 @@
             "paragraphs": [
               "普通右键碎片或合集进入阅读界面；新版完整纸页背景和按钮按原版书本的 GUI 逻辑像素 1:1 绘制。纸张内框、文明与标题位于屏幕中心线上，正文按实际字形向右校正 4 个逻辑像素，使左右视觉留白接近一致；顶部文字增加留白且不使用阴影。中文文明名、标题与正文始终保持默认字号；英文文明名与标题超过正文安全宽度时等比缩小，英文正文只有在配图或页面下缘前放不下时才自动寻找可完整容纳的最大字号。按钮悬浮时只在自身非透明像素的右下方出现 1 像素阴影，不再显示矩形高亮，移出后阴影消失。阅读时世界画面变暗，底部快捷物品栏保持可见。合集用左右按钮翻页，首尾不循环，关闭按钮、Esc 与 E 均可退出。",
               "知识碎片与合集的物品名称使用淡纸色。知识碎片默认提示页面副标题、右键阅读和“按 Shift 查看更多”；按住 Shift 后展开合成合集与回收箱用途，其中知识物品名、回收箱和回收动作分别使用淡纸色、棕色与绿色强调。",
-              "配图不作为每页的常规装饰：只有与主题强绑定的页面才保留一张核心图标。2026-08-30 的饰品史料修订最终以稳定 ID 一对一替换了 24 个旧条目，这 24 页均显示对应饰品图标；连同原先保留的 3 页，当前 40 页中共有 27 页显示配图。图标以离线导出的稳定 16×16 资源显示，完整保留原物品纹理的 RGB 与透明轮廓，不应用墨色变暗、运行时滤镜或覆盖整个区域的色块。未悬浮时显示同一原色图标的 50% 透明度版本；鼠标移入后恢复 100% 透明度，同时出现 1 像素页面色高亮框和物品名称。",
+              "配图不作为每页的常规装饰：只有与主题强绑定的页面才保留一张核心图标。2026-08-30 的饰品史料修订最终以稳定 ID 一对一替换了 24 个旧条目，这 24 页均显示对应饰品图标；连同原先保留的 3 页，以及维京的臂环和锤形护符两页，共有 29 页显示配图。图标以离线导出的稳定 16×16 资源显示，完整保留原物品纹理的 RGB 与透明轮廓，不应用墨色变暗、运行时滤镜或覆盖整个区域的色块。未悬浮时显示同一原色图标的 50% 透明度版本；鼠标移入后恢复 100% 透明度，同时出现 1 像素页面色高亮框和物品名称。",
               "左下角“从册中拆出一张该页”每次只取一张；背包已满时掉在玩家脚边。当前页仍有副本时留在本页，归零后优先前往下一页。合集只剩两张时再拆一张，原合集会直接变成剩余的独立碎片，并把拆出的另一张交给玩家或掉落。"
             ]
           },
@@ -580,7 +580,7 @@
             "type": "callout",
             "tone": "info",
             "title": "内容与重复物回收",
-            "body": "首批共 40 页，每种文明 8 页；物品只保存稳定 ID，正文、来源和配图可独立修订。碎片与合集已经接入英灵杂物回收箱：每一张碎片都独立抽取一次普通材料，合集按内部总张数逐张处理，不把整本合集压成一次抽取。"
+            "body": "原有五种文明各有 8 页。维京有《长船回了都柏林》《从臂环上切一块》《铁斧上的鸟》《这是一把锤子》《歌剧里的牛角盔》五页，可从上述宝箱收集。碎片与合集已经接入英灵杂物回收箱：每一张碎片都独立抽取一次普通材料，合集按内部总张数逐张处理，不把整本合集压成一次抽取。"
           }
         ],
         "related": [
@@ -1159,7 +1159,7 @@
               },
               {
                 "title": "技能说明",
-            "body": "默认显示白色简版正文，仅有展开公式的当前值标为A*；按住Alt在原位置展开为（公式）＝A，不保留星号，松开恢复。固定比例、时长和数量不加星号。展开后的正文仍为白色，公式、等号与补充为灰色，攻击力项红色，等级项绿色。关刀连段说明使用当前攻击力，越战越勇的独立最终增伤在命中时结算，不计入技能说明数值。"
+                "body": "默认显示白色简版正文，仅有展开公式的当前值标为A*；按住Alt在原位置展开为（公式）＝A，不保留星号，松开恢复。固定比例、时长和数量不加星号。展开后的正文仍为白色，公式、等号与补充为灰色，攻击力项红色，等级项绿色。关刀连段说明使用当前攻击力，越战越勇的独立最终增伤在命中时结算，不计入技能说明数值。"
               }
             ]
           },
@@ -4138,7 +4138,7 @@
       "id": "accessories_overview",
       "categoryId": "accessories",
       "title": "饰品总览",
-      "subtitle": "25 件英灵构筑饰品",
+      "subtitle": "30 件英灵构筑饰品",
       "status": "development",
       "x": 440,
       "y": 45,
@@ -4163,6 +4163,10 @@
         },
         {
           "targetId": "light_gathering_magnet_accessory",
+          "kind": "primary"
+        },
+        {
+          "targetId": "viking_oath_arm_ring_accessory",
           "kind": "primary"
         }
       ],
@@ -4192,8 +4196,8 @@
             "items": [
               {
                 "label": "饰品总数",
-                "value": "25",
-                "note": "全部已确定最终名称与正式图标"
+                "value": "30",
+                "note": "26.1.2 主线包含五件维京饰品"
               },
               {
                 "label": "槽位",
@@ -4203,7 +4207,7 @@
               {
                 "label": "普通考古总掉率",
                 "value": "14.8148%",
-                "note": "常见/罕见/稀有 = 60/30/10"
+                "note": "原五文明考古池，维京饰品通过工作台合成"
               }
             ]
           },
@@ -4217,7 +4221,7 @@
             "type": "callout",
             "tone": "info",
             "title": "正式美术与创造标签页",
-            "body": "25 件饰品的 16×16 RGBA 正式图标已于 2026 年 8 月 30 日接入游戏与百科。“英灵回声”主标签页固定排在本模组创造标签页最前；独立的“英灵饰品”标签页展示全部 25 件饰品，标签图标为阿努比斯护符。"
+            "body": "26.1.2 主线的英灵饰品创造标签页展示全部30件饰品，维京五件使用作者手绘图标。"
           },
           {
             "type": "callout",
@@ -6877,7 +6881,7 @@
             "title": "召唤与成长",
             "paragraphs": [
               "试玩可从创造物品栏取得维京狂战士遗物，装入回声召唤器并补充燃料。五个技能可独立开关。生存获取方式将另行确定。",
-              "生命与攻击按基础值 × [1 + (等级 − 1) ÷ 29] 成长。左右斧交替横扫。普通攻击在距主目标 2.5 格加目标半宽时起手，斧刃命中时允许的距离为 3 格加目标半宽。挥斧一侧约 100° 的扇形内，水平距离不超过 2.35 格加目标半宽的其他敌人各受当前攻击力 35% 的伤害。一级裸装时，主目标受 7 点基础伤害，副目标各受 2.45 点。"
+              "生命与攻击按基础值 × [1 + (等级 − 1) ÷ 29] 成长。左右斧交替横扫，刃口各自拖出半透明的白色像素弧，收斧时淡去。普通攻击在距主目标 2.5 格加目标半宽时起手，斧刃命中时允许的距离为 3 格加目标半宽。挥斧一侧约 100° 的扇形内，水平距离不超过 2.35 格加目标半宽的其他敌人各受当前攻击力 35% 的伤害。一级裸装时，主目标受 7 点基础伤害，副目标各受 2.45 点。"
             ]
           }
         ],
@@ -6972,7 +6976,7 @@
             "type": "prose",
             "title": "钩斧",
             "paragraphs": [
-              "出钩前会快速转身追踪敌人，斧头收回时只拉动面前的目标。交战中，技能就绪且狂战士动作空闲时，会自动钩住前方 120° 扇区内的可见敌人。起手只锁定水平距离 2.75～4 格、高低差不超过 2 格的可见敌人。被锁定的敌人在前摇中贴近、横移或后退，只要回拉时还在前方 160°、水平 5.5 格内且可见，就会被拉向正前方 1.45 格处。已经贴近到 1.45 格内的目标就地受击。每个被拉动的敌人身上都会出现一道随它收回的钩痕。敌人被拉到身前时，先破甲，再立即受到当前攻击力 75% 的伤害。一级裸装为 5.25 点基础伤害。首个掉血目标加 10 怒，其余每个加 3 怒，单次最多 30 怒。眩晕 0.5 秒，破甲 3 秒。护甲削减为 2 加当前攻击力的 30%，向下取整，最多 255 点。",
+              "右斧出钩和回拉时各拖出一道白弧，接着左斧朝身前补劈。出钩前会快速转身追踪敌人，斧头收回时只拉动面前的目标。交战中，技能就绪且狂战士动作空闲时，会自动钩住前方 120° 扇区内的可见敌人。起手只锁定水平距离 2.75～4 格、高低差不超过 2 格的可见敌人。被锁定的敌人在前摇中贴近、横移或后退，只要回拉时还在前方 160°、水平 5.5 格内且可见，就会被拉向正前方 1.45 格处。已经贴近到 1.45 格内的目标就地受击。每个被拉动的敌人身上都会出现一道随它收回的钩痕。敌人被拉到身前时，先破甲，再立即受到当前攻击力 75% 的伤害。一级裸装为 5.25 点基础伤害。首个掉血目标加 10 怒，其余每个加 3 怒，单次最多 30 怒。眩晕 0.5 秒，破甲 3 秒。护甲削减为 2 加当前攻击力的 30%，向下取整，最多 255 点。",
               "出钩时开始 8 秒冷却，召唤器图标会显示剩余冷却进度。只要有合适目标，技能就能在普通攻击的间隔中释放。"
             ]
           },
@@ -7025,7 +7029,7 @@
             "type": "prose",
             "title": "狂怒",
             "paragraphs": [
-              "改为跃向 4～10 格外的攻击者。需要看得见敌人、有安全落点且弧线能够通过。落地命中造成当前攻击力 125% 的伤害。"
+              "改为跃向 4～10 格外的攻击者。空中双斧下劈和落地扫过时，两侧刃口各自拖出一道白弧。需要看得见敌人、有安全落点且弧线能够通过。落地命中造成当前攻击力 125% 的伤害。"
             ]
           }
         ],
@@ -7123,6 +7127,386 @@
         ],
         "related": [
           "viking_berserker"
+        ]
+      }
+    },
+    {
+      "id": "viking_oath_arm_ring_accessory",
+      "categoryId": "accessories",
+      "title": "誓约臂环",
+      "subtitle": "罕见 · 维京饰品",
+      "status": "development",
+      "x": 100,
+      "y": 645,
+      "symbol": "✧",
+      "icon": "/assets/echo-warrior/item/viking_oath_arm_ring_accessory.png",
+      "connections": [
+        {
+          "targetId": "viking_thors_hammer_accessory",
+          "kind": "primary"
+        }
+      ],
+      "article": {
+        "summary": "攻击主人最后击中的目标时，直接攻击伤害提高30%",
+        "tags": [
+          "维京",
+          "罕见",
+          "英灵饰品"
+        ],
+        "sections": [
+          {
+            "type": "prose",
+            "title": "装备效果",
+            "paragraphs": [
+              "命中主人最后亲自击中的目标时，目标身上出现原版暴击粒子。主人换目标后，加成立即转移。"
+            ]
+          },
+          {
+            "type": "recipe",
+            "title": "合成表",
+            "grid": [
+              {
+                "name": "金粒",
+                "icon": "/assets/minecraft/item/gold_nugget.png"
+              },
+              {
+                "name": "工艺的传承",
+                "icon": "/assets/echo-warrior/item/craft_legacy.png"
+              },
+              {
+                "name": "金粒",
+                "icon": "/assets/minecraft/item/gold_nugget.png"
+              },
+              {
+                "name": "勇气的传承",
+                "icon": "/assets/echo-warrior/item/courage_legacy.png"
+              },
+              null,
+              {
+                "name": "勇气的传承",
+                "icon": "/assets/echo-warrior/item/courage_legacy.png"
+              },
+              {
+                "name": "金锭",
+                "icon": "/assets/minecraft/item/gold_ingot.png"
+              },
+              {
+                "name": "金锭",
+                "icon": "/assets/minecraft/item/gold_ingot.png"
+              },
+              {
+                "name": "金锭",
+                "icon": "/assets/minecraft/item/gold_ingot.png"
+              }
+            ],
+            "shapeless": false,
+            "output": {
+              "name": "誓约臂环",
+              "icon": "/assets/echo-warrior/item/viking_oath_arm_ring_accessory.png"
+            }
+          }
+        ],
+        "related": [
+          "accessories_overview",
+          "viking_berserker",
+          "legacy_overview"
+        ]
+      }
+    },
+    {
+      "id": "viking_thors_hammer_accessory",
+      "categoryId": "accessories",
+      "title": "雷神之锤",
+      "subtitle": "稀有 · 维京饰品",
+      "status": "development",
+      "x": 270,
+      "y": 645,
+      "symbol": "✧",
+      "icon": "/assets/echo-warrior/item/viking_thors_hammer_accessory.png",
+      "connections": [
+        {
+          "targetId": "viking_cloak_pin_accessory",
+          "kind": "primary"
+        }
+      ],
+      "article": {
+        "summary": "直接命中时有25%概率释放连环闪电，最多跳向4个其他敌人，每个受到当前攻击力30%的伤害。冷却3秒",
+        "tags": [
+          "维京",
+          "稀有",
+          "英灵饰品"
+        ],
+        "sections": [
+          {
+            "type": "prose",
+            "title": "装备效果",
+            "paragraphs": [
+              "以主目标为起点，每次从上一个落点寻找4格内最近的可见敌人。每个目标最多命中一次。没有第二个敌人时不消耗冷却，同一次挥击无论命中多少敌人只检定一次。主目标命中0.25秒后跳向第一个副目标，此后每隔0.25秒从当前落点重新选敌。每跳命中时闪出蓝白色分叉电弧，落点迸出电火花。放电声带有轻短的余韵，每跳音色略有不同。找不到下一个目标时停止。"
+            ]
+          },
+          {
+            "type": "recipe",
+            "title": "合成表",
+            "grid": [
+              {
+                "name": "勇气的传承",
+                "icon": "/assets/echo-warrior/item/courage_legacy.png"
+              },
+              {
+                "name": "避雷针",
+                "icon": "/assets/minecraft/item/lightning_rod.png"
+              },
+              {
+                "name": "勇气的传承",
+                "icon": "/assets/echo-warrior/item/courage_legacy.png"
+              },
+              null,
+              {
+                "name": "铁锭",
+                "icon": "/assets/minecraft/item/iron_ingot.png"
+              },
+              null,
+              null,
+              {
+                "name": "铁锭",
+                "icon": "/assets/minecraft/item/iron_ingot.png"
+              },
+              null
+            ],
+            "shapeless": false,
+            "output": {
+              "name": "雷神之锤",
+              "icon": "/assets/echo-warrior/item/viking_thors_hammer_accessory.png"
+            }
+          }
+        ],
+        "related": [
+          "accessories_overview",
+          "viking_berserker",
+          "legacy_overview"
+        ]
+      }
+    },
+    {
+      "id": "viking_cloak_pin_accessory",
+      "categoryId": "accessories",
+      "title": "环状斗篷针",
+      "subtitle": "常见 · 维京饰品",
+      "status": "development",
+      "x": 440,
+      "y": 645,
+      "symbol": "✧",
+      "icon": "/assets/echo-warrior/item/viking_cloak_pin_accessory.png",
+      "connections": [
+        {
+          "targetId": "viking_tortoise_brooch_accessory",
+          "kind": "primary"
+        }
+      ],
+      "article": {
+        "summary": "击退抗性提高30个百分点",
+        "tags": [
+          "维京",
+          "常见",
+          "英灵饰品"
+        ],
+        "sections": [
+          {
+            "type": "prose",
+            "title": "装备效果",
+            "paragraphs": [
+              "加成直接加在英灵原有击退抗性上。一级维京狂战士的击退抗性从25%提高到55%。"
+            ]
+          },
+          {
+            "type": "recipe",
+            "title": "合成表",
+            "grid": [
+              null,
+              {
+                "name": "铁锭",
+                "icon": "/assets/minecraft/item/iron_ingot.png"
+              },
+              null,
+              {
+                "name": "铁锭",
+                "icon": "/assets/minecraft/item/iron_ingot.png"
+              },
+              {
+                "name": "工艺的传承",
+                "icon": "/assets/echo-warrior/item/craft_legacy.png"
+              },
+              {
+                "name": "铁锭",
+                "icon": "/assets/minecraft/item/iron_ingot.png"
+              },
+              null,
+              {
+                "name": "铁粒",
+                "icon": "/assets/minecraft/item/iron_nugget.png"
+              },
+              null
+            ],
+            "shapeless": false,
+            "output": {
+              "name": "环状斗篷针",
+              "icon": "/assets/echo-warrior/item/viking_cloak_pin_accessory.png"
+            }
+          }
+        ],
+        "related": [
+          "accessories_overview",
+          "viking_berserker",
+          "legacy_overview"
+        ]
+      }
+    },
+    {
+      "id": "viking_tortoise_brooch_accessory",
+      "categoryId": "accessories",
+      "title": "龟形胸针",
+      "subtitle": "罕见 · 维京饰品",
+      "status": "development",
+      "x": 610,
+      "y": 645,
+      "symbol": "✧",
+      "icon": "/assets/echo-warrior/item/viking_tortoise_brooch_accessory.png",
+      "connections": [
+        {
+          "targetId": "viking_antler_comb_accessory",
+          "kind": "primary"
+        }
+      ],
+      "article": {
+        "summary": "受伤后获得3秒抗性提升 II。冷却12秒",
+        "tags": [
+          "维京",
+          "罕见",
+          "英灵饰品"
+        ],
+        "sections": [
+          {
+            "type": "prose",
+            "title": "装备效果",
+            "paragraphs": [
+              "英灵实际损失生命后获得抗性提升 II。触发的这一击先结算，12秒冷却从触发时算起。"
+            ]
+          },
+          {
+            "type": "recipe",
+            "title": "合成表",
+            "grid": [
+              null,
+              null,
+              null,
+              {
+                "name": "坚韧的传承",
+                "icon": "/assets/echo-warrior/item/fortitude_legacy.png"
+              },
+              {
+                "name": "工艺的传承",
+                "icon": "/assets/echo-warrior/item/craft_legacy.png"
+              },
+              {
+                "name": "坚韧的传承",
+                "icon": "/assets/echo-warrior/item/fortitude_legacy.png"
+              },
+              {
+                "name": "金锭",
+                "icon": "/assets/minecraft/item/gold_ingot.png"
+              },
+              {
+                "name": "金锭",
+                "icon": "/assets/minecraft/item/gold_ingot.png"
+              },
+              {
+                "name": "金锭",
+                "icon": "/assets/minecraft/item/gold_ingot.png"
+              }
+            ],
+            "shapeless": false,
+            "output": {
+              "name": "龟形胸针",
+              "icon": "/assets/echo-warrior/item/viking_tortoise_brooch_accessory.png"
+            }
+          }
+        ],
+        "related": [
+          "accessories_overview",
+          "viking_berserker",
+          "legacy_overview"
+        ]
+      }
+    },
+    {
+      "id": "viking_antler_comb_accessory",
+      "categoryId": "accessories",
+      "title": "雕刻鹿角梳",
+      "subtitle": "常见 · 维京饰品",
+      "status": "development",
+      "x": 780,
+      "y": 645,
+      "symbol": "✧",
+      "icon": "/assets/echo-warrior/item/viking_antler_comb_accessory.png",
+      "connections": [],
+      "article": {
+        "summary": "召唤及自然回血的燃料消耗降低20%",
+        "tags": [
+          "维京",
+          "常见",
+          "英灵饰品"
+        ],
+        "sections": [
+          {
+            "type": "prose",
+            "title": "装备效果",
+            "paragraphs": [
+              "基础召唤费用从100降至80。每自然恢复1点生命消耗1.6燃料，小数累计结算；已有的燃料消耗修正与梳子的80%相乘。"
+            ]
+          },
+          {
+            "type": "recipe",
+            "title": "合成表",
+            "grid": [
+              null,
+              null,
+              null,
+              {
+                "name": "骨头",
+                "icon": "/assets/minecraft/item/bone.png"
+              },
+              {
+                "name": "工艺的传承",
+                "icon": "/assets/echo-warrior/item/craft_legacy.png"
+              },
+              {
+                "name": "骨头",
+                "icon": "/assets/minecraft/item/bone.png"
+              },
+              {
+                "name": "骨头",
+                "icon": "/assets/minecraft/item/bone.png"
+              },
+              {
+                "name": "骨头",
+                "icon": "/assets/minecraft/item/bone.png"
+              },
+              {
+                "name": "骨头",
+                "icon": "/assets/minecraft/item/bone.png"
+              }
+            ],
+            "shapeless": false,
+            "output": {
+              "name": "雕刻鹿角梳",
+              "icon": "/assets/echo-warrior/item/viking_antler_comb_accessory.png"
+            }
+          }
+        ],
+        "related": [
+          "accessories_overview",
+          "viking_berserker",
+          "legacy_overview"
         ]
       }
     }

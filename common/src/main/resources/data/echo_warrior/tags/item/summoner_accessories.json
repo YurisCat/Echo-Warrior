@@ -25,6 +25,10 @@
     "echo_warrior:training_notes_accessory",
     "echo_warrior:hawkeye_lens_accessory",
     "echo_warrior:windchaser_feather_accessory",
-    "echo_warrior:hollow_bird_bone_accessory"
+    "echo_warrior:hollow_bird_bone_accessory",
+    {
+      "id": "#echo_warrior:accessories/culture/viking",
+      "required": false
+    }
   ]
 }

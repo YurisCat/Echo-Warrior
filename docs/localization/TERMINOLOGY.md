@@ -118,6 +118,12 @@
 | 中国关刀战士 | Chinese Guandao Warrior | Guandao 保留专名，不泛化为普通 spear 或 sword。 | 固定 |
 | 日本武士 | Japanese Samurai | 英雄名使用 Samurai。 | 固定 |
 | 维京狂战士 | Viking Berserker | 实体全称为 Viking Berserker Echo。 | 主线试玩 |
+| 誓约臂环 | Oath Arm Ring | 主人与英灵集火用的维京饰品。 | 主线试玩 |
+| 雷神之锤 | Thor’s Hammer | 释放连环闪电的维京饰品。 | 主线试玩 |
+| 环状斗篷针 | Penannular Cloak Pin | 开口环形斗篷针。 | 主线试玩 |
+| 龟形胸针 | Tortoise Brooch | 椭圆拱背的维京胸针。 | 主线试玩 |
+| 雕刻鹿角梳 | Carved Antler Comb | 节省召唤与自然恢复燃料。 | 主线试玩 |
+| 维京 | Viking Age | 知识碎片的文明标签，涵盖维京时代及后世对它的描绘。 | 主线 |
 | 古罗马 | Ancient Rome | 知识条目的文明分类。 | 固定 |
 | 墨西加 | Mexica | 特诺奇蒂特兰相关历史文化的精确称呼；与英雄展示名 Aztec Warrior 并存。 | 固定 |
 | 古埃及 | Ancient Egypt | 知识条目的文明分类。 | 固定 |
@@ -169,6 +175,16 @@
 | 维京狂战士 | 怒血奔腾 | Blood Rush |
 | 维京狂战士 | 乌勒尔之舟 | Ullr’s Ship |
 | 维京狂战士 | 狂战士之怒 | Berserker’s Rage |
+
+维京技能中，“怒气”是面板上 0～100 的数值，“狂战士之怒”是怒气满时激活的技能状态。2026-11-30 审定的显示名称如下。
+
+| 语言 | 怒气 | 狂战士之怒 | 乌勒尔之舟 | 雷神之锤 |
+|---|---|---|---|---|
+| 繁中 | 怒氣 | 狂戰士之怒 | 烏勒爾之舟 | 雷神之錘 |
+| 日语 | 怒気 | 狂戦士の怒り | ウルの舟 | トールの槌 |
+| 俄语 | Ярость | Неистовство берсерка | Ладья Улля | Молот Тора |
+| 巴西葡语 | Fúria | Frenesi do Berserker | Navio de Ullr | Martelo de Thor |
+| 西班牙／中性拉美西语 | Furia | Frenesí del berserker | Nave de Ullr | Martillo de Thor |
 
 ## 作者确认记录
 

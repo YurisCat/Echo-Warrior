@@ -32,7 +32,12 @@ public final class TutorialManualCatalog {
 			"training_notes_accessory",
 			"hawkeye_lens_accessory",
 			"windchaser_feather_accessory",
-			"hollow_bird_bone_accessory"
+			"hollow_bird_bone_accessory",
+			"viking_oath_arm_ring_accessory",
+			"viking_thors_hammer_accessory",
+			"viking_cloak_pin_accessory",
+			"viking_tortoise_brooch_accessory",
+			"viking_antler_comb_accessory"
 	);
 	private static final List<Page> PAGES = buildPages();
 

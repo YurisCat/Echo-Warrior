@@ -77,6 +77,21 @@ def bake_arm_curve(frames):
     return result
 
 
+def export_accessories():
+    names = ("viking_oath_arm_ring", "viking_thors_hammer", "viking_cloak_pin",
+             None, "viking_tortoise_brooch", "viking_antler_comb")
+    with Image.open(SOURCE / "textures/item/viking_accessories.png") as sheet:
+        if sheet.size != (48, 32):
+            raise ValueError(f"Expected the 48×32 Viking accessory sheet, got {sheet.size}")
+        for cell, name in enumerate(names):
+            if name is None:
+                continue
+            x, y = cell % 3 * 16, cell // 3 * 16
+            icon = sheet.crop((x, y, x + 16, y + 16))
+            for directory in (TEXTURES / "item", ROOT / "encyclopedia/public/assets/echo-warrior/item"):
+                icon.save(directory / f"{name}_accessory.png")
+
+
 def export_model(model):
     geometry = exporter.export_geometry(model)
     mesh = geometry["minecraft:geometry"][0]
@@ -85,6 +100,9 @@ def export_model(model):
         pupil = next(e for e in model["elements"] if e["name"] == name)
         x, y = ((pupil["from"][i] + pupil["to"][i]) / 2 for i in (0, 1))
         mesh["bones"].append({"name": name + "_Glow", "parent": name, "pivot": [-x, y, pupil["from"][2] - 0.1]})
+    for weapon, hand, x in (("weapon", "Right", -5), ("weapon2", "Left", 5)):
+        mesh["bones"].append({"name": "AxeEdge_" + hand, "parent": weapon, "pivot": [x, 7.5, -10.5]})
+        mesh["bones"].append({"name": "AxeCheek_" + hand, "parent": weapon, "pivot": [x, 11, -8.5]})
     for animation in model["animations"]:
         animation["name"] = "animation.viking_berserker." + animation["name"]
         for track in animation["animators"].values():
@@ -100,4 +118,5 @@ if __name__ == "__main__":
     model = json.loads((SOURCE / "blockbench/viking_berserker_echo.bbmodel").read_text(encoding="utf-8-sig"))
     export_skins(model)
     export_icons()
+    export_accessories()
     export_model(model)

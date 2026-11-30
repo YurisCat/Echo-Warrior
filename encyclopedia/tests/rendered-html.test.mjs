@@ -43,7 +43,7 @@ test("keeps the knowledge graph in a neutral content file", async () => {
     node.id === "egyptian_backstep" && node.parentId === "egyptian_archer",
   ));
   assert.equal(content.nodes.filter((node) => node.categoryId === "inheritance").length, 6);
-  assert.equal(content.nodes.filter((node) => node.categoryId === "accessories").length, 26);
+  assert.equal(content.nodes.filter((node) => node.categoryId === "accessories").length, 31);
   assert.ok(content.nodes.some((node) =>
     node.id === "tomato_fish_accessory" &&
     node.article.sections.some((section) => section.type === "recipe" && section.grid.length === 9),

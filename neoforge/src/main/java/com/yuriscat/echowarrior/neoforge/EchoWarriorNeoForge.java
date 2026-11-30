@@ -10,6 +10,7 @@ import com.yuriscat.echowarrior.ModEntities;
 import com.yuriscat.echowarrior.ModItems;
 import com.yuriscat.echowarrior.ModMenus;
 import com.yuriscat.echowarrior.ModRecipes;
+import com.yuriscat.echowarrior.ModSounds;
 import com.yuriscat.echowarrior.binding.CreativeSummonerDestroyTracker;
 import com.yuriscat.echowarrior.block.entity.RecyclerChestBlockEntity;
 import com.yuriscat.echowarrior.menu.KnowledgeReaderMenu;
@@ -78,6 +79,7 @@ public final class EchoWarriorNeoForge {
 			ModBlocks.registerItems(registrar(helper));
 			ModItems.register(registrar(helper));
 		});
+		event.register(Registries.SOUND_EVENT, helper -> ModSounds.register(registrar(helper)));
 		event.register(Registries.RECIPE_SERIALIZER, helper -> ModRecipes.register(registrar(helper)));
 		event.register(Registries.MENU, helper -> ModMenus.register(
 				registrar(helper),

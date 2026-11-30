@@ -10,6 +10,10 @@
     "echo_warrior:battle_worn_whetstone_accessory",
     "echo_warrior:heart_sprout_amber_accessory",
     "echo_warrior:windchaser_feather_accessory",
-    "echo_warrior:battle_blindfold_accessory"
+    "echo_warrior:battle_blindfold_accessory",
+    {
+      "id": "#echo_warrior:accessories/viking/common",
+      "required": false
+    }
   ]
 }
