@@ -79,7 +79,9 @@ def run(args):
                 process = None
                 fixture_requested = False
                 collar_requested = False
+                skill_fixture_requested = False
                 skill_requested = False
+                next_skill_probe = 0.0
                 next_probe = 0.0
                 try:
                     with log.open("w", encoding="utf-8") as output:
@@ -97,8 +99,18 @@ def run(args):
                                 raise RuntimeError(f"{loader}: runtime failure; inspect {log}")
                             if "[PetCollarJointSelfTest] FAIL" in text or "An unexpected error occurred trying to execute that command" in text:
                                 raise RuntimeError(f"{loader}: command self-test failure; inspect {log}")
-                            if args.skill_update and not skill_requested and re.search(r"Done \([0-9.]+s\)!", text):
-                                process.stdin.write("echo_warrior progression_selftest\n")
+                            if args.skill_update and not skill_fixture_requested and re.search(r"Done \([0-9.]+s\)!", text):
+                                # Viking combat queries real entities in chunk (0, 0), which can tick after server startup.
+                                process.stdin.write('forceload add 8 8\n'
+                                                    'summon minecraft:marker 8 96 8 {Tags:["echo_skill_fixture_ready"]}\n')
+                                process.stdin.flush()
+                                skill_fixture_requested = True
+                            if skill_fixture_requested and not skill_requested and time.monotonic() >= next_skill_probe:
+                                process.stdin.write('execute if entity @e[tag=echo_skill_fixture_ready] run say ECHO_SKILL_FIXTURE_READY\n')
+                                process.stdin.flush()
+                                next_skill_probe = time.monotonic() + 1
+                            if skill_fixture_requested and not skill_requested and "[Server] ECHO_SKILL_FIXTURE_READY" in text:
+                                process.stdin.write("kill @e[tag=echo_skill_fixture_ready]\necho_warrior progression_selftest\n")
                                 process.stdin.flush()
                                 skill_requested = True
                             if args.pet_collars and not fixture_requested and re.search(r"Done \([0-9.]+s\)!", text):
@@ -122,6 +134,8 @@ def run(args):
                                     and "ACCESSORY GROWTH SELFTEST PASSED" in text))):
                                 if args.pet_collars:
                                     process.stdin.write("forceload remove 32 32 47 47\n")
+                                if args.skill_update:
+                                    process.stdin.write("forceload remove 8 8\n")
                                 process.stdin.write("stop\n")
                                 process.stdin.flush()
                                 if process.wait(timeout=60) != 0:

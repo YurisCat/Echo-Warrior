@@ -13,6 +13,7 @@ All notable development changes to Echo Warrior are recorded here.
 
 ### Changed
 
+- The Viking Berserker’s normal attacks and side sweeps now reach 75% as far. Hook Axe can pull enemies up a ledge up to two blocks high when there is room to lift them and a surface to land on.
 - Added translations for the Viking Berserker, five knowledge pages, accessory tooltips, lightning subtitle and the Echo Compass’s next-battlefield message across all supported languages. The hammer and brooch each show two effect lines.
 - The Berserker’s axes leave a short white trail during swings, hooks and leaping strikes. Each jump of Thor’s Hammer now has its own flash and crackle.
 - Coastal Raider now deals 50% bonus damage to raiders and piglin-aligned mobs. Plunder chances are halved at every attack value. With 7 Attack, the roll is 5% before the first successful plunder and 0.625% afterward.

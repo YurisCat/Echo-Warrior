@@ -22,6 +22,7 @@ import com.yuriscat.echowarrior.item.EchoRelicState;
 import com.yuriscat.echowarrior.item.EchoTalentSystem;
 import com.yuriscat.echowarrior.item.SummonerFuel;
 import com.yuriscat.echowarrior.progress.EchoExperienceSystem;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -48,10 +49,12 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.tslat.smartbrainlib.api.SmartBrainOwner;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.move.MoveToWalkTarget;
@@ -148,6 +151,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 	private boolean leftNext, impactDone;
 	private @Nullable UUID relicIdentity;
 	private boolean empoweredHook;
+	private static final double AXE_REACH_SCALE = 0.75;
 	private static final double HOOK_RANGE = 4.0;
 	private static final double HOOK_FOLLOW_THROUGH = HOOK_RANGE + 1.5;
 	private final Set<UUID> hookTargets = new HashSet<>();
@@ -382,7 +386,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		boolean hookReadyToCast = skillEnabled(HOOK) && now >= hookReady;
 		if (target == null || (!hookReadyToCast && now < nextAttack) || !canProtectAgainst(target) || !hasLineOfSight(target)) return;
 		if (hookReadyToCast && tryStartHook(world, target, now)) return;
-		if (now < nextAttack || distanceTo(target) > Math.min(7.0, 2.5 + target.getBbWidth() / 2)) return;
+		if (now < nextAttack || !inAxeStartRange(target)) return;
 		ItemStack relic = activeRelic();
 		int interval = Math.max(8, Math.round((relic.isEmpty() ? heroType().baseAttackIntervalTicks()
 				: EchoTalentSystem.attackIntervalTicks(this, relic)) / attackSpeedMultiplier()));
@@ -391,13 +395,25 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		leftNext = !leftNext;
 	}
 
+	private boolean inAxeStartRange(LivingEntity target) {
+		double reach = AXE_REACH_SCALE * Math.min(7.0, 2.5 + target.getBbWidth() * 0.5);
+		return distanceToSqr(target) <= reach * reach;
+	}
+
+	@Override
+	public boolean isWithinMeleeAttackRange(LivingEntity target) {
+		// SmartBrain uses this check to stop approaching, including on diagonals.
+		return inAxeStartRange(target) && super.isWithinMeleeAttackRange(target);
+	}
+
 	void strike(ServerLevel world, @Nullable LivingEntity target) {
 		if (!isAlive()) return;
+		int action = entityData.get(ACTION);
+		double reachScale = action == LEAP ? 1.0 : AXE_REACH_SCALE;
 		Vec3 forward = facing(entityData.get(CAST_YAW));
 		boolean primaryInReach = target != null && target.isAlive() && isValidCombatEnemy(target) && canProtectAgainst(target)
-				&& hasLineOfSight(target) && distanceTo(target) <= 3.0 + target.getBbWidth() * 0.5
+				&& hasLineOfSight(target) && distanceTo(target) <= reachScale * (3.0 + target.getBbWidth() * 0.5)
 				&& (!hasDirectedAction() || forward.dot(target.position().subtract(position())) >= 0);
-		int action = entityData.get(ACTION);
 		Vec3 swingAxis = forward.yRot((float)Math.toRadians(action == RIGHT ? -14 : 14));
 		List<LivingEntity> nearby = action == LEFT || action == RIGHT
 				? world.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(2.6, 0.6, 2.6),
@@ -435,7 +451,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 	private boolean inAxeArc(LivingEntity enemy, Vec3 axis) {
 		Vec3 offset = enemy.position().subtract(position()).multiply(1, 0, 1);
 		double distance = offset.length();
-		return enemy.isAlive() && distance <= 2.35 + enemy.getBbWidth() * 0.5
+		return enemy.isAlive() && distance <= AXE_REACH_SCALE * (2.35 + enemy.getBbWidth() * 0.5)
 				&& axis.dot(offset) >= distance * 0.643 // 100-degree sweep
 				&& isValidCombatEnemy(enemy) && canProtectAgainst(enemy) && hasLineOfSight(enemy);
 	}
@@ -501,9 +517,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 				candidate -> inHookSector(candidate, direction, hookTargets.contains(candidate.getUUID())))) {
 			if (!isAlive()) break;
 			Vec3 start = enemy.position();
-			Vec3 pull = front.subtract(start).multiply(1, 0, 1);
-			// Swept movement observes walls and the target's own collision box.
-			if (start.subtract(position()).horizontalDistanceSqr() > 1.45 * 1.45) enemy.move(MoverType.SELF, pull);
+			if (start.subtract(position()).horizontalDistanceSqr() > 1.45 * 1.45) pullToHook(world, enemy, front);
 			VikingControl.apply(enemy, empoweredHook, armorBreak);
 			Vec3 path = enemy.position().subtract(start);
 			// A zero-count vanilla particle packet delivers the exact displacement to the provider.
@@ -517,6 +531,31 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 			enemy.setDeltaMovement(Vec3.ZERO);
 		}
 		if (hits > 0) finishAttack(world, Math.min(30, 10 + (hits - 1) * 3), active);
+	}
+
+	private void pullToHook(ServerLevel world, LivingEntity enemy, Vec3 front) {
+		enemy.move(MoverType.SELF, front.subtract(enemy.position()).multiply(1, 0, 1));
+		Vec3 remaining = front.subtract(enemy.position()).multiply(1, 0, 1);
+		if (remaining.lengthSqr() < 1.0E-8 || enemy.getY() >= front.y) return;
+
+		// Find the actual top face under the intended landing point (including partial blocks).
+		// Vanilla samples 0.1% into the ray for inside hits; begin above that margin.
+		var floor = world.clip(new ClipContext(front.add(0, 0.01, 0),
+				new Vec3(front.x, enemy.getY(), front.z), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, enemy));
+		if (floor.getType() != HitResult.Type.BLOCK || floor.isInside() || floor.getDirection() != Direction.UP) return;
+		double lift = floor.getLocation().y - enemy.getY();
+		if (lift <= 0 || lift > 2 || floor.getLocation().y > front.y + 1.0E-6) return;
+
+		// Check both legs before lifting so a low ceiling or blocked landing leaves the mob at the lip.
+		AABB bounds = enemy.getBoundingBox();
+		Vec3 up = new Vec3(0, lift, 0);
+		if (!world.noCollision(enemy, bounds.expandTowards(up))) return;
+		AABB raised = bounds.move(up);
+		Vec3 clear = Entity.collideBoundingBox(enemy, remaining, raised, world,
+				world.getEntityCollisions(enemy, raised.expandTowards(remaining)));
+		if (clear.distanceToSqr(remaining) > 1.0E-12) return;
+		enemy.move(MoverType.SELF, up);
+		if (Math.abs(enemy.getY() - floor.getLocation().y) < 1.0E-6) enemy.move(MoverType.SELF, remaining);
 	}
 
 	@Override
@@ -719,7 +758,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 	@Override
 	public List<? extends BehaviorControl<?>> getFightingBehaviours(VikingBerserkerEchoEntity owner) {
 		return List.of(new InvalidateAttackTarget<VikingBerserkerEchoEntity>(),
-				new SetWalkTargetToAttackTarget<VikingBerserkerEchoEntity>().speedModifier(1.0F).closeEnoughDist(2));
+				new SetWalkTargetToAttackTarget<VikingBerserkerEchoEntity>().speedModifier(1.0F).closeEnoughDist(0));
 	}
 
 	private @Nullable LivingEntity selectProtectiveTarget(LivingEntity owner) {
