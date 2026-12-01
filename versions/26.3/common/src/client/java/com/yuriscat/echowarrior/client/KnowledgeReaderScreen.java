@@ -4,6 +4,7 @@ import com.yuriscat.echowarrior.EchoWarrior;
 import com.yuriscat.echowarrior.knowledge.KnowledgeCatalog;
 import com.yuriscat.echowarrior.knowledge.KnowledgeStackData;
 import com.yuriscat.echowarrior.menu.KnowledgeReaderMenu;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -152,33 +153,22 @@ public final class KnowledgeReaderScreen extends AbstractContainerScreen<Knowled
 	}
 
 	private void renderBody(GuiGraphicsExtractor graphics, KnowledgeCatalog.Entry entry) {
-		Component body = Component.translatable(entry.bodyKey());
-		List<FormattedCharSequence> lines = this.font.split(body, CONTENT_WIDTH);
-		int bodyBottom = entry.illustrations().isEmpty()
-				? BODY_BOTTOM_WITHOUT_ILLUSTRATION
-				: BODY_BOTTOM_WITH_ILLUSTRATION;
-		int availableHeight = bodyBottom - BODY_Y;
-		if (lines.size() * BODY_LINE_HEIGHT <= availableHeight) {
-			renderBodyLines(graphics, lines, 1.0F);
-			return;
-		}
-
-		float scale = MINIMUM_BODY_SCALE_PERCENT / 100.0F;
-		lines = this.font.split(body, (int)Math.floor(CONTENT_WIDTH / scale));
-		for (int percent = 99; percent >= MINIMUM_BODY_SCALE_PERCENT; percent--) {
-			float candidate = percent / 100.0F;
-			List<FormattedCharSequence> candidateLines = this.font.split(
-					body,
-					(int)Math.floor(CONTENT_WIDTH / candidate)
-			);
-			if (candidateLines.size() * BODY_LINE_HEIGHT * candidate <= availableHeight) {
-				scale = candidate;
-				lines = candidateLines;
-				break;
-			}
-		}
-		renderBodyLines(graphics, lines, scale);
+		BodyLayout layout = layoutBody(this.font, Component.translatable(entry.bodyKey()), !entry.illustrations().isEmpty());
+		renderBodyLines(graphics, layout.lines(), layout.scale());
 	}
+
+	static BodyLayout layoutBody(Font font, Component body, boolean illustrated) {
+		int bodyBottom = illustrated ? BODY_BOTTOM_WITH_ILLUSTRATION : BODY_BOTTOM_WITHOUT_ILLUSTRATION;
+		int availableHeight = bodyBottom - BODY_Y;
+		for (int percent = 100; ; percent--) {
+			float scale = percent / 100.0F;
+			List<FormattedCharSequence> lines = font.split(body, (int)Math.floor(CONTENT_WIDTH / scale));
+			boolean fits = lines.size() * BODY_LINE_HEIGHT * scale <= availableHeight;
+			if (fits || percent == MINIMUM_BODY_SCALE_PERCENT) return new BodyLayout(lines, scale, fits);
+		}
+	}
+
+	record BodyLayout(List<FormattedCharSequence> lines, float scale, boolean fits) {}
 
 	private void renderBodyLines(GuiGraphicsExtractor graphics, List<FormattedCharSequence> lines, float scale) {
 		if (scale == 1.0F) {

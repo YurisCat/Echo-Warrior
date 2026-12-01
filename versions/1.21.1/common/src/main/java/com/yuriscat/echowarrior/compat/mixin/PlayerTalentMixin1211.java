@@ -19,7 +19,8 @@ public abstract class PlayerTalentMixin1211 implements TalentExperienceHolder121
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void echoWarrior1211$blockPinnedPlayerAttack(Entity target, CallbackInfo callback) {
         Player self = (Player)(Object)this;
-        if (!self.level().isClientSide() && JapaneseSamuraiEchoEntity1211.isTemporarilyPinned(self)) {
+        if (!self.level().isClientSide() && (JapaneseSamuraiEchoEntity1211.isTemporarilyPinned(self)
+                || self.hasEffect(com.yuriscat.echowarrior.compat.ModEffects1211.HOOK_STUN))) {
             callback.cancel();
         }
     }

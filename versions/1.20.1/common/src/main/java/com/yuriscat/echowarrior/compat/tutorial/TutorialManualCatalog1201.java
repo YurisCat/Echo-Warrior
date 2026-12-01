@@ -16,7 +16,8 @@ public final class TutorialManualCatalog1201 {
             "feast_ham_accessory", "peacemaker_accessory", "sunwheel_garland_accessory",
             "moondew_bottle_accessory", "tomato_fish_accessory", "cat_bell_fish_charm_accessory",
             "light_gathering_magnet_accessory", "training_notes_accessory", "hawkeye_lens_accessory",
-            "windchaser_feather_accessory", "hollow_bird_bone_accessory");
+            "windchaser_feather_accessory", "hollow_bird_bone_accessory",
+            "viking_oath_arm_ring_accessory", "viking_thors_hammer_accessory", "viking_cloak_pin_accessory", "viking_tortoise_brooch_accessory", "viking_antler_comb_accessory");
     private static final List<Page> PAGES = buildPages();
 
     private TutorialManualCatalog1201() {
@@ -57,6 +58,7 @@ public final class TutorialManualCatalog1201 {
         pages.add(new Page("egyptian_archer", Chapter.HEROES, PageKind.HERO, "egyptian_archer", 4));
         pages.add(new Page("guandao_warrior", Chapter.HEROES, PageKind.HERO, "guandao_warrior", 4));
         pages.add(new Page("japanese_samurai", Chapter.HEROES, PageKind.HERO, "japanese_samurai", 4));
+        pages.add(new Page("viking_berserker", Chapter.HEROES, PageKind.HERO, "viking_berserker", 3));
         pages.add(new Page("accessories_overview", Chapter.ACCESSORIES, PageKind.PROSE, "", 3));
         ACCESSORY_IDS.forEach(id -> pages.add(new Page(id, Chapter.ACCESSORIES, PageKind.ACCESSORY, id, 0)));
         pages.add(new Page("thanks", Chapter.CREDITS, PageKind.THANKS, "", 0));
@@ -67,11 +69,21 @@ public final class TutorialManualCatalog1201 {
     }
 
     public record Page(String id, Chapter chapter, PageKind kind, String subjectId, int paragraphCount) {
-        public String titleKey() { return "gui.echo_warrior.tutorial.page." + this.id + ".title"; }
-        public String paragraphKey(int index) {
-            return "gui.echo_warrior.tutorial.page." + this.id + ".body." + (index + 1);
-        }
-    }
+		public String titleKey() {
+			if (id.equals("viking_berserker")) return "hero.echo_warrior.viking_berserker";
+			return "gui.echo_warrior.tutorial.page." + this.id + ".title";
+		}
+
+		public String paragraphKey(int index) {
+			if (id.equals("viking_berserker")) return switch (index) {
+				case 0 -> "gui.echo_warrior.summoner.skill.viking.berserkers_rage.simple.1";
+				case 1 -> "gui.echo_warrior.summoner.skill.viking.berserkers_rage.simple.2";
+				case 2 -> "gui.echo_warrior.summoner.skill.viking.hook_axe.simple.1";
+				default -> throw new IndexOutOfBoundsException(index);
+			};
+			return "gui.echo_warrior.tutorial.page." + this.id + ".body." + (index + 1);
+		}
+	}
 
     public enum PageKind {
         COVER, PROSE, RECIPE, DISCOVERIES, KNOWLEDGE, LEGACY, HERO, ACCESSORY, THANKS, TEAM, SOURCES

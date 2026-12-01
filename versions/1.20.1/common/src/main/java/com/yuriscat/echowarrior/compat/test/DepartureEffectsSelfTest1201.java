@@ -91,7 +91,7 @@ public final class DepartureEffectsSelfTest1201 {
                     require(soulPackets(packets).isEmpty(), "repeated removal must not repeat particles");
                 }
             }
-            require(heroes == 5, "cover all five heroes");
+            require(heroes == 6, "cover all six heroes");
             var pig = net.minecraft.world.entity.EntityType.PIG.create(level);
             fixtures.add(pig);
             pig.moveTo(9.5, 96, 8.5, 0, 0);
@@ -112,7 +112,7 @@ public final class DepartureEffectsSelfTest1201 {
             silent.discard();
             require(soulPackets(packets).isEmpty(), "silent discard remains silent");
             org.slf4j.LoggerFactory.getLogger("echo_warrior").info(
-                    "[Compat1201] DEPARTURE EFFECTS SELFTEST PASSED heroes=5 modes=item-id-destroy-death packets=24-soul once=true vanilla=unchanged combo=critical");
+                    "[Compat1201] DEPARTURE EFFECTS SELFTEST PASSED heroes=6 modes=item-id-destroy-death packets=24-soul once=true vanilla=unchanged combo=critical");
         } finally {
             level.players().remove(observer);
             serverPlayers.remove(observer);

@@ -20,9 +20,31 @@ def properties():
     return release.read_gradle_properties(LINE / "gradle.properties")
 
 
+def vanilla_263_loot(value):
+    if isinstance(value, list):
+        return [vanilla_263_loot(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+    output = {}
+    for key, item in value.items():
+        if key in ("functions", "conditions"):
+            parts = vanilla_263_loot(item)
+            if parts:
+                field = "modifier" if key == "functions" else "condition"
+                combined = {"type": "minecraft:all_of", "terms": parts} if key == "conditions" else parts
+                output[field] = parts[0] if len(parts) == 1 else combined
+        else:
+            name = "type" if key in ("function", "condition") and isinstance(item, str) else key
+            output[name] = vanilla_263_loot(item)
+    return output
+
+
 def equivalent(name, packaged, source):
     if name.endswith(".json"):
-        return json.loads(packaged) == json.loads(source)
+        expected = json.loads(source)
+        if "/loot_table/" in name:
+            expected = vanilla_263_loot(expected)
+        return json.loads(packaged) == expected
     if name.endswith((".cfg", ".classtweaker", ".vsh", ".fsh")):
         return packaged.decode("utf-8").splitlines() == source.decode("utf-8").splitlines()
     return packaged == source
@@ -32,10 +54,10 @@ def audit_jar(jar, loader, values):
     release.validate_loader_jar(jar, release.LOADERS[loader]["descriptor"], loader,
                                values["mod_version"], "26.3",
                                ROOT / "common/src/main/resources/assets/echo_warrior/lang")
-    shared = ROOT / "common/src/main/resources"
-    overrides = LINE / "common/src/main/resources"
-    expected = {p.relative_to(shared).as_posix(): p for p in shared.rglob("*") if p.is_file()}
-    expected.update({p.relative_to(overrides).as_posix(): p for p in overrides.rglob("*") if p.is_file()})
+    expected = {}
+    for directory in (ROOT / "common/src/main/resources", ROOT / "common/src/mainline/resources",
+                      LINE / "common/src/main/resources"):
+        expected.update({p.relative_to(directory).as_posix(): p for p in directory.rglob("*") if p.is_file()})
     with zipfile.ZipFile(jar) as archive:
         names = set(archive.namelist())
         for name, source in expected.items():
@@ -45,7 +67,7 @@ def audit_jar(jar, loader, values):
                 raise ValueError(f"{loader}: missing shared resource {name}")
             if not equivalent(name, archive.read(name), source.read_bytes()):
                 raise ValueError(f"{loader}: stale/different resource {name}")
-        for hero in ("RomanLegionary", "AztecWarrior", "EgyptianArcher", "GuandaoWarrior", "JapaneseSamurai"):
+        for hero in ("RomanLegionary", "AztecWarrior", "EgyptianArcher", "GuandaoWarrior", "JapaneseSamurai", "VikingBerserker"):
             name = f"com/yuriscat/echowarrior/entity/{hero}EchoEntity.class"
             if name not in names:
                 raise ValueError(f"{loader}: missing hero class {hero}")

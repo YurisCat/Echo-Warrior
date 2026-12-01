@@ -20,6 +20,8 @@ public final class ModEffects1211 {
     private static final MobEffect SHIELDS_RAISED_VALUE = effect("shields_raised", new SoldierFormationMobEffect1211());
     private static final MobEffect HUITZILOPOCHTLI_BLESSING_VALUE = effect("huitzilopochtli_blessing", new SunBlessingMobEffect1211());
     private static final MobEffect OBSIDIAN_WOUND_VALUE = effect("obsidian_wound", new ObsidianWoundMobEffect1211());
+    private static final MobEffect HOOK_STUN_VALUE = effect("hook_stun", new com.yuriscat.echowarrior.compat.entity.VikingControl1211(false));
+    private static final MobEffect HOOK_ARMOR_BREAK_VALUE = effect("hook_armor_break", new com.yuriscat.echowarrior.compat.entity.VikingControl1211(true));
     private static final MobEffect BLEEDING_VALUE = effect("bleeding", new BleedingMobEffect1211());
 
     public static Holder<MobEffect> LEGACY_SOLDIER_FORMATION;
@@ -27,6 +29,7 @@ public final class ModEffects1211 {
     public static Holder<MobEffect> SHIELDS_RAISED;
     public static Holder<MobEffect> HUITZILOPOCHTLI_BLESSING;
     public static Holder<MobEffect> OBSIDIAN_WOUND;
+    public static Holder<MobEffect> HOOK_STUN, HOOK_ARMOR_BREAK;
     public static Holder<MobEffect> BLEEDING;
 
     private ModEffects1211() { }
@@ -39,6 +42,8 @@ public final class ModEffects1211 {
         SHIELDS_RAISED = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(SHIELDS_RAISED_VALUE);
         HUITZILOPOCHTLI_BLESSING = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(HUITZILOPOCHTLI_BLESSING_VALUE);
         OBSIDIAN_WOUND = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(OBSIDIAN_WOUND_VALUE);
+        HOOK_STUN = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(HOOK_STUN_VALUE);
+        HOOK_ARMOR_BREAK = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(HOOK_ARMOR_BREAK_VALUE);
         BLEEDING = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(BLEEDING_VALUE);
     }
 

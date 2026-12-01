@@ -23,6 +23,7 @@ public final class EchoBindingConfig {
 	}
 
 	public static void load() {
+		com.yuriscat.echowarrior.entity.VikingPlunderConfig.load(PlatformServices.configDirectory());
         com.yuriscat.echowarrior.item.EchoProgressionConfig.load(PlatformServices.configDirectory());
 		Path path = PlatformServices.configDirectory().resolve("echo_warrior-bindings.json");
 		try {

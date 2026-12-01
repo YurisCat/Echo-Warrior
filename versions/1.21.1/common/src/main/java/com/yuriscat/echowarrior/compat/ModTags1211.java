@@ -9,6 +9,7 @@ import net.minecraft.world.level.biome.Biome;
 public final class ModTags1211 {
     public static final TagKey<Biome> AZTEC_FAVORED_BIOMES = TagKey.create(
             Registries.BIOME, EchoWarrior1211.id("aztec_favored_biomes"));
+    public static final TagKey<Item> SUMMONER_ACCESSORIES = itemTag("summoner_accessories");
     public static final TagKey<Item> BATTLEFIELD_RELICS = itemTag("battlefield_relics");
     public static final TagKey<Item> RECYCLER_KNOWLEDGE = itemTag("recycler/knowledge");
     public static final TagKey<Item> RECYCLER_LEGACY = itemTag("recycler/legacy");

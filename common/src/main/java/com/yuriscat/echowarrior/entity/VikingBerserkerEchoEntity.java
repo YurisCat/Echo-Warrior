@@ -20,7 +20,6 @@ import com.yuriscat.echowarrior.item.EchoSkillScaling;
 import com.yuriscat.echowarrior.item.EchoAccessorySystem;
 import com.yuriscat.echowarrior.item.EchoRelicState;
 import com.yuriscat.echowarrior.item.EchoTalentSystem;
-import com.yuriscat.echowarrior.item.SummonerFuel;
 import com.yuriscat.echowarrior.progress.EchoExperienceSystem;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -657,7 +656,16 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		EchoSafeTeleport.teleportBesideOwner(this, player);
 	}
 
-	@Override public void dismiss() { discard(); }
+	@Override public void dismiss() {
+		if (isRemoved()) return;
+		finishAction();
+		if (level() instanceof ServerLevel world) {
+			world.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1, getZ(), 24, 0.35, 0.7, 0.35, 0.02);
+			world.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.SOUL_ESCAPE.value(),
+					net.minecraft.sounds.SoundSource.PLAYERS, 0.7F, 0.75F);
+		}
+		discard();
+	}
 
 	@Override public void writeMigrationState(CompoundTag tag) {
 		tag.putInt("Rage", rage());
@@ -941,9 +949,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		long now = level.getGameTime();
 		if (this.getHealth() >= this.getMaxHealth() || this.getTarget() != null || busy()
 				|| this.tickCount - this.getLastHurtByMobTimestamp() < 100 || now - this.lastNaturalHealAt < 40L) return;
-		if (this.summonerUuid == null
-				|| !EchoBindingSystem.consumeFractionalFuel(level, this.summonerUuid, SummonerFuel.healCost(relic, EchoBindingSystem.accessories(level, this.summonerUuid)))) return;
-		this.heal(1.0F);
+		if (this.summonerUuid == null || !EchoBindingSystem.tryNaturalHealing(level, this.summonerUuid, this, relic)) return;
 		this.lastNaturalHealAt = now;
 		level.sendParticles(ParticleTypes.SOUL, this.getX(), this.getY() + 1.0, this.getZ(), 2, 0.15, 0.3, 0.15, 0.0);
 	}

@@ -71,7 +71,7 @@ public final class HeroDiskRestartSelfTest1201 {
                 }
             }
             data.state.put("Heroes", entries); data.setDirty();
-        } else check(data.state.getList("Heroes", Tag.TAG_COMPOUND).size() == 5, "fixture manifest restored from disk");
+        } else check(data.state.getList("Heroes", Tag.TAG_COMPOUND).size() == 6, "fixture manifest restored from disk");
         pending = true; ticks = 0;
     }
 
@@ -109,7 +109,7 @@ public final class HeroDiskRestartSelfTest1201 {
             data.state.putBoolean("Completed", true); data.setDirty();
         }
         pending = false;
-        EchoWarrior1201.LOGGER.info("[Compat1201] HERO DISK SELFTEST PASSED boot={} heroes=5 arrow=1 migration={}", boot, boot == 2 ? "actual-cross-dimension" : "pending-restart");
+        EchoWarrior1201.LOGGER.info("[Compat1201] HERO DISK SELFTEST PASSED boot={} heroes=6 arrow=1 migration={}", boot, boot == 2 ? "actual-cross-dimension" : "pending-restart");
     }
 
     private static void migrate(MinecraftServer server, EchoWarriorEntity1201 old, ItemStack stack,

@@ -1,6 +1,7 @@
 package com.yuriscat.echowarrior.world;
 
 import com.yuriscat.echowarrior.ModBlocks;
+import com.yuriscat.echowarrior.ModItems;
 import com.yuriscat.echowarrior.EchoWarrior;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -60,7 +61,7 @@ public final class RedSandSelfTest {
             level.setBlock(pos, ModBlocks.SUSPICIOUS_RED_SAND.defaultBlockState(), 3);
             var brushable = (BrushableBlockEntity)level.getBlockEntity(pos);
             require(brushable != null && brushable.getType().isValid(brushable.getBlockState()), "registered vanilla brushable entity");
-            brushable.setLootTable(BattlefieldCulture.ROMAN.guaranteedLoot(), 42);
+            brushable.setLootTable(BattlefieldCulture.VIKING.guaranteedLoot(), 42);
             var player = new net.minecraft.world.entity.monster.zombie.Zombie(level);
             for (int hit = 0; hit < 10; hit++) {
                 boolean done = brushable.brush(level.getGameTime() + hit * 10L, level, player, Direction.UP, new ItemStack(Items.BRUSH));
@@ -69,7 +70,8 @@ public final class RedSandSelfTest {
             }
             require(level.getBlockState(pos).is(Blocks.RED_SAND) && level.getBlockEntity(pos) == null, "completion restores red sand");
             var drops = level.getEntitiesOfClass(ItemEntity.class, bounds, item -> !previous.contains(item.getUUID()));
-            require(drops.size() == 1 && drops.get(0).getItem().getCount() == 1, "one actual reward");
+            require(drops.size() == 1 && drops.get(0).getItem().getCount() == 1
+                    && drops.get(0).getItem().is(ModItems.VIKING_BERSERKER_RELIC), "one Viking relic from the guaranteed spot");
             EchoWarrior.LOGGER.info("RED SAND SELFTEST PASSED generation=red brush=10 loot=1 restore=red-sand");
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot exercise red sand generation", error);

@@ -10,6 +10,7 @@ import net.minecraftforge.registries.RegisterEvent;
 @Mod(EchoWarrior1201.MOD_ID)
 public final class EchoWarrior1201Forge {
     public EchoWarrior1201Forge() {
+        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::setupGameplay);
         net.minecraftforge.fml.ModList.get().getModContainerById("trulybestfriends").ifPresent(mod ->
                 com.yuriscat.echowarrior.compat.integration.TbfBridge1201.initialize(mod.getModInfo().getVersion().toString()));
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ServerTickEvent event) -> { if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) com.yuriscat.echowarrior.compat.integration.TbfBridge1201.tick(event.getServer()); });
@@ -27,6 +28,12 @@ public final class EchoWarrior1201Forge {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(this::commands);
     }
 
+    private void setupGameplay(net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> com.yuriscat.echowarrior.compat.entity.VikingPlunder1201.installTableDecoder((id, json) ->
+                net.minecraftforge.common.ForgeHooks.loadLootTable(
+                        net.minecraft.world.level.storage.loot.LootDataType.TABLE.parser(), id, json, true)));
+    }
+
     private void register(RegisterEvent event) {
         event.register(Registries.BLOCK, helper -> ModContent1201.blocks().forEach(helper::register));
         event.register(Registries.BLOCK_ENTITY_TYPE, helper -> {
@@ -37,6 +44,8 @@ public final class EchoWarrior1201Forge {
         event.register(Registries.RECIPE_SERIALIZER, helper -> helper.register(ModContent1201.id("knowledge_fragment_collection"), ModContent1201.KNOWLEDGE_FRAGMENT_COLLECTION_SERIALIZER));
         event.register(Registries.RECIPE_SERIALIZER, helper -> helper.register(ModContent1201.id("craft_legacy_repair"), ModContent1201.CRAFT_LEGACY_REPAIR_SERIALIZER));
         event.register(Registries.ENTITY_TYPE, helper -> ModContent1201.entities().forEach(helper::register));
+        event.register(Registries.PARTICLE_TYPE, helper -> com.yuriscat.echowarrior.compat.ModParticles1201.register(helper::register));
+        event.register(Registries.SOUND_EVENT, helper -> helper.register(ModContent1201.id("viking_hammer_arc"), com.yuriscat.echowarrior.compat.ModSounds1201.VIKING_HAMMER_ARC));
         event.register(Registries.MOB_EFFECT, helper -> {
             com.yuriscat.echowarrior.compat.ModEffects1201.effects().forEach(helper::register);
             com.yuriscat.echowarrior.compat.ModEffects1201.bindHolders();
@@ -69,6 +78,7 @@ public final class EchoWarrior1201Forge {
         event.put(ModContent1201.AZTEC_WARRIOR_ECHO, com.yuriscat.echowarrior.compat.entity.AztecWarriorEchoEntity1201.createAttributes().build());
         event.put(ModContent1201.GUANDAO_WARRIOR_ECHO, com.yuriscat.echowarrior.compat.entity.GuandaoWarriorEchoEntity1201.createAttributes().build());
         event.put(ModContent1201.JAPANESE_SAMURAI_ECHO, com.yuriscat.echowarrior.compat.entity.JapaneseSamuraiEchoEntity1201.createAttributes().build());
+        event.put(ModContent1201.VIKING_BERSERKER_ECHO, com.yuriscat.echowarrior.compat.entity.VikingBerserkerEchoEntity1201.createAttributes().build());
         event.put(ModContent1201.EGYPTIAN_ARCHER_ECHO, com.yuriscat.echowarrior.compat.entity.EgyptianArcherEchoEntity1201.createAttributes().build());
     }
     private void chunkLoad(net.minecraftforge.event.level.ChunkEvent.Load event) {

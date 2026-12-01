@@ -41,7 +41,7 @@ public final class EchoExternalCompanion1211 {
         }
         if (!EchoBindingSystem1211.canAddControllerEcho(player.server, player.getUUID(), binding.summonerId()))
             return Result.failed("LIMIT_REACHED");
-        int cost = SummonerFuel1211.summonCost(binding.relic());
+        int cost = SummonerFuel1211.summonCost(binding.relic(), binding.accessories());
         if (binding.fuel() < cost)
             return Result.failed("NOT_ENOUGH_FUEL");
         if (!EchoBindingSystem1211.consumeFuel(player.serverLevel(), binding.summonerId(), cost))

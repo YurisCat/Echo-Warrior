@@ -17,6 +17,7 @@
     "PlayerListAccessor1201",
     "ServerGamePacketListenerMixin1201",
     "BlockTalentMixin1201",
+    "VikingLootContextInvoker1201",
     "CreeperMixin1201",
     "ExperienceOrbTalentMixin1201",
     "FishingHookTalentMixin1201",

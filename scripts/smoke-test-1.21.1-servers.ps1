@@ -342,7 +342,7 @@ function Invoke-ServerSmokeTest {
         if ($departureLog -notmatch 'BATTLEFIELD PERFORMANCE SELFTEST PASSED regions=10000 lookup=1 search=49 removal=event reload=local') {
             throw "$TargetLoader battlefield index and removal regression guard did not pass."
         }
-        if ($departureLog -notmatch 'DEPARTURE EFFECTS SELFTEST PASSED heroes=5 modes=item-id-destroy-death packets=24-soul once=true vanilla=unchanged') {
+        if ($departureLog -notmatch 'DEPARTURE EFFECTS SELFTEST PASSED heroes=6 modes=item-id-destroy-death packets=24-soul once=true vanilla=unchanged') {
             throw "$TargetLoader departure particle packet guard did not pass."
         }
         $serverExitCode = $process.ExitCode

@@ -11,6 +11,13 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 public final class EchoClient1201Fabric implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry.getInstance().register(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_HAMMER_ARC, com.yuriscat.echowarrior.compat.client.VikingHammerArcParticle1201::provider);
+        net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry.getInstance().register(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_RAGE_WAVE, com.yuriscat.echowarrior.compat.client.VikingFxParticle1201::provider);
+        net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry.getInstance().register(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_HOOK_BITE, com.yuriscat.echowarrior.compat.client.VikingFxParticle1201::provider);
+        net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry.getInstance().register(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_ANGER, com.yuriscat.echowarrior.compat.client.VikingAngerParticle1201::provider);
+        net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry.getInstance().register(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_HURT_ANGER, com.yuriscat.echowarrior.compat.client.VikingAngerParticle1201::provider);
+        net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry.getInstance().register(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_RAGE_MOTE, com.yuriscat.echowarrior.compat.client.VikingRageMoteParticle1201::provider);
+
         ClientPlayNetworking.registerGlobalReceiver(com.yuriscat.echowarrior.compat.network.EchoProgressionPacket1201.ID, (client, handler, buffer, sender) -> {
             var packet = com.yuriscat.echowarrior.compat.network.EchoProgressionPacket1201.decode(buffer);
             client.execute(packet::apply);
@@ -39,6 +46,7 @@ public final class EchoClient1201Fabric implements ClientModInitializer {
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(com.yuriscat.echowarrior.compat.ModContent1201.AZTEC_WARRIOR_ECHO, com.yuriscat.echowarrior.compat.client.AztecWarriorRenderer1201::new);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(com.yuriscat.echowarrior.compat.ModContent1201.GUANDAO_WARRIOR_ECHO, com.yuriscat.echowarrior.compat.client.GuandaoWarriorRenderer1201::new);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(com.yuriscat.echowarrior.compat.ModContent1201.JAPANESE_SAMURAI_ECHO, com.yuriscat.echowarrior.compat.client.JapaneseSamuraiRenderer1201::new);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(com.yuriscat.echowarrior.compat.ModContent1201.VIKING_BERSERKER_ECHO, com.yuriscat.echowarrior.compat.client.VikingBerserkerRenderer1201::new);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(com.yuriscat.echowarrior.compat.ModContent1201.EGYPTIAN_ARCHER_ECHO, com.yuriscat.echowarrior.compat.client.EgyptianArcherRenderer1201::new);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(com.yuriscat.echowarrior.compat.ModContent1201.EGYPTIAN_ARCHER_ARROW, com.yuriscat.echowarrior.compat.client.EgyptianArcherArrowRenderer1201::new);
         com.yuriscat.echowarrior.compat.client.InventoryInsertionClient1201.initialize();

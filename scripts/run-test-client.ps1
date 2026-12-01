@@ -465,13 +465,14 @@ try {
         throw 'Mainline progression runtime checkpoint is missing.'
     }
     if ($expectsQuickPlayWorld -and $TargetVersion -eq '26.3' -and
-            $finalLog -notmatch 'ECHO PREVIEW CLIENT SELFTEST PASSED heroes=5 instances=10 detached=negative-ids renderer=actual') {
+            $finalLog -notmatch 'ECHO PREVIEW CLIENT SELFTEST PASSED heroes=6 instances=12 detached=negative-ids renderer=actual') {
         throw '26.3 detached hero preview regression checkpoint is missing.'
     }
     if ($TargetVersion -eq '1.20.1' -and $expectsQuickPlayWorld) {
         if ($finalLog -notmatch 'Client smoke test requesting normal shutdown' -or
             $finalLog -notmatch 'Summoner item model and texture resolved' -or
-            $finalLog -notmatch 'All 44 registered item models, textures and names resolved' -or
+            $finalLog -notmatch 'All 50 registered item models, textures and names resolved' -or
+            $finalLog -notmatch 'VIKING HAMMER CLIENT FEEDBACK PASSED' -or
             $finalLog -notmatch 'EXPLORATION CLIENT SELFTEST PASSED compass=overrides-and-tint grass=biome recycler=72-vertices-and-atlas brushing=renderer' -or
             $finalLog -notmatch 'RECYCLER CLIENT SELFTEST PASSED menu=27-slots deposit=3-diamonds withdraw=conserved lid=open-close fixture=restored' -or
             $finalLog -notmatch 'NETWORK CLIENT SELFTEST PASSED mode=survival' -or
@@ -493,7 +494,7 @@ try {
                 throw "1.20.1 creative destruction checkpoint is missing: $deletionCase"
             }
         }
-        foreach ($heroCase in @('ROMAN_LEGIONARY', 'AZTEC_WARRIOR', 'EGYPTIAN_ARCHER', 'GUANDAO_WARRIOR', 'JAPANESE_SAMURAI')) {
+        foreach ($heroCase in @('ROMAN_LEGIONARY', 'AZTEC_WARRIOR', 'EGYPTIAN_ARCHER', 'GUANDAO_WARRIOR', 'JAPANESE_SAMURAI', 'VIKING_BERSERKER')) {
             if ($finalLog -notmatch ('HERO MENU CLIENT SELFTEST PASSED hero=' + $heroCase + ' summon=real[^\r\n]*preview-clock=40-ticks-detached[^\r\n]*combat=actual-ai-hit shift-icon=gui-only')) {
                 throw "1.20.1 hero menu checkpoint is missing: $heroCase"
             }
@@ -531,7 +532,7 @@ try {
         # Preserve the existing high-version policy; the isolated production 1.20.1
         # client only permits the exact offline-authlib 401 pair above.
         $unexpectedErrorLog = $unexpectedErrorLog `
-            -replace '(?m)^.*No data fixer registered for echo_warrior:(?:roman_legionary_echo|aztec_warrior_echo|guandao_warrior_echo|japanese_samurai_echo|egyptian_archer_echo|egyptian_archer_arrow)\r?\n?', '' `
+            -replace '(?m)^.*No data fixer registered for echo_warrior:(?:roman_legionary_echo|aztec_warrior_echo|guandao_warrior_echo|japanese_samurai_echo|egyptian_archer_echo|egyptian_archer_arrow|viking_berserker_echo)\r?\n?', '' `
             -replace '(?m)^.*Failed to fetch user properties\r?\n?', '' `
             -replace '(?m)^.*Failed to fetch Realms feature flags\r?\n?', ''
     }

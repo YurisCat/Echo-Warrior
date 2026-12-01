@@ -21,6 +21,8 @@ public final class ModDamageTypes1211 {
 
     private ModDamageTypes1211() { }
 
+    public static final ResourceKey<DamageType> VIKING_CHAIN_LIGHTNING = key("viking_chain_lightning");
+
     private static ResourceKey<DamageType> key(String path) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, EchoWarrior1211.id(path));
     }

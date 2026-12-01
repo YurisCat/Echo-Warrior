@@ -226,6 +226,7 @@ public final class HeroMenuClientSelfTest1201 {
                 case EGYPTIAN_ARCHER -> 0.3F;
                 case GUANDAO_WARRIOR -> 0.4F;
                 case JAPANESE_SAMURAI -> 0.5F;
+                case VIKING_BERSERKER -> 0.6F;
             };
             check(SummonerRelicIconProperty1201.lastGuiIcon() == expected, "Shift GUI relic icon");
             var model = client.getItemRenderer().getModel(stack, client.level, client.player, 0);

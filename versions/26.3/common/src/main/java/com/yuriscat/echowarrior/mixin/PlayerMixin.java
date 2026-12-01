@@ -20,7 +20,8 @@ public abstract class PlayerMixin implements TalentExperienceHolder {
 	@Inject(method = "attack", at = @At("HEAD"), cancellable = true)
 	private void echoWarrior$blockPinnedPlayerAttack(Entity target, CallbackInfo callback) {
 		Player self = (Player)(Object)this;
-		if (!self.level().isClientSide() && JapaneseSamuraiEchoEntity.isTemporarilyPinned(self)) {
+		if (!self.level().isClientSide() && (JapaneseSamuraiEchoEntity.isTemporarilyPinned(self)
+				|| self.hasEffect(com.yuriscat.echowarrior.ModEffects.HOOK_STUN))) {
 			callback.cancel();
 		}
 	}

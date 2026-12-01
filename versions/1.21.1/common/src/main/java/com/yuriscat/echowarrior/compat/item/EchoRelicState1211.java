@@ -372,7 +372,7 @@ public final class EchoRelicState1211 {
             case ROMAN_LEGIONARY -> shieldCharges(relic, gameTime);
             case AZTEC_WARRIOR -> pursuitCharges(relic, gameTime);
             case EGYPTIAN_ARCHER -> backstepCharges(relic, gameTime);
-            case GUANDAO_WARRIOR -> 0;
+            case GUANDAO_WARRIOR, VIKING_BERSERKER -> 0;
             case JAPANESE_SAMURAI -> fumikomiCharges(relic, gameTime);
         };
     }
@@ -381,7 +381,7 @@ public final class EchoRelicState1211 {
             case ROMAN_LEGIONARY -> MAX_SHIELD_CHARGES;
             case AZTEC_WARRIOR -> MAX_PURSUIT_CHARGES;
             case EGYPTIAN_ARCHER -> MAX_BACKSTEP_CHARGES;
-            case GUANDAO_WARRIOR -> 0;
+            case GUANDAO_WARRIOR, VIKING_BERSERKER -> 0;
             case JAPANESE_SAMURAI -> MAX_FUMIKOMI_CHARGES;
         };
     }
@@ -391,6 +391,7 @@ public final class EchoRelicState1211 {
             case AZTEC_WARRIOR -> pursuitChargeProgress(relic, gameTime);
             case EGYPTIAN_ARCHER -> backstepChargeProgress(relic, gameTime);
             case GUANDAO_WARRIOR -> guandaoComboCooldownProgress(relic, gameTime);
+            case VIKING_BERSERKER -> 0;
             case JAPANESE_SAMURAI -> fumikomiChargeProgress(relic, gameTime);
         };
     }

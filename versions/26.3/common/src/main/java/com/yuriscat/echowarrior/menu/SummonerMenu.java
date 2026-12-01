@@ -3,6 +3,8 @@ package com.yuriscat.echowarrior.menu;
 import com.yuriscat.echowarrior.ModMenus;
 import com.yuriscat.echowarrior.binding.EchoBindingSavedData;
 import com.yuriscat.echowarrior.binding.EchoBindingSystem;
+import com.yuriscat.echowarrior.entity.VikingBerserkerEchoEntity;
+import com.yuriscat.echowarrior.entity.VikingBerserkerEchoEntity.SkillStatus;
 import com.yuriscat.echowarrior.item.EchoRelicItem;
 import com.yuriscat.echowarrior.item.EchoRelicProgress;
 import com.yuriscat.echowarrior.item.EchoRelicState;
@@ -95,6 +97,10 @@ public final class SummonerMenu extends AbstractContainerMenu {
 	private final DataSlot legionCooldownTicks = DataSlot.standalone();
 	private final DataSlot formationActive = DataSlot.standalone();
 	private final DataSlot shieldBondActive = DataSlot.standalone();
+	private final DataSlot vikingRage = DataSlot.standalone();
+	private final DataSlot vikingEnraged = DataSlot.standalone();
+	private final DataSlot vikingHookRemaining = DataSlot.standalone();
+	private final DataSlot vikingRushRemaining = DataSlot.standalone();
 	private final DataSlot legionActive = DataSlot.standalone();
 	private boolean loadingContents;
 	private String previousRelicId;
@@ -167,6 +173,10 @@ public final class SummonerMenu extends AbstractContainerMenu {
 		this.addDataSlot(this.formationActive);
 		this.addDataSlot(this.shieldBondActive);
 		this.addDataSlot(this.legionActive);
+		this.addDataSlot(this.vikingRage);
+		this.addDataSlot(this.vikingEnraged);
+		this.addDataSlot(this.vikingHookRemaining);
+		this.addDataSlot(this.vikingRushRemaining);
 
 		for (int index = 0; index < MODULE_SLOT_COUNT; index++) {
 			this.addSlot(new ModuleSlot(
@@ -312,12 +322,21 @@ public final class SummonerMenu extends AbstractContainerMenu {
 					: binding != null && binding.active() && binding.snapshot().health() > 0.0F
 							? Math.round(Math.min(maximumHealth / 10.0F, binding.snapshot().health()) * 10.0F)
 							: maximumHealth);
-			this.spiritAttackSpeed.set(EchoRelicState.attackSpeedPercent(relic));
+			EchoHeroType currentHero = EchoHeroType.fromRelic(relic);
+			var viking = spirit instanceof VikingBerserkerEchoEntity v ? v : null;
+			long now = serverPlayer.level().getGameTime();
+			SkillStatus status = SkillStatus.IDLE;
+			if (currentHero == EchoHeroType.VIKING_BERSERKER) {
+				if (viking != null) status = viking.skillStatus(now);
+				else if (binding != null && binding.active()) status = SkillStatus.fromSnapshot(binding.snapshot().migrationState(), now);
+			}
+			setVikingSkillStatus(status);
+			this.spiritAttackSpeed.set(Math.round(EchoRelicState.attackSpeedPercent(relic) * (viking == null ? 1F : viking.attackSpeedMultiplier())));
 			this.spiritArmor.set((int)Math.round(Math.max(0.0, EchoRelicState.armor(relic)
 					+ EchoAccessorySystem.armorBonus(this.summonerContainer)) * 10.0));
 			this.spiritMovement.set((int)Math.round(EchoRelicState.movementPercent(relic)
 					* EchoAccessorySystem.movementMultiplier(this.summonerContainer)));
-			this.summonCostPercent.set(EchoRelicState.summonCostPercent(relic));
+			this.summonCostPercent.set(SummonerFuel.costPercent(relic, this.summonerContainer.getItems()));
 			int mask = EchoRelicState.traitMask(relic);
 			this.traitMaskLow.set(mask & 0xFFFF);
 			this.traitMaskHigh.set(mask >>> 16);
@@ -329,7 +348,6 @@ public final class SummonerMenu extends AbstractContainerMenu {
         this.skillAttackSnapshot.set(Float.floatToIntBits((float)(spirit != null ? spirit.skillTooltipAttackDamage()
                 : Math.max(0.0, EchoRelicState.attackDamage(relic) + EchoAccessorySystem.attackBonus(this.summonerContainer, EchoRelicState.attackDamage(relic))))));
 			this.enabledSkills.set(EchoRelicState.enabledSkills(relic));
-			EchoHeroType currentHero = EchoHeroType.fromRelic(relic);
 			this.heroType.set(currentHero.ordinal());
 			this.skillCount.set(currentHero.skillCount());
 			this.egyptianArrowMode.set(EchoRelicState.egyptianArrowMode(relic).ordinal());
@@ -375,6 +393,7 @@ public final class SummonerMenu extends AbstractContainerMenu {
 			this.formationActive.set(0);
 			this.shieldBondActive.set(0);
 			this.legionActive.set(0);
+			setVikingSkillStatus(SkillStatus.IDLE);
 		}
 		this.fuelAmount.set(summoner.isEmpty() ? 0 : SummonerFuel.amount(summoner));
 	}
@@ -718,6 +737,18 @@ public final class SummonerMenu extends AbstractContainerMenu {
 	public int egyptianArrowMode() { return this.egyptianArrowMode.get(); }
 	public int shieldCharges() { return this.shieldCharges.get(); }
 	public int shieldChargeProgress() { return this.shieldChargeProgress.get(); }
+	public int vikingRage() { return vikingRage.get(); }
+	public boolean vikingEnraged() { return vikingEnraged.get() != 0; }
+	public float vikingCooldownProgress(int skill) {
+		return SkillStatus.cooldownProgress(skill, vikingHookRemaining.get(), vikingRushRemaining.get());
+	}
+
+	private void setVikingSkillStatus(SkillStatus status) {
+		vikingRage.set(status.rage());
+		vikingEnraged.set(status.enraged() ? 1 : 0);
+		vikingHookRemaining.set(status.hookRemaining());
+		vikingRushRemaining.set(status.rushRemaining());
+	}
 	public int legionCooldownTicks() { return this.legionCooldownTicks.get(); }
 	public boolean formationActive() { return this.formationActive.get() != 0; }
 	public boolean shieldBondActive() { return this.shieldBondActive.get() != 0; }

@@ -26,6 +26,7 @@ public final class AutomatedTestPauseController {
 			if (!growthCheck.isDone()) return;
 			growthCheck.join();
 		}
+		if (!VikingHammerFeedbackClientSelfTest.finished(client)) return;
 		if (!VikingTrailCapture.finished(client)) return;
 		GuandaoPresentationClientSelfTest.run(client);
         SkillTooltipClientSelfTest.run();

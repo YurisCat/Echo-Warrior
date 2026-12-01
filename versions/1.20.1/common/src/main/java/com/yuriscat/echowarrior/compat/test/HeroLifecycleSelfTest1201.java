@@ -183,7 +183,7 @@ public final class HeroLifecycleSelfTest1201 {
             check(warnings.tryWarning(warned, 1_000_000) && !warnings.tryWarning(warned, 1_000_001), "warning throttle");
             var warningReload = EchoBindingSavedData1201.load(warnings.save(new CompoundTag()));
             check(!warningReload.tryWarning(warned, 1_000_002) && warningReload.tryWarning(warned, 4_600_000), "warning throttle survives save/load");
-            EchoWarrior1201.LOGGER.info("[Compat1201] HERO LIFECYCLE SELFTEST PASSED checks={} heroes=5", checks);
+            EchoWarrior1201.LOGGER.info("[Compat1201] HERO LIFECYCLE SELFTEST PASSED checks={} heroes=6", checks);
         } finally {
             fixtures.forEach(entity -> { if (entity != null && !entity.isRemoved()) entity.discard(); });
             bindings.forEach(id -> EchoBindingSystem1201.destroySummoner(level, id));

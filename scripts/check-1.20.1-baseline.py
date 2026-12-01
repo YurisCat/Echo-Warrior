@@ -14,14 +14,14 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 COMPAT = ROOT / "versions" / "1.20.1"
 RELIC_IDS = tuple(name + "_relic" for name in (
-    "roman_legionary", "aztec_warrior", "egyptian_archer", "guandao_warrior", "japanese_samurai"))
+    "roman_legionary", "aztec_warrior", "egyptian_archer", "guandao_warrior", "japanese_samurai", "viking_berserker"))
 ACCESSORY_IDS = tuple(name + "_accessory" for name in (
     "plate_armor", "chainmail_armor", "spiked_armor", "battle_worn_whetstone", "mountain_burden_blade",
     "fractured_crystal_blade", "twin_oath_badge", "battle_blindfold", "crack_ring_hammer_charm", "victors_laurel",
     "blood_pact_fang", "memory_ritual_knife", "substitute_doll", "heart_sprout_amber", "feast_ham", "peacemaker",
     "sunwheel_garland", "moondew_bottle", "tomato_fish", "cat_bell_fish_charm", "light_gathering_magnet",
-    "training_notes", "hawkeye_lens", "windchaser_feather", "hollow_bird_bone"))
-HERO_CLASSES = ("RomanLegionary", "AztecWarrior", "EgyptianArcher", "GuandaoWarrior", "JapaneseSamurai")
+    "training_notes", "hawkeye_lens", "windchaser_feather", "hollow_bird_bone", "viking_oath_arm_ring", "viking_thors_hammer", "viking_cloak_pin", "viking_tortoise_brooch", "viking_antler_comb"))
+HERO_CLASSES = ("RomanLegionary", "AztecWarrior", "EgyptianArcher", "GuandaoWarrior", "JapaneseSamurai", "VikingBerserker")
 LEGACY_IDS = tuple(name + "_legacy" for name in ("courage", "fortitude", "purity", "wisdom", "craft"))
 BOOK_IDS = ("knowledge_fragment", "knowledge_fragment_collection", "tutorial_manual")
 
@@ -179,7 +179,7 @@ def audit(loader: str, config: dict[str, str], jar_path: Path | None = None) -> 
             require(jar.read(texture_path) == source_texture.read_bytes(), "Authored equipment texture changed")
         # Authored JSON must preserve its data; GUI/entity images preserve bytes.
         old_assets = ROOT / "versions/1.21.1/common/src/main/resources/assets/echo_warrior"
-        for directory in ("geo", "animations", "textures/entity", "textures/effect", "textures/mob_effect"):
+        for directory in ("geo", "animations", "textures/entity", "textures/effect", "textures/mob_effect", "particles", "sounds", "textures/particle"):
             sources = (old_assets / directory).glob("*.png") if directory == "textures/entity" else (old_assets / directory).rglob("*")
             for source in sources:
                 if not source.is_file():
@@ -194,6 +194,26 @@ def audit(loader: str, config: dict[str, str], jar_path: Path | None = None) -> 
                             "Missing or divergent Guandao root-rest conversion (only idle/walk Main rotation may differ)")
                 else:
                     require(path in names and resource_matches(jar.read(path), source), f"Missing or divergent hero resource: {path}")
+        for source in (old_assets / "textures/gui/knowledge/illustrations").glob("*viking*.png"):
+            path = "assets/echo_warrior/" + source.relative_to(old_assets).as_posix()
+            require(path in names and resource_matches(jar.read(path), source), f"Missing Viking knowledge illustration: {path}")
+        for path in ("data/c/tags/entity_types/bosses.json", "data/echo_warrior/tags/entity_types/viking_raider_targets.json",
+                     "data/echo_warrior/knowledge/viking.json", "assets/echo_warrior/sounds.json"):
+            require(path in names, f"Missing Viking gameplay resource: {path}")
+        if loader == "forge":
+            forge_entry = jar.read("com/yuriscat/echowarrior/compat/forge/EchoWarrior1201Forge.class")
+            require(b"net/minecraftforge/common/ForgeHooks" in forge_entry and b"loadLootTable" in forge_entry,
+                    "Viking plunder requires Forge's loot table decoding context")
+        for tag in ("damage_type/bypasses_cooldown", "damage_type/no_knockback"):
+            entries = json.loads(jar.read(f"data/minecraft/tags/{tag}.json"))["values"]
+            require("echo_warrior:viking_chain_lightning" in [v if isinstance(v, str) else v.get("id") for v in entries],
+                    f"Missing Viking lightning damage tag: {tag}")
+        relic_entries = json.loads(jar.read("data/echo_warrior/tags/items/battlefield_relics.json"))["values"]
+        require("echo_warrior:viking_berserker_relic" in [v if isinstance(v, str) else v.get("id") for v in relic_entries], "Missing Viking battlefield relic tag")
+        for effect, icon in (("hook_stun", "hook_axe"), ("hook_armor_break", "hook_axe_enraged")):
+            effect_path = f"assets/echo_warrior/textures/mob_effect/{effect}.png"
+            authored = f"assets/echo_warrior/textures/gui/summoner/skills/viking_berserker/{icon}.png"
+            require(effect_path in names and jar.read(effect_path) == jar.read(authored), f"Missing Viking status sprite: {effect}")
         gui_source = ROOT / "common/src/main/resources/assets/echo_warrior/textures/gui/summoner"
         for source in gui_source.rglob("*.png"):
             path = "assets/echo_warrior/textures/gui/summoner/" + source.relative_to(gui_source).as_posix()
@@ -239,7 +259,7 @@ def audit(loader: str, config: dict[str, str], jar_path: Path | None = None) -> 
         require(mixin["mixins"] == ["EchoBindingExternalInvoker1201", "EchoGrowthAttributeMixin1201", "EchoGrowthEntityMixin1201",
                                     "ApothicGrowthEntityMixin1201",
                                     "BlockBehaviourMixin1201", "MinecraftServerMixin1201", "ServerMenuClickMixin1201", "PlayerListMixin1201", "PlayerListAccessor1201",
-                                    "ServerGamePacketListenerMixin1201", "BlockTalentMixin1201", "CreeperMixin1201",
+                                    "ServerGamePacketListenerMixin1201", "BlockTalentMixin1201", "VikingLootContextInvoker1201", "CreeperMixin1201",
                                     "ExperienceOrbTalentMixin1201", "FishingHookTalentMixin1201", "LivingEntityMixin1201",
                                     "LivingEntityAccessoryMixin1201", "LivingCombatEventsMixin1201", "MerchantTalentMixin1201",
                                     "PlayerTalentMixin1201", "ShulkerBulletAccessor1201", "ItemEntityLifetimeMixin1201",

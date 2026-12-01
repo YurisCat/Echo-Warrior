@@ -108,7 +108,9 @@ public final class EchoBindingSavedData extends SavedData {
 				Codec.BOOL.optionalFieldOf("active", false).forGetter(binding -> binding.active),
 				Codec.LONG.optionalFieldOf("revision", 0L).forGetter(binding -> binding.revision),
 				Codec.LONG.optionalFieldOf("state_revision", 0L).forGetter(binding -> binding.stateRevision),
-				Snapshot.CODEC.optionalFieldOf("snapshot", Snapshot.EMPTY).forGetter(binding -> binding.snapshot)
+				Snapshot.CODEC.optionalFieldOf("snapshot", Snapshot.EMPTY).forGetter(binding -> binding.snapshot),
+				Codec.LONG.optionalFieldOf("hammer_ready", 0L).forGetter(binding -> binding.hammerReady),
+				Codec.LONG.optionalFieldOf("brooch_ready", 0L).forGetter(binding -> binding.broochReady)
 		).apply(instance, Binding::new));
 
 		private final UUID summonerId;
@@ -120,6 +122,8 @@ public final class EchoBindingSavedData extends SavedData {
 		private long revision;
 		private long stateRevision;
 		private Snapshot snapshot;
+		private long hammerReady;
+		private long broochReady;
 
 		private Binding(
 				UUID summonerId,
@@ -130,7 +134,7 @@ public final class EchoBindingSavedData extends SavedData {
 				boolean active,
 				long revision,
 				long stateRevision,
-				Snapshot snapshot
+				Snapshot snapshot, long hammerReady, long broochReady
 		) {
 			this.summonerId = summonerId;
 			this.summonerState = summonerState.copy();
@@ -141,12 +145,19 @@ public final class EchoBindingSavedData extends SavedData {
 			this.revision = Math.max(0L, revision);
 			this.stateRevision = Math.max(0L, stateRevision);
 			this.snapshot = snapshot;
+			this.hammerReady = hammerReady;
+			this.broochReady = broochReady;
 		}
 
 		private static Binding create(UUID summonerId, ItemStack initialState) {
 			return new Binding(summonerId, initialState.copy(), Optional.empty(), Optional.empty(),
-					0L, false, 0L, 0L, Snapshot.EMPTY);
+					0L, false, 0L, 0L, Snapshot.EMPTY, 0L, 0L);
 		}
+
+		public long hammerReady() { return hammerReady; }
+		public long broochReady() { return broochReady; }
+		public void startHammerCooldown(long now) { hammerReady = now + 60; }
+		public void startBroochCooldown(long now) { broochReady = now + 240; }
 
 		public UUID summonerId() { return this.summonerId; }
 		public ItemStack summonerState() { return this.summonerState; }

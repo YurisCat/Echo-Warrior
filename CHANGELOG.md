@@ -4,27 +4,20 @@ All notable development changes to Echo Warrior are recorded here.
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-01
+
 ### Added
 
-- Added the Viking Berserker to the Minecraft 26.1.2 Fabric and NeoForge playtest. Equip his Creative inventory relic in the Echo Summoner to try five skills, including a hook that pulls enemies into an immediate strike, a retaliatory leap and a rage burst that pushes nearby enemies away.
-- The Berserker gains attack speed as Rage rises. His sweeping axes can build Rage from several enemies in one swing. At full Rage his eyes glow red, the summoner switches skill icons, and each enemy damaged can heal him. Server settings control boss plunder and whether Berserkers share each creature's plunder history.
-- Five craftable Viking accessories are available to all six Echoes on 26.1.2. Thor’s Hammer arcs between enemies, the Oath Arm Ring rewards attacking the owner’s target, the Penannular Cloak Pin resists knockback, the Tortoise Brooch grants Resistance after a hit, and the Carved Antler Comb saves fuel.
-- Collect five Viking Knowledge Fragments on 26.1.2, including the longship that returned to Dublin and the horned helmet from Wagner’s stage. Find them in cartographers’ chests, dungeons, mineshafts and stronghold libraries, or read all 45 pages in the Creative collection.
+- Discover Viking battlefields through the Echo Compass. One in six newly placed battlefields belongs to the Vikings. Brush the guaranteed spot for the Viking Berserker relic. Other spots can yield another relic, a finished Viking accessory, or one of five Viking Knowledge Fragments.
+- Summon the Viking Berserker, the sixth Echo. He sweeps nearby enemies with paired axes, reels enemies in with Hook Axe, and gains attack speed as he deals or takes damage. At full Rage he repels nearby enemies and enters a frenzy that strengthens his skills. Hook Axe can pull a target up a ledge up to two blocks high if there is room to land.
+- Five Viking accessories can also be crafted and worn by any Echo. Thor’s Hammer chains lightning, the Oath Arm Ring rewards attacking the owner’s target, the Penannular Cloak Pin increases knockback resistance, the Tortoise Brooch grants Resistance after taking damage, and the Carved Antler Comb reduces fuel costs.
+- The knowledge collection now has 45 pages. The five Viking pages can also turn up in cartographers’ chests, dungeons, mineshafts and stronghold libraries. The summoner shows the Berserker’s Rage and skill cooldowns. Server settings control boss plunder and whether Berserkers share each target’s plunder history.
 
 ### Changed
 
-- The Viking Berserker’s normal attacks and side sweeps now reach 75% as far. Hook Axe can pull enemies up a ledge up to two blocks high when there is room to lift them and a surface to land on.
-- Added translations for the Viking Berserker, five knowledge pages, accessory tooltips, lightning subtitle and the Echo Compass’s next-battlefield message across all supported languages. The hammer and brooch each show two effect lines.
-- The Berserker’s axes leave a short white trail during swings, hooks and leaping strikes. Each jump of Thor’s Hammer now has its own flash and crackle.
-- Coastal Raider now deals 50% bonus damage to raiders and piglin-aligned mobs. Plunder chances are halved at every attack value. With 7 Attack, the roll is 5% before the first successful plunder and 0.625% afterward.
-- Viking skill tooltips now use short descriptions. Hold Alt to see the repeat-plunder rule, Hook Axe’s current armor reduction, or the duration of Blood Rush’s speed burst.
-- Hook Axe now casts automatically when an enemy is in reach and has an eight-second cooldown. During frenzy, each attack that damages one or more enemies reduces the remaining cooldown by either half a second or one second, with an equal chance of each. The summoner right-aligns Rage and skill charges at their normal size.
-- Blood Rush grants 80% movement speed on injury and fades over two seconds. The summoner now shows separate cooldowns for Hook Axe and Blood Rush. The rage icon shows current Rage in orange while building and red during frenzy. The number disappears at zero.
-- The Viking Berserker turns toward his target during the windup. Hook Axe starts within 4 blocks. Enemies caught during the windup can still be reeled in if they close the gap, sidestep or retreat up to 5.5 blocks away. Each attack or injury that builds Rage now sends two or three vanilla angry-villager particles above his head, one tick apart. They float gently upward. Full-bright red anger marks drift up around the body as Rage builds.
-- During frenzy, small red glow crosses appear at both eyes and leave a brief trail as the Berserker turns or moves. The floating anger marks and overhead rage feedback now match the pixel size and size variation of potion particles seen on a character in third person.
-- Across Minecraft 1.20.1, 1.21.1, 26.1.2 and 26.3, new battlefields can span connected gentle slopes. Buried finds stay on the same walkable patch of ground. Streams separate sites, and flowers, their supporting blocks and snow depth are preserved.
-- Bringing an Echo Compass within 24 blocks of a battlefield now starts the search for the next site while you excavate. The compass reuses an active site within 896 blocks when available. Otherwise the first search is 640–720 blocks away. Players visiting the same site share one search.
-- After uncovering the guaranteed find, you can keep digging or leave the 48-block area for three seconds to pick up the next signal. The compass tells you when the next site is still forming. Existing sites keep their locations, and pending searches resume after a restart.
+- New battlefields can span connected gentle slopes. Buried finds stay on the same walkable patch of ground. Streams separate sites, and flowers, their supporting blocks and snow depth are preserved.
+- Bringing an Echo Compass within 24 blocks of a battlefield starts searching for the next site while you excavate. The compass reuses a nearby active site or starts a new search 640–720 blocks away. After uncovering the guaranteed find, keep digging or leave the 48-block area for three seconds to pick up the next signal.
+- Natural recovery now charges for the health actually restored. With Lazy and the Carved Antler Comb, healing half a health point costs 0.68 fuel. Recovery pauses when the available balance cannot cover the heal.
 
 ## 0.3.1 - 2026-11-13
 

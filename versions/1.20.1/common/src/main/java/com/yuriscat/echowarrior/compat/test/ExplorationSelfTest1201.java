@@ -28,9 +28,9 @@ public final class ExplorationSelfTest1201 {
     public static void run(MinecraftServer server) {
         checks = 0;
         var level = server.overworld();
-        check(ModContent1201.items().size() == 44 && ModContent1201.blocks().size() == 4, "full content counts");
-        check(server.getRecipeManager().getRecipes().stream().filter(r -> r.getId().getNamespace().equals("echo_warrior")).count() == 31,
-                "31 parsed recipes, including both custom serializers");
+        check(ModContent1201.items().size() == 50 && ModContent1201.blocks().size() == 4, "full content counts");
+        check(server.getRecipeManager().getRecipes().stream().filter(r -> r.getId().getNamespace().equals("echo_warrior")).count() == 36,
+                "36 parsed recipes, including both custom serializers");
         var recipe = server.getRecipeManager().byKey(ModContent1201.id("craft_legacy_repair")).orElseThrow();
         var craftingMenu = new RecipeMenu();
         var grid = new TransientCraftingContainer(craftingMenu, 2, 2);
@@ -59,7 +59,7 @@ public final class ExplorationSelfTest1201 {
                 check(output.size() == 1 && KnowledgeStackData1201.fragmentId(output.get(0)).isPresent(), "real set_nbt knowledge loot " + culture);
                 seen.add(KnowledgeStackData1201.fragmentId(output.get(0)).orElseThrow());
             }
-            check(seen.size() == 8, "eight knowledge entries per culture " + culture + ": " + seen);
+            check(seen.size() == (culture == BattlefieldCulture1201.VIKING ? 5 : 8), "knowledge entries for culture " + culture + ": " + seen);
             check(server.getLootData().getLootTable(culture.commonLoot()) != LootTable.EMPTY, "common archaeology table " + culture);
             brush(level, server, culture, culture.ordinal() % 2 == 0 ? ModContent1201.SUSPICIOUS_GRASS_BLOCK : ModContent1201.SUSPICIOUS_DIRT);
         }
@@ -104,7 +104,7 @@ public final class ExplorationSelfTest1201 {
         check(compass.getTag() == tag && tag.getString("Foreign").equals("preserved"), "unchanged compass state does not replace held NBT");
         var loadedCompass = ItemStack.of(compass.save(new CompoundTag()));
         check(EchoCompassItem1201.trackingTarget(loadedCompass) == center.asLong(), "compass NBT round trip");
-        EchoWarrior1201.LOGGER.info("[Compat1201] EXPLORATION SELFTEST PASSED checks={} recipes=31 cultures=5 brushing=actual", checks);
+        EchoWarrior1201.LOGGER.info("[Compat1201] EXPLORATION SELFTEST PASSED checks={} recipes=36 cultures=6 brushing=actual", checks);
     }
     private static void brush(net.minecraft.server.level.ServerLevel level, MinecraftServer server, BattlefieldCulture1201 culture, Block block) {
         BlockPos pos = new BlockPos(34, 128, 34);
@@ -129,7 +129,7 @@ public final class ExplorationSelfTest1201 {
             for (int hit = 0; hit < 10; hit++) reloaded.brush(level.getGameTime() + hit * 10L, player, Direction.UP);
             check(level.getBlockState(pos).is(block == ModContent1201.SUSPICIOUS_GRASS_BLOCK ? Blocks.GRASS_BLOCK : Blocks.DIRT), "brush restores original terrain");
             var drops = level.getEntitiesOfClass(ItemEntity.class, bounds, item -> !existing.contains(item.getUUID()));
-            String[] hero = {"roman_legionary", "aztec_warrior", "egyptian_archer", "guandao_warrior", "japanese_samurai"};
+            String[] hero = {"roman_legionary", "aztec_warrior", "egyptian_archer", "guandao_warrior", "japanese_samurai", "viking_berserker"};
             check(drops.size() == 1 && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(drops.get(0).getItem().getItem())
                     .equals(ModContent1201.id(hero[culture.ordinal()] + "_relic")), "exact culture relic produced by vanilla brushing");
         } finally {

@@ -61,6 +61,11 @@ public final class ModItems {
 	public static final EchoAccessoryItem HAWKEYE_LENS_ACCESSORY = accessory("hawkeye_lens_accessory", EchoAccessoryItem.AccessoryType.HAWKEYE_LENS);
 	public static final EchoAccessoryItem WINDCHASER_FEATHER_ACCESSORY = accessory("windchaser_feather_accessory", EchoAccessoryItem.AccessoryType.WINDCHASER_FEATHER);
 	public static final EchoAccessoryItem HOLLOW_BIRD_BONE_ACCESSORY = accessory("hollow_bird_bone_accessory", EchoAccessoryItem.AccessoryType.HOLLOW_BIRD_BONE);
+	public static final EchoAccessoryItem VIKING_OATH_ARM_RING_ACCESSORY = accessory("viking_oath_arm_ring_accessory", EchoAccessoryItem.AccessoryType.VIKING_OATH_ARM_RING);
+	public static final EchoAccessoryItem VIKING_THORS_HAMMER_ACCESSORY = accessory("viking_thors_hammer_accessory", EchoAccessoryItem.AccessoryType.VIKING_THORS_HAMMER);
+	public static final EchoAccessoryItem VIKING_CLOAK_PIN_ACCESSORY = accessory("viking_cloak_pin_accessory", EchoAccessoryItem.AccessoryType.VIKING_CLOAK_PIN);
+	public static final EchoAccessoryItem VIKING_TORTOISE_BROOCH_ACCESSORY = accessory("viking_tortoise_brooch_accessory", EchoAccessoryItem.AccessoryType.VIKING_TORTOISE_BROOCH);
+	public static final EchoAccessoryItem VIKING_ANTLER_COMB_ACCESSORY = accessory("viking_antler_comb_accessory", EchoAccessoryItem.AccessoryType.VIKING_ANTLER_COMB);
 	public static final TestEchoSummonerItem TEST_ECHO_SUMMONER = register(
 			"test_echo_summoner",
 			properties -> new TestEchoSummonerItem(properties.stacksTo(1))
@@ -84,6 +89,10 @@ public final class ModItems {
 	public static final EchoRelicItem JAPANESE_SAMURAI_RELIC = register(
 			"japanese_samurai_relic",
 			properties -> new EchoRelicItem(properties.stacksTo(1), EchoHeroType.JAPANESE_SAMURAI)
+	);
+	public static final EchoRelicItem VIKING_BERSERKER_RELIC = register(
+			"viking_berserker_relic",
+			properties -> new EchoRelicItem(properties.stacksTo(1), EchoHeroType.VIKING_BERSERKER)
 	);
 
 	private ModItems() {

@@ -68,6 +68,11 @@ public final class SummonerScreen1201 extends AbstractContainerScreen<SummonerMe
     private static final ResourceLocation[] ALERT_ICONS = {
             icon("modes/alert/aggressive.png"), icon("modes/alert/defensive.png"), icon("modes/alert/peaceful.png")
     };
+    private static final String[] VIKING_SKILLS = {"coastal_raider", "hook_axe", "blood_rush", "ullrs_ship", "berserkers_rage"};
+    private static ResourceLocation[] vikingIcons(String suffix) {
+        return java.util.Arrays.stream(VIKING_SKILLS).map(id -> icon("skills/viking_berserker/" + id + suffix + ".png")).toArray(ResourceLocation[]::new);
+    }
+    private static final ResourceLocation[] VIKING_ENRAGED_ICONS = vikingIcons("_enraged");
     private static final ResourceLocation[][] SKILL_ICONS = {
             {icon("skills/roman_legionary/soldier_formation.png"), icon("skills/roman_legionary/legionary_bulwark.png"),
                     icon("skills/roman_legionary/shield_charge.png"), icon("skills/roman_legionary/legion_endures.png")},
@@ -79,7 +84,8 @@ public final class SummonerScreen1201 extends AbstractContainerScreen<SummonerMe
             {icon("skills/guandao_warrior/armor_clad.png"), icon("skills/guandao_warrior/growing_valor.png"),
                     icon("skills/guandao_warrior/crescent_blade.png"), icon("skills/guandao_warrior/guandao_combo.png")},
             {icon("skills/japanese_samurai/zanshin.png"), icon("skills/japanese_samurai/fumikomi.png"),
-                    icon("skills/japanese_samurai/zan.png"), icon("skills/japanese_samurai/stab.png")}
+                    icon("skills/japanese_samurai/zan.png"), icon("skills/japanese_samurai/stab.png")},
+            vikingIcons("")
     };
     private static final ResourceLocation EGYPTIAN_CONE_ARROW_ICON = icon("skills/egyptian_archer/cone_arrow.png");
     private static final String[] ACTIVITY_KEYS = {"follow", "wait", "wander"};
@@ -89,14 +95,15 @@ public final class SummonerScreen1201 extends AbstractContainerScreen<SummonerMe
             {"aztec.quetzalcoatls_curse", "aztec.huitzilopochtlis_blessing", "aztec.obsidian_wound", "aztec.pursuit", "aztec.macuahuitl"},
             {"egyptian.cat_god", "egyptian.leaf_arrow", "egyptian.chariot_volley", "egyptian.backstep"},
             {"guandao.armor_clad", "guandao.growing_valor", "guandao.crescent_blade", "guandao.combo"},
-            {"samurai.zanshin", "samurai.fumikomi", "samurai.zan", "samurai.stab"}
+            {"samurai.zanshin", "samurai.fumikomi", "samurai.zan", "samurai.stab"},
+            {"viking.coastal_raider", "viking.hook_axe", "viking.blood_rush", "viking.ullrs_ship", "viking.berserkers_rage"}
     };
     private static final int[][] SKILL_DESCRIPTION_LINES = {
             {2, 1, 2, 2},
             {1, 2, 1, 2, 2},
             {2, 2, 2, 2},
             {1, 2, 2, 3},
-            {3, 2, 2, 3}
+            {3, 2, 2, 3}, {0, 0, 0, 0, 0}
     };
 
     private LivingEntity previewEntity;
@@ -183,6 +190,7 @@ public final class SummonerScreen1201 extends AbstractContainerScreen<SummonerMe
             case EGYPTIAN_ARCHER -> ModContent1201.EGYPTIAN_ARCHER_ECHO.create(this.minecraft.level);
             case GUANDAO_WARRIOR -> ModContent1201.GUANDAO_WARRIOR_ECHO.create(this.minecraft.level);
             case JAPANESE_SAMURAI -> ModContent1201.JAPANESE_SAMURAI_ECHO.create(this.minecraft.level);
+            case VIKING_BERSERKER -> ModContent1201.VIKING_BERSERKER_ECHO.create(this.minecraft.level);
         };
     }
 
@@ -255,6 +263,7 @@ public final class SummonerScreen1201 extends AbstractContainerScreen<SummonerMe
                 IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_WIDTH, IMAGE_HEIGHT);
         boolean active = this.menu.relicLevel() > 0;
         if (active && this.previewEntity != null) {
+            if (previewEntity instanceof com.yuriscat.echowarrior.compat.entity.VikingBerserkerEchoEntity1201 viking) viking.setPreviewEnraged(menu.vikingEnraged());
             InventoryScreen.renderEntityInInventoryFollowsMouse(graphics,
                     this.leftPos + 32, this.topPos + 84, 25,
                     this.leftPos + 32 - mouseX, this.topPos + 45 - mouseY, this.previewEntity);
@@ -286,7 +295,7 @@ public final class SummonerScreen1201 extends AbstractContainerScreen<SummonerMe
     }
 
     private void renderSkills(GuiGraphics graphics, boolean active) {
-        ResourceLocation[] icons = SKILL_ICONS[heroType().ordinal()].clone();
+        ResourceLocation[] icons = (heroType() == EchoHeroType1201.VIKING_BERSERKER && menu.vikingEnraged() ? VIKING_ENRAGED_ICONS : SKILL_ICONS[heroType().ordinal()]).clone();
         if (heroType() == EchoHeroType1201.EGYPTIAN_ARCHER) {
             icons[1] = this.menu.egyptianArrowMode() == 2
                     ? EGYPTIAN_CONE_ARROW_ICON
@@ -314,7 +323,7 @@ public final class SummonerScreen1201 extends AbstractContainerScreen<SummonerMe
             int maximumCharges = switch (hero) {
                 case ROMAN_LEGIONARY, JAPANESE_SAMURAI -> 3;
                 case AZTEC_WARRIOR, EGYPTIAN_ARCHER -> 2;
-                case GUANDAO_WARRIOR -> 0;
+                case GUANDAO_WARRIOR, VIKING_BERSERKER -> 0;
             };
             if (chargeSkill && this.menu.shieldCharges() < maximumCharges
                     || cooldownSkill && this.menu.shieldChargeProgress() < 1000) {
@@ -338,9 +347,18 @@ public final class SummonerScreen1201 extends AbstractContainerScreen<SummonerMe
             if (hero == EchoHeroType1201.ROMAN_LEGIONARY && index == 3 && this.menu.legionActive()) {
                 drawBorder(graphics, iconX - 1, iconY - 1, iconX + 17, iconY + 17, 0xFFD8B55A);
             }
+            if (hero == EchoHeroType1201.VIKING_BERSERKER && (index == 1 || index == 2)) {
+                float ready = menu.vikingCooldownProgress(index);
+                if (ready < 1) renderRadialCooldown(graphics, iconX, iconY, ready);
+            }
+            if (hero == EchoHeroType1201.VIKING_BERSERKER && index == 4 && menu.vikingRage() > 0) {
+                String countText = Integer.toString(menu.vikingRage());
+                graphics.drawString(font, countText, iconX + 16 - font.width(countText), iconY + 8,
+                        menu.vikingEnraged() ? 0xFFFF5050 : 0xFFFFAA33, true);
+            }
             if (chargeSkill) {
                 graphics.drawString(this.font, Integer.toString(this.menu.shieldCharges()),
-                        iconX + 10, iconY + 8, 0xFFFFFF, true);
+                        iconX + 16 - font.width(Integer.toString(menu.shieldCharges())), iconY + 8, 0xFFFFFF, true);
             }
         }
     }
@@ -742,12 +760,13 @@ public final class SummonerScreen1201 extends AbstractContainerScreen<SummonerMe
         }
         String key = "gui.echo_warrior.summoner.skill." + suffix;
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable(key + ".name").withStyle(ChatFormatting.GOLD));
-        if (!EchoSkillTooltips1201.append(lines, key, this.menu.relicLevel(), this.menu.skillAttackDamage())) {
+        lines.add(Component.translatable(key + ".name").withStyle(heroType() == EchoHeroType1201.VIKING_BERSERKER && skill == 4 ? ChatFormatting.DARK_RED : ChatFormatting.GOLD));
+        if (!EchoSkillTooltips1201.append(lines, key, this.menu.relicLevel(), this.menu.skillAttackDamage(), this.menu.spiritMaximumHealth())) {
             for (int line = 1; line <= SKILL_DESCRIPTION_LINES[hero][skill]; line++) {
                 lines.add(Component.translatable(key + ".description." + line).withStyle(ChatFormatting.WHITE));
             }
         }
+        if (heroType() == EchoHeroType1201.VIKING_BERSERKER && skill == 4) lines.add(Component.translatable("gui.echo_warrior.summoner.viking_rage", menu.vikingRage()).withStyle(ChatFormatting.DARK_RED));
         if (!(heroType() == EchoHeroType1201.EGYPTIAN_ARCHER && skill == 1)) {
             boolean enabled = (this.menu.enabledSkills() & 1 << skill) != 0;
             lines.add(Component.translatable(enabled

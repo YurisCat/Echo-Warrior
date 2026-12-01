@@ -2022,9 +2022,7 @@ public final class RomanLegionaryEchoEntity1211 extends TamableAnimal
         if (this.getHealth() >= this.getMaxHealth() || this.getTarget() != null
                 || this.tickCount - this.getLastHurtByMobTimestamp() < 100 || now - this.lastNaturalHealAt < 40L
                 || this.summonerId == null) return;
-        if (!EchoBindingSystem1211.consumeFractionalFuel(level, this.summonerId,
-                EchoRelicState1211.naturalHealingCost(activeRelic(), 2))) return;
-        this.heal(1.0F);
+        if (!EchoBindingSystem1211.tryNaturalHealing(level, this.summonerId, this, activeRelic())) return;
         this.lastNaturalHealAt = now;
         level.sendParticles(ParticleTypes.SOUL, this.getX(), this.getY() + 1.0, this.getZ(),
                 2, 0.15, 0.3, 0.15, 0.0);

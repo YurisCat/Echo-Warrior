@@ -57,6 +57,8 @@ public final class EchoAccessorySystem1211 {
                 AttributeModifier.Operation.ADD_VALUE);
         applyModifier(living.getAttribute(Attributes.MOVEMENT_SPEED), SPEED_ID, movementMultiplier(accessories) - 1.0,
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        applyModifier(living.getAttribute(Attributes.KNOCKBACK_RESISTANCE), ModContent1211.id("viking_cloak_pin"),
+                contains(accessories, ModContent1211.VIKING_CLOAK_PIN_ACCESSORY) ? 0.30 : 0, AttributeModifier.Operation.ADD_VALUE);
         living.setHealth(Math.min(previousHealth, living.getMaxHealth()));
     }
 
@@ -72,6 +74,7 @@ public final class EchoAccessorySystem1211 {
     }
 
     public static void tickLevel(ServerLevel level) {
+        VikingAccessoryCombat1211.flushLightning(level);
         long now = level.getGameTime();
         CRITICAL_WINDOWS.keySet().removeIf(key -> key.tick < now - 2L);
         HEAL_WINDOWS.keySet().removeIf(key -> key.tick < now - 2L);
@@ -120,8 +123,9 @@ public final class EchoAccessorySystem1211 {
     /** Applies direct-attack critical damage before vanilla armor mitigation. */
     public static float modifyOutgoingDamage(LivingEntity victim, ServerLevel level, DamageSource source, float amount) {
         EchoWarriorEntity1211 echo = resolveAttackingEcho(source);
-        if (echo == null || amount <= 0.0F || !has(echo, ModContent1211.CRACK_RING_HAMMER_CHARM_ACCESSORY)
-                || !isDirectAttack(source, echo)) return amount;
+        if (echo == null || amount <= 0 || !isDirectAttack(source, echo)) return amount;
+        if (has(echo, ModContent1211.VIKING_OATH_ARM_RING_ACCESSORY) && VikingAccessoryCombat1211.isOathTarget(echo, victim)) amount *= 1.30F;
+        if (!has(echo, ModContent1211.CRACK_RING_HAMMER_CHARM_ACCESSORY)) return amount;
         AttackWindow window = attackWindow(echo, source, level.getGameTime());
         boolean critical = CRITICAL_WINDOWS.computeIfAbsent(window,
                 ignored -> echo.livingEntity().getRandom().nextFloat() < 0.30F);
@@ -155,8 +159,9 @@ public final class EchoAccessorySystem1211 {
         if (echo.livingEntity().getRandom().nextFloat() < 0.30F) echo.livingEntity().heal(bloodPactHealAmount(echo.livingEntity().getMaxHealth()));
     }
 
-    private static boolean isDirectAttack(DamageSource source, EchoWarriorEntity1211 echo) {
+    static boolean isDirectAttack(DamageSource source, EchoWarriorEntity1211 echo) {
         if (source.is(ModDamageTypes1211.SPIKED_ARMOR_REFLECTION)
+                || source.is(ModDamageTypes1211.VIKING_CHAIN_LIGHTNING) || source.is(ModDamageTypes1211.QUETZALCOATL_CURSE)
                 || source.is(ModDamageTypes1211.BLEEDING)
                 || source.is(ModDamageTypes1211.OBSIDIAN_WOUND)
                 || source.is(DamageTypeTags.IS_EXPLOSION)) return false;
@@ -198,7 +203,7 @@ public final class EchoAccessorySystem1211 {
     public static void reflectMeleeDamage(EchoWarriorEntity1211 echo, ServerLevel level,
                                           DamageSource source, float previousHealth) {
         float actualHealthDamage = previousHealth - echo.livingEntity().getHealth();
-        if (actualHealthDamage <= 0.0F || source.is(ModDamageTypes1211.SPIKED_ARMOR_REFLECTION)
+        if (actualHealthDamage <= 0.0F || source.is(ModDamageTypes1211.VIKING_CHAIN_LIGHTNING) || source.is(ModDamageTypes1211.SPIKED_ARMOR_REFLECTION)
                 || source.is(DamageTypeTags.IS_PROJECTILE) || source.is(DamageTypeTags.IS_EXPLOSION)
                 || source.is(DamageTypes.MAGIC) || source.is(DamageTypeTags.BYPASSES_ARMOR)) return;
         Entity attacker = source.getEntity();
@@ -283,7 +288,7 @@ public final class EchoAccessorySystem1211 {
         return Math.max(0.0F, decoratedMaximumHealth * 0.10F);
     }
 
-    private static boolean contains(List<ItemStack> accessories, Item item) {
+    static boolean contains(List<ItemStack> accessories, Item item) {
         return accessories.stream().anyMatch(stack -> stack.is(item));
     }
 

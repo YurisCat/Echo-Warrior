@@ -5,6 +5,10 @@
     "echo_warrior:bleeding",
     "echo_warrior:samurai_stab",
     "echo_warrior:roman_followup",
-    "echo_warrior:quetzalcoatl_curse"
+    "echo_warrior:quetzalcoatl_curse",
+    {
+      "id": "echo_warrior:viking_chain_lightning",
+      "required": false
+    }
   ]
 }

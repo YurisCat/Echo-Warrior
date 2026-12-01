@@ -30,6 +30,6 @@ public final class EchoPreviewClientSelfTest {
                 }
             }
         }
-        EchoWarrior.LOGGER.info("ECHO PREVIEW CLIENT SELFTEST PASSED heroes=5 instances=10 detached=negative-ids renderer=actual");
+        EchoWarrior.LOGGER.info("ECHO PREVIEW CLIENT SELFTEST PASSED heroes=6 instances=12 detached=negative-ids renderer=actual");
     }
 }

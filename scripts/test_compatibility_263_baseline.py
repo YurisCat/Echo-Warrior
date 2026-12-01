@@ -20,6 +20,8 @@ class BaselineTests(unittest.TestCase):
                 entries = {name: archive.read(name) for name in archive.namelist()}
             for name, replacement in (
                     ("com/yuriscat/echowarrior/entity/RomanLegionaryEchoEntity.class", None),
+                    ("com/yuriscat/echowarrior/entity/VikingBerserkerEchoEntity.class", None),
+                    ("assets/echo_warrior/sounds/accessory/viking_hammer_arc.ogg", None),
                     ("assets/echo_warrior/lang/zh_cn.json", b'{}'),
                     ("assets/echo_warrior/shaders/core/samurai_afterimage.vsh", b'#version 330\n'),
                     ("assets/echo_warrior/icon.png", b'broken'),

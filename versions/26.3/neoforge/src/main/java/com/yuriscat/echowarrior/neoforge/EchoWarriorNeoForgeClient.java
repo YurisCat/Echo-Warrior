@@ -18,6 +18,7 @@ import com.yuriscat.echowarrior.client.EgyptianArcherArrowRenderer;
 import com.yuriscat.echowarrior.client.EgyptianArcherEchoRenderer;
 import com.yuriscat.echowarrior.client.GuandaoWarriorEchoRenderer;
 import com.yuriscat.echowarrior.client.JapaneseSamuraiEchoRenderer;
+import com.yuriscat.echowarrior.client.VikingBerserkerEchoRenderer;
 import com.yuriscat.echowarrior.client.KnowledgeReaderScreen;
 import com.yuriscat.echowarrior.client.RecyclerChestRenderer;
 import com.yuriscat.echowarrior.client.RecyclerScreen;
@@ -63,6 +64,7 @@ final class EchoWarriorNeoForgeClient {
 		modBus.addListener(EchoWarriorNeoForgeClient::onClientSetup);
 		modBus.addListener(EchoWarriorNeoForgeClient::onClientPayloads);
 		modBus.addListener(EchoWarriorNeoForgeClient::onRenderers);
+		modBus.addListener(EchoWarriorNeoForgeClient::onParticles);
 		modBus.addListener(EchoWarriorNeoForgeClient::onMenuScreens);
 		modBus.addListener(EchoWarriorNeoForgeClient::onGuiLayers);
 		modBus.addListener(EchoWarriorNeoForgeClient::onBlockTints);
@@ -97,8 +99,18 @@ final class EchoWarriorNeoForgeClient {
 		event.registerEntityRenderer(ModEntities.EGYPTIAN_ARCHER_ECHO, EgyptianArcherEchoRenderer::new);
 		event.registerEntityRenderer(ModEntities.GUANDAO_WARRIOR_ECHO, GuandaoWarriorEchoRenderer::new);
 		event.registerEntityRenderer(ModEntities.JAPANESE_SAMURAI_ECHO, JapaneseSamuraiEchoRenderer::new);
+		event.registerEntityRenderer(ModEntities.VIKING_BERSERKER_ECHO, VikingBerserkerEchoRenderer::new);
 		event.registerEntityRenderer(ModEntities.EGYPTIAN_ARCHER_ARROW, EgyptianArcherArrowRenderer::new);
 		event.registerBlockEntityRenderer(ModBlockEntities.RECYCLER_CHEST, RecyclerChestRenderer::new);
+	}
+
+	private static void onParticles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+		event.registerSpriteSet(com.yuriscat.echowarrior.ModParticles.VIKING_RAGE_WAVE, com.yuriscat.echowarrior.client.VikingFxParticle::provider);
+		event.registerSpriteSet(com.yuriscat.echowarrior.ModParticles.VIKING_HOOK_BITE, com.yuriscat.echowarrior.client.VikingFxParticle::provider);
+		event.registerSpriteSet(com.yuriscat.echowarrior.ModParticles.VIKING_HAMMER_ARC, com.yuriscat.echowarrior.client.VikingHammerArcParticle::provider);
+		event.registerSpriteSet(com.yuriscat.echowarrior.ModParticles.VIKING_ANGER, com.yuriscat.echowarrior.client.VikingAngerParticle::provider);
+		event.registerSpriteSet(com.yuriscat.echowarrior.ModParticles.VIKING_HURT_ANGER, com.yuriscat.echowarrior.client.VikingAngerParticle::provider);
+		event.registerSpriteSet(com.yuriscat.echowarrior.ModParticles.VIKING_RAGE_MOTE, com.yuriscat.echowarrior.client.VikingRageMoteParticle::provider);
 	}
 
 	private static void onMenuScreens(RegisterMenuScreensEvent event) {

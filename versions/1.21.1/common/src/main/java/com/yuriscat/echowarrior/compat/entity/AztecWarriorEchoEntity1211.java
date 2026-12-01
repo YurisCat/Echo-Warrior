@@ -2126,8 +2126,7 @@ public final class AztecWarriorEchoEntity1211 extends PathfinderMob
 		if (this.getHealth() >= this.getMaxHealth() || this.getTarget() != null
 				|| this.tickCount - this.getLastHurtByMobTimestamp() < 100 || now - this.lastNaturalHealAt < 40L) return;
 		if (this.summonerUuid == null
-				|| !EchoBindingSystem1211.consumeFractionalFuel(level, this.summonerUuid, SummonerFuel1211.healCost(relic))) return;
-		this.heal(1.0F);
+				|| !EchoBindingSystem1211.tryNaturalHealing(level, this.summonerUuid, this, relic)) return;
 		this.lastNaturalHealAt = now;
 		level.sendParticles(ParticleTypes.SOUL, this.getX(), this.getY() + 1.0, this.getZ(), 2, 0.15, 0.3, 0.15, 0.0);
 	}

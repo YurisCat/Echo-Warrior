@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.client;
 
+import net.minecraft.ChatFormatting;
 import com.yuriscat.echowarrior.EchoWarrior;
 import com.yuriscat.echowarrior.item.EchoAccessoryItem;
 import com.yuriscat.echowarrior.menu.TutorialManualMenu;
@@ -95,7 +96,9 @@ public final class TutorialManualScreen extends AbstractContainerScreen<Tutorial
 			{"guandao_warrior/armor_clad", "guandao_warrior/growing_valor", "guandao_warrior/crescent_blade",
 					"guandao_warrior/guandao_combo"},
 			{"japanese_samurai/zanshin", "japanese_samurai/fumikomi", "japanese_samurai/zan",
-					"japanese_samurai/stab"}
+					"japanese_samurai/stab"},
+			{"viking_berserker/coastal_raider", "viking_berserker/hook_axe", "viking_berserker/blood_rush",
+					"viking_berserker/ullrs_ship", "viking_berserker/berserkers_rage"}
 	};
 	private static final String[][] HERO_SKILL_KEYS = {
 			{"gui.echo_warrior.tutorial.skill.roman.formation", "gui.echo_warrior.tutorial.skill.roman.bulwark",
@@ -116,14 +119,17 @@ public final class TutorialManualScreen extends AbstractContainerScreen<Tutorial
 			{"gui.echo_warrior.summoner.skill.samurai.zanshin",
 					"gui.echo_warrior.summoner.skill.samurai.fumikomi",
 					"gui.echo_warrior.summoner.skill.samurai.zan",
-					"gui.echo_warrior.summoner.skill.samurai.stab"}
+					"gui.echo_warrior.summoner.skill.samurai.stab"},
+			{"gui.echo_warrior.summoner.skill.viking.coastal_raider", "gui.echo_warrior.summoner.skill.viking.hook_axe",
+					"gui.echo_warrior.summoner.skill.viking.blood_rush", "gui.echo_warrior.summoner.skill.viking.ullrs_ship",
+					"gui.echo_warrior.summoner.skill.viking.berserkers_rage"}
 	};
 	private static final int[][] HERO_SKILL_LINES = {
 			{2, 1, 2, 2}, {1, 2, 1, 2, 2}, {2, 2, 2, 2, 2}, {1, 2, 2, 3}, {3, 2, 2, 3}
 	};
 	private static final String[] HERO_RELICS = {
 			"roman_legionary_relic", "aztec_warrior_relic", "egyptian_archer_relic",
-			"guandao_warrior_relic", "japanese_samurai_relic"
+			"guandao_warrior_relic", "japanese_samurai_relic", "viking_berserker_relic"
 	};
 	private static final String[] LEGACIES = {
 			"courage_legacy", "fortitude_legacy", "purity_legacy", "wisdom_legacy", "craft_legacy"
@@ -592,8 +598,9 @@ public final class TutorialManualScreen extends AbstractContainerScreen<Tutorial
 	private void renderSkillTooltip(GuiGraphicsExtractor graphics, int hero, int skill, int mouseX, int mouseY) {
 		String key = HERO_SKILL_KEYS[hero][skill];
 		List<Component> tooltip = new ArrayList<>();
-		tooltip.add(Component.translatable(key + ".name").withStyle(style -> style.withColor(0xFFAA00)));
-		if (!EchoSkillTooltips.append(tooltip, key, 1, new double[] {6, 8, 5, 7, 6}[hero])) {
+		tooltip.add(Component.translatable(key + ".name").withStyle(hero == 5 && skill == 4 ? ChatFormatting.DARK_RED : ChatFormatting.GOLD));
+		var type = com.yuriscat.echowarrior.item.EchoHeroType.values()[hero];
+		if (!EchoSkillTooltips.append(tooltip, key, 1, type.baseAttackDamage(), type.baseMaximumHealth()) && hero < HERO_SKILL_LINES.length) {
             for (int line = 1; line <= HERO_SKILL_LINES[hero][skill]; line++) {
                 tooltip.add(Component.translatable(key + ".description." + line).withStyle(style -> style.withColor(0xFFFFFF)));
             }
@@ -686,6 +693,7 @@ public final class TutorialManualScreen extends AbstractContainerScreen<Tutorial
 			case "egyptian_archer" -> 2;
 			case "guandao_warrior" -> 3;
 			case "japanese_samurai" -> 4;
+			case "viking_berserker" -> 5;
 			default -> 0;
 		};
 	}

@@ -8,7 +8,8 @@ public enum EchoHeroType1211 {
     AZTEC_WARRIOR("aztec_warrior", 34.0, 8.0, 4.0, 0.30, 0.20, 29, 5),
     EGYPTIAN_ARCHER("egyptian_archer", 28.0, 5.0, 0.0, 0.30, 0.15, 42, 4),
     GUANDAO_WARRIOR("guandao_warrior", 30.0, 7.0, 12.0, 0.26, 0.30, 34, 4),
-    JAPANESE_SAMURAI("japanese_samurai", 28.0, 6.0, 6.0, 0.32, 0.20, 40, 4);
+    JAPANESE_SAMURAI("japanese_samurai", 28.0, 6.0, 6.0, 0.32, 0.20, 40, 4),
+    VIKING_BERSERKER("viking_berserker", 32.0, 7.0, 5.0, 0.30, 0.25, 24, 5);
 
     private final String id;
     private final double maximumHealth;

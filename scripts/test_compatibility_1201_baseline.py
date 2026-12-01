@@ -48,6 +48,24 @@ class BaselineRejectionTests(unittest.TestCase):
                                 jar.writestr(name, payload)
                         BASELINE.audit(loader, self.config, jar_path)
 
+    def test_registered_hook_effect_has_a_sprite(self):
+        self.rejected("fabric", lambda entries: entries.pop("assets/echo_warrior/textures/mob_effect/hook_stun.png"),
+                      r"Missing or divergent hero resource: assets/echo_warrior/textures/mob_effect/hook_stun\.png")
+
+    def test_forge_plunder_uses_loader_decode_context(self):
+        path = "com/yuriscat/echowarrior/compat/forge/EchoWarrior1201Forge.class"
+        self.rejected("forge", lambda entries: entries.update({path: entries[path].replace(b"loadLootTable", b"missLootTable")}),
+                      "Forge's loot table decoding context")
+
+    def test_legacy_hammer_requires_damage_tags(self):
+        for tag in ("bypasses_cooldown", "no_knockback"):
+            path = f"data/minecraft/tags/damage_type/{tag}.json"
+            self.rejected("forge", lambda entries: entries.update({path: b'{"values":[]}'}), "Missing Viking lightning damage tag")
+
+    def test_missing_viking_illustration_is_rejected(self):
+        path = "assets/echo_warrior/textures/gui/knowledge/illustrations/echo_warrior_viking_thors_hammer_accessory_faded.png"
+        self.rejected("fabric", lambda entries: entries.pop(path), "Missing Viking knowledge illustration")
+
     def test_changed_hero_geometry_is_rejected(self):
         def mutate(entries):
             path = "assets/echo_warrior/geo/aztec_warrior_echo.geo.json"

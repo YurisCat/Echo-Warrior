@@ -52,7 +52,7 @@ public final class EchoFollowSafetySelfTest1211 {
                             : Blocks.AIR.defaultBlockState(), 2);
                 }
             for (String hero : List.of("roman_legionary", "aztec_warrior", "egyptian_archer",
-                    "guandao_warrior", "japanese_samurai")) {
+                    "guandao_warrior", "japanese_samurai", "viking_berserker")) {
                 PathfinderMob mob = hero.equals("roman_legionary") ? roman : create(level, hero, fixtures);
                 EchoWarriorEntity1211 echo = (EchoWarriorEntity1211)mob;
                 ItemStack relic = new ItemStack(BuiltInRegistries.ITEM.get(
@@ -132,7 +132,7 @@ public final class EchoFollowSafetySelfTest1211 {
                 }
             }
             org.slf4j.LoggerFactory.getLogger("echo_warrior").info(
-                    "FOLLOW SAFETY SELFTEST PASSED heroes=5 boundary=grounded hover=wait flight=surface fall=reset unsafe=stay modes=guarded");
+                    "FOLLOW SAFETY SELFTEST PASSED heroes=6 boundary=grounded hover=wait flight=surface fall=reset unsafe=stay modes=guarded");
         } catch (ReflectiveOperationException ex) {
             throw new IllegalStateException("Follow safety callback lookup", ex);
         } finally {

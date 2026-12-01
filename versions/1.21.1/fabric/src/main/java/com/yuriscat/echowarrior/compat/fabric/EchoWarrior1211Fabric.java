@@ -63,6 +63,8 @@ public final class EchoWarrior1211Fabric implements ModInitializer {
         ModContent1211.blockEntityTypes().forEach((id, type) -> Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id, type));
         ModCreativeTabs1211.tabs().forEach((id, tab) -> Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, tab));
         ModContent1211.entityTypes().forEach((id, type) -> Registry.register(BuiltInRegistries.ENTITY_TYPE, id, type));
+        com.yuriscat.echowarrior.compat.ModParticles1211.register((id, value) -> Registry.register(BuiltInRegistries.PARTICLE_TYPE, id, value));
+        com.yuriscat.echowarrior.compat.ModSounds1211.register((id, value) -> Registry.register(BuiltInRegistries.SOUND_EVENT, id, value));
         ModEffects1211.effects().forEach((id, effect) -> Registry.register(BuiltInRegistries.MOB_EFFECT, id, effect));
         ModEffects1211.bindHolders();
         Registry.register(BuiltInRegistries.MENU, ModContent1211.id(ModContent1211.SUMMONER_MENU_ID),
@@ -90,6 +92,8 @@ public final class EchoWarrior1211Fabric implements ModInitializer {
                 com.yuriscat.echowarrior.compat.entity.GuandaoWarriorEchoEntity1211.createAttributes());
         FabricDefaultAttributeRegistry.register(ModContent1211.JAPANESE_SAMURAI_ECHO,
                 com.yuriscat.echowarrior.compat.entity.JapaneseSamuraiEchoEntity1211.createAttributes());
+        FabricDefaultAttributeRegistry.register(ModContent1211.VIKING_BERSERKER_ECHO,
+                com.yuriscat.echowarrior.compat.entity.VikingBerserkerEchoEntity1211.createAttributes());
         FabricDefaultAttributeRegistry.register(ModContent1211.EGYPTIAN_ARCHER_ECHO,
                 com.yuriscat.echowarrior.compat.entity.EgyptianArcherEchoEntity1211.createAttributes());
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> {

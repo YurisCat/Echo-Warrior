@@ -56,6 +56,10 @@ public final class SummonerMenu1201 extends AbstractContainerMenu {
     private final WideDataSlot1201 spiritMaximumHealth = new WideDataSlot1201();
     private final DataSlot activityMode = DataSlot.standalone();
     private final DataSlot alertMode = DataSlot.standalone();
+    private final DataSlot vikingRage = DataSlot.standalone();
+    private final DataSlot vikingEnraged = DataSlot.standalone();
+    private final DataSlot vikingHookRemaining = DataSlot.standalone();
+    private final DataSlot vikingRushRemaining = DataSlot.standalone();
     private final DataSlot assistMode = DataSlot.standalone();
     private final WideDataSlot1201 skillAttackSnapshot = new WideDataSlot1201();
     private final DataSlot enabledSkills = DataSlot.standalone();
@@ -112,6 +116,10 @@ public final class SummonerMenu1201 extends AbstractContainerMenu {
         this.addDataSlot(this.activityMode);
         this.addDataSlot(this.alertMode);
         this.addDataSlot(this.assistMode);
+        this.addDataSlot(this.vikingRage);
+        this.addDataSlot(this.vikingEnraged);
+        this.addDataSlot(this.vikingHookRemaining);
+        this.addDataSlot(this.vikingRushRemaining);
         this.skillAttackSnapshot.register(this::addDataSlot);
         this.addDataSlot(this.enabledSkills);
         this.addDataSlot(this.shieldCharges);
@@ -152,6 +160,11 @@ public final class SummonerMenu1201 extends AbstractContainerMenu {
     public boolean spiritPresent() { return this.spiritPresent.get() != 0; }
     public int actionFeedbackValue() { return this.actionFeedback.get(); }
     public int spiritHealth() { return this.spiritHealth.get(); }
+    public int vikingRage() { return vikingRage.get(); }
+    public boolean vikingEnraged() { return vikingEnraged.get() != 0; }
+    public float vikingCooldownProgress(int skill) {
+        return com.yuriscat.echowarrior.compat.entity.VikingBerserkerEchoEntity1201.SkillStatus.cooldownProgress(skill,vikingHookRemaining.get(),vikingRushRemaining.get());
+    }
     public int spiritMaximumHealth() { return this.spiritMaximumHealth.get(); }
     public int activityMode() { return this.activityMode.get(); }
     public int alertMode() { return this.alertMode.get(); }
@@ -202,6 +215,13 @@ public final class SummonerMenu1201 extends AbstractContainerMenu {
         this.spiritMaximumHealth.set(spirit == null ? Math.round((float)currentHero.baseMaximumHealth())
                 : Math.round(spirit.livingEntity().getMaxHealth()));
         long now = player.level().getGameTime();
+        var viking = spirit instanceof com.yuriscat.echowarrior.compat.entity.VikingBerserkerEchoEntity1201 berserker ? berserker : null;
+        var status = viking != null ? viking.skillStatus(now) : com.yuriscat.echowarrior.compat.entity.VikingBerserkerEchoEntity1201.SkillStatus.fromSnapshot(
+                currentHero == EchoHeroType1201.VIKING_BERSERKER && binding.active() ? binding.snapshot().migrationState() : new net.minecraft.nbt.CompoundTag(), now);
+        this.vikingRage.set(status.rage());
+        this.vikingEnraged.set(status.enraged() ? 1 : 0);
+        this.vikingHookRemaining.set(status.hookRemaining());
+        this.vikingRushRemaining.set(status.rushRemaining());
         this.activityMode.set(binding.activityMode());
         this.alertMode.set(binding.alertMode());
         this.assistMode.set(EchoRelicState1201.assistMode(relic).ordinal());
@@ -234,8 +254,8 @@ public final class SummonerMenu1201 extends AbstractContainerMenu {
                     * EchoAccessorySystem1201.movementMultiplier(this.contents) * 100.0));
             this.spiritAlertRange.set((int)Math.round(EchoAccessorySystem1201.proactiveRange(
                     this.contents, 16.0, false)));
-            this.spiritAttackSpeed.set(EchoRelicState1201.attackSpeedPercent(relic));
-            this.summonCostPercent.set(EchoRelicState1201.summonCostPercent(relic));
+            this.spiritAttackSpeed.set(Math.round(EchoRelicState1201.attackSpeedPercent(relic) * (viking == null ? 1F : viking.attackSpeedMultiplier())));
+            this.summonCostPercent.set(com.yuriscat.echowarrior.compat.item.SummonerFuel1201.costPercent(relic, binding.accessories()));
             int mask = EchoRelicState1201.traitMask(relic);
             this.traitMaskLow.set(mask & 0xFFFF);
             this.traitMaskHigh.set(mask >>> 16);

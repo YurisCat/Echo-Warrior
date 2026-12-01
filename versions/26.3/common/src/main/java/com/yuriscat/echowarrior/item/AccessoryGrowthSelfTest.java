@@ -2,6 +2,12 @@ package com.yuriscat.echowarrior.item;
 
 import com.yuriscat.echowarrior.EchoWarrior;
 import com.yuriscat.echowarrior.ModEffects;
+import com.yuriscat.echowarrior.ModItems;
+import com.yuriscat.echowarrior.ModTags;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import com.yuriscat.echowarrior.ModDamageTypes;
 import com.yuriscat.echowarrior.binding.EchoBindingSystem;
 import com.yuriscat.echowarrior.entity.EchoWarriorEntity;
@@ -16,6 +22,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemContainerContents;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,13 +69,211 @@ public final class AccessoryGrowthSelfTest {
             }
             testComposition(level, fixtures);
             testHealing(level, fixtures);
+            testNaturalHealingFuel(level, fixtures);
             testMenu(level);
+            testVikingRecipes(level);
+            testVikingAccessories(level, fixtures);
             EchoWarrior.LOGGER.info("ACCESSORY GROWTH SELFTEST PASSED heroes=5 levels=1,30,100 stacking=additive healing=fractional windows=preserved menu=preview formation=30pct");
         } catch (ReflectiveOperationException ex) {
             throw new IllegalStateException("Accessory fixture reflection failed", ex);
         } finally {
             for (LivingEntity fixture : fixtures) fixture.discard();
         }
+    }
+
+    private static void testNaturalHealingFuel(ServerLevel level, List<LivingEntity> fixtures) throws ReflectiveOperationException {
+        record Recovery(float missing, int fuelAfter, double debtAfter, boolean healed) {}
+        var recoveries = List.of(
+                new Recovery(0, 3, 0, false),
+                new Recovery(0.25F, 3, 0.34, true),
+                new Recovery(0.5F, 2, 0.02, true),
+                new Recovery(1, 1, 0.38, true),
+                new Recovery(0.5F, 1, 0.38, false), // Only 0.62 fuel is spendable.
+                new Recovery(0.25F, 1, 0.72, true));
+        var owner = player(level);
+        for (EchoHeroType type : EchoHeroType.values()) {
+            var living = create(level, "echo_warrior:" + type.id() + "_echo", fixtures);
+            var relic = item(type.id() + "_relic");
+            CustomData.update(DataComponents.CUSTOM_DATA, relic, tag -> tag.putInt("EchoWarriorTraitMask", EchoTrait.LAZY.mask()));
+            var stack = summoner(items("viking_antler_comb"), relic);
+            var binding = EchoBindingSystem.registerOrSynchronize(level, stack);
+            ((EchoWarriorEntity)living).bindTo(owner, binding.summonerId());
+            var tick = living.getClass().getDeclaredMethod("tickNaturalHealing", ServerLevel.class, ItemStack.class);
+            var lastHeal = living.getClass().getDeclaredField("lastNaturalHealAt");
+            tick.setAccessible(true);
+            lastHeal.setAccessible(true);
+            living.tickCount = 200;
+            float max = living.getMaxHealth();
+            long now = level.getGameTime();
+            living.setHealth(max - 0.25F);
+            lastHeal.setLong(living, now - 40);
+            tick.invoke(living, level, relic);
+            check(living.getHealth() == max - 0.25F && lastHeal.getLong(living) == now - 40,
+                    type.id() + " cannot heal on empty fuel");
+            SummonerFuel.setAmount(binding.summonerState(), 3);
+            for (var sample : recoveries) {
+                living.setHealth(max - sample.missing());
+                lastHeal.setLong(living, now - 40);
+                tick.invoke(living, level, relic);
+                var ledger = binding.summonerState();
+                double debt = ledger.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag()
+                        .getDoubleOr("EchoWarriorFuelFraction", 0);
+                check(living.getHealth() == (sample.healed() ? max : max - sample.missing())
+                        && lastHeal.getLong(living) == (sample.healed() ? now : now - 40)
+                        && SummonerFuel.amount(ledger) == sample.fuelAfter() && close(debt, sample.debtAfter()),
+                        type.id() + " natural recovery " + sample + ", fuel=" + SummonerFuel.amount(ledger) + " debt=" + debt);
+            }
+            // An ordinary one-point recovery costs exactly two fuel, even with a larger injury.
+            var bareStack = summoner(List.of(), item(type.id() + "_relic"));
+            SummonerFuel.setAmount(bareStack, 2);
+            var bare = EchoBindingSystem.registerOrSynchronize(level, bareStack);
+            ((EchoWarriorEntity)living).bindTo(owner, bare.summonerId());
+            living.setHealth(max - 2);
+            lastHeal.setLong(living, now - 40);
+            tick.invoke(living, level, TestEchoSummonerItem.relicStack(bare.summonerState()));
+            check(living.getHealth() == max - 1 && SummonerFuel.amount(bare.summonerState()) == 0,
+                    type.id() + " one-point recovery spends exact balance");
+        }
+        EchoWarrior.LOGGER.info("NATURAL HEALING FUEL SELFTEST PASSED heroes=6 hp=0/0.25/0.5/1 lazy+comb=1.36 insufficient=paused");
+    }
+
+    private static void testVikingRecipes(ServerLevel level) {
+        Item empty = Items.AIR, craft = ModItems.CRAFT_LEGACY, courage = ModItems.COURAGE_LEGACY, fortitude = ModItems.FORTITUDE_LEGACY;
+        Item gold = Items.GOLD_INGOT, nugget = Items.GOLD_NUGGET, iron = Items.IRON_INGOT, bone = Items.BONE;
+        checkRecipe(level, ModItems.VIKING_OATH_ARM_RING_ACCESSORY, nugget, craft, nugget, courage, empty, courage, gold, gold, gold);
+        checkRecipe(level, ModItems.VIKING_THORS_HAMMER_ACCESSORY, courage, Items.LIGHTNING_ROD.weathering().unaffected(), courage, empty, iron, empty, empty, iron, empty);
+        checkRecipe(level, ModItems.VIKING_CLOAK_PIN_ACCESSORY, empty, iron, empty, iron, craft, iron, empty, Items.IRON_NUGGET, empty);
+        checkRecipe(level, ModItems.VIKING_TORTOISE_BROOCH_ACCESSORY, empty, empty, empty, fortitude, craft, fortitude, gold, gold, gold);
+        checkRecipe(level, ModItems.VIKING_ANTLER_COMB_ACCESSORY, empty, empty, empty, bone, craft, bone, bone, bone, bone);
+    }
+
+    private static void checkRecipe(ServerLevel level, EchoAccessoryItem expected, Item... slots) {
+        var input = CraftingInput.of(3, 3, java.util.Arrays.stream(slots).map(item -> item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item)).toList());
+        var recipe = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow();
+        var result = recipe.value().assemble(input);
+        var recyclerTag = switch (expected.type().rarity()) {
+            case COMMON -> ModTags.RECYCLER_ACCESSORY_COMMON;
+            case UNCOMMON -> ModTags.RECYCLER_ACCESSORY_UNCOMMON;
+            case RARE -> ModTags.RECYCLER_ACCESSORY_RARE;
+            default -> throw new AssertionError(expected);
+        };
+        check(result.is(expected) && result.getCount() == 1 && result.is(ModTags.SUMMONER_ACCESSORIES) && result.is(recyclerTag), "craft/equip/recycle " + expected);
+    }
+
+    private static void testVikingAccessories(ServerLevel level, List<LivingEntity> fixtures) {
+        var equipment = items("viking_oath_arm_ring", "viking_thors_hammer", "viking_cloak_pin", "viking_tortoise_brooch", "viking_antler_comb");
+        var relic = item("viking_berserker_relic");
+        var summoner = summoner(equipment, relic);
+        SummonerFuel.setAmount(summoner, 100);
+        var binding = EchoBindingSystem.registerOrSynchronize(level, summoner);
+        var player = player(level);
+        var mob = (net.minecraft.world.entity.Mob)create(level, "echo_warrior:viking_berserker_echo", fixtures);
+        var echo = (EchoWarriorEntity)mob;
+        echo.bindTo(player, binding.summonerId());
+        echo.setBindingGeneration(EchoBindingSystem.activate(level, summoner, player, mob));
+        EchoAccessorySystem.apply(echo);
+        check(close(mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.55), "cloak adds 30 points");
+        check(SummonerFuel.summonCost(relic, equipment) == 80 && close(SummonerFuel.healCost(relic, equipment), 1.6), "comb cost and fractions");
+        check(SummonerFuel.summonCost(relic, List.of()) == 100, "comb unequipped");
+        long now = level.getGameTime();
+        check(mob.hurtServer(level, level.damageSources().generic(), 2), "brooch trigger hit");
+        var resistance = mob.getEffect(net.minecraft.world.effect.MobEffects.RESISTANCE);
+        check(resistance != null && resistance.getDuration() == 60 && resistance.getAmplifier() == 1 && binding.broochReady() == now + 240, "brooch duration and cooldown");
+        mob.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE);
+        mob.damageCooldownTime = 0;
+        mob.hurtServer(level, level.damageSources().generic(), 2);
+        check(!mob.hasEffect(net.minecraft.world.effect.MobEffects.RESISTANCE), "brooch cannot refresh during cooldown");
+
+        double y = level.getMaxY() - 8;
+        mob.setPos(1, y, 1);
+        var primary = create(level, "minecraft:creeper", fixtures);
+        primary.setPos(2, y, 1);
+        level.getChunkAt(primary.blockPosition());
+        check(level.addFreshEntity(mob) && level.addFreshEntity(primary), "place arc caster and primary");
+        mob.setTarget(primary);
+        primary.hurtServer(level, level.damageSources().playerAttack(player), 1);
+        primary.damageCooldownTime = 0;
+        float before = primary.getHealth();
+        var direct = level.damageSources().mobAttack(mob);
+        check(primary.hurtServer(level, direct, 2) && close(before - primary.getHealth(), 2.6), "oath multiplies actual damage to owner target");
+        VikingAccessoryCombat.flushLightning(level);
+        check(binding.hammerReady() == 0, "single target does not consume hammer cooldown");
+        var chain = new ArrayList<LivingEntity>();
+        for (int i = 1; i <= 5; i++) {
+            var target = create(level, "minecraft:creeper", fixtures);
+            target.setPos(2 + 3 * i, y, 1);
+            level.getChunkAt(target.blockPosition());
+            check(level.addFreshEntity(target), "place arc target");
+            chain.add(target);
+        }
+        var bystander = create(level, "minecraft:cow", fixtures);
+        bystander.setPos(3, y, 1);
+        check(level.addFreshEntity(bystander), "place passive bystander");
+        primary.damageCooldownTime = 0;
+        primary.hurtServer(level, direct, 1);
+        // An area hit made after the primary must share its failed roll.
+        chain.get(0).hurtServer(level, direct, 1);
+        long failedSeed = 0;
+        while (true) {
+            mob.getRandom().setSeed(failedSeed);
+            if (mob.getRandom().nextFloat() >= 0.25F && mob.getRandom().nextFloat() < 0.25F) break;
+            failedSeed++;
+        }
+        mob.getRandom().setSeed(failedSeed);
+        VikingAccessoryCombat.flushLightning(level);
+        check(binding.hammerReady() == 0, "a sweep cannot reroll for each victim");
+        chain.get(0).setHealth(chain.get(0).getMaxHealth());
+        primary.damageCooldownTime = 0;
+        primary.hurtServer(level, direct, 1);
+        before = primary.getHealth();
+        long seed = 0;
+        do { mob.getRandom().setSeed(seed++); } while (mob.getRandom().nextFloat() >= 0.25F);
+        mob.getRandom().setSeed(seed - 1);
+        VikingAccessoryCombat.flushLightning(level);
+        float arcDamage = (float)mob.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.30F;
+        for (int tick = 0; tick <= 25; tick++) {
+            if (tick == 6) {
+                // Exchange the next two creepers after the first hop to check live targeting.
+                chain.get(1).setPos(11, y, 1);
+                chain.get(2).setPos(8, y, 1);
+                java.util.Collections.swap(chain, 1, 2);
+            }
+            VikingAccessoryCombat.advanceLightning(level, now + tick);
+            for (int i = 0; i < chain.size(); i++) {
+                var target = chain.get(i);
+                float expected = i < Math.min(4, tick / 5) ? arcDamage : 0;
+                check(close(target.getMaxHealth() - target.getHealth(), expected), "hammer damage at tick " + tick + " target " + i);
+            }
+        }
+        check(close(before, primary.getHealth()) && close(bystander.getHealth(), bystander.getMaxHealth())
+                && binding.hammerReady() == now + 60, "hammer excludes origin and passive mobs and has one cooldown");
+        player.setPos(8.5, y, 8.5);
+        player.setYRot(0);
+        var floor = net.minecraft.core.BlockPos.containing(8.5, y - 1, 10.5);
+        var previousFloor = level.getBlockState(floor);
+        try {
+            level.setBlockAndUpdate(floor, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            check(TestEchoSummonerItem.dismissBoundSpirit(player, summoner) && mob.isRemoved(), "dismiss during active hammer cooldown");
+            check(TestEchoSummonerItem.summonFromMenu(player, summoner) == TestEchoSummonerItem.SummonResult.SUMMONED,
+                    "resummon through the normal fuel and spawn checks");
+            var next = (net.minecraft.world.entity.Mob)EchoBindingSystem.findLoadedSpirit(level.getServer(), binding.summonerId());
+            check(next != null && !next.getUUID().equals(mob.getUUID()) && binding.hammerReady() == now + 60,
+                    "new Viking retains original hammer deadline");
+            next.setPos(1, y, 1);
+            next.setTarget(primary);
+            primary.damageCooldownTime = 0;
+            check(primary.hurtServer(level, level.damageSources().mobAttack(next), 1), "new Viking hits during cooldown");
+            next.getRandom().setSeed(seed - 1);
+            chain.getFirst().damageCooldownTime = 0;
+            float health = chain.getFirst().getHealth();
+            VikingAccessoryCombat.flushLightning(level);
+            VikingAccessoryCombat.advanceLightning(level, now + 5);
+            check(chain.getFirst().getHealth() == health, "resummoning cannot trigger another arc during cooldown");
+        } finally {
+            EchoBindingSystem.dismiss(level.getServer(), binding.summonerId(), "selftest");
+            level.setBlockAndUpdate(floor, previousFloor);
+        }
+        EchoWarrior.LOGGER.info("VIKING ACCESSORIES SELFTEST PASSED");
     }
 
     private static void testComposition(ServerLevel level, List<LivingEntity> fixtures) {

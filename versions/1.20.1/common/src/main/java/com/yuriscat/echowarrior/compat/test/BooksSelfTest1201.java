@@ -21,17 +21,17 @@ public final class BooksSelfTest1201 {
     public static void run(MinecraftServer server) {
         checks = 0;
         var entries = KnowledgeCatalog1201.entries();
-        check(entries.size() == 40 && entries.stream().filter(e -> !e.illustrations().isEmpty()).count() == 27, "40 pages / 27 strong illustrations");
-        check(TutorialManualCatalog1201.pageCount() == 44, "44 tutorial pages");
+        check(entries.size() == 45 && entries.stream().filter(e -> !e.illustrations().isEmpty()).count() == 29, "45 pages / 29 strong illustrations");
+        check(TutorialManualCatalog1201.pageCount() == 50, "50 tutorial pages");
         String first = entries.get(0).id(), second = entries.get(1).id();
         var knowledgeTab = net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.get(ModContent1201.id("echo_warrior_knowledge"));
         check(knowledgeTab != null, "knowledge tab registered");
         knowledgeTab.buildContents(new CreativeModeTab.ItemDisplayParameters(server.overworld().enabledFeatures(), false, server.registryAccess()));
         var creativeItems = new ArrayList<>(knowledgeTab.getDisplayItems());
-        check(creativeItems.size() == 41 && creativeItems.get(0).is(ModContent1201.KNOWLEDGE_FRAGMENT_COLLECTION),
-                "creative tab starts with collection, then 40 fragments");
-        check(KnowledgeStackData1201.collectionCounts(creativeItems.get(0)).size() == 40
-                && KnowledgeStackData1201.totalCount(creativeItems.get(0)) == 40
+        check(creativeItems.size() == 46 && creativeItems.get(0).is(ModContent1201.KNOWLEDGE_FRAGMENT_COLLECTION),
+                "creative tab starts with collection, then 45 fragments");
+        check(KnowledgeStackData1201.collectionCounts(creativeItems.get(0)).size() == 45
+                && KnowledgeStackData1201.totalCount(creativeItems.get(0)) == 45
                 && KnowledgeStackData1201.bookmark(creativeItems.get(0)).equals(first), "creative collection contains all pages once");
         for (int page = 0; page < entries.size(); page++) check(KnowledgeStackData1201.fragmentId(creativeItems.get(page + 1))
                 .orElseThrow().equals(entries.get(page).id()), "creative fragment ordering " + page);
@@ -56,8 +56,14 @@ public final class BooksSelfTest1201 {
         check(KnowledgeStackData1201.collectionCounts(roundTrip).equals(KnowledgeStackData1201.collectionCounts(collection)), "collection NBT roundtrip");
         ItemStack manual = new ItemStack(ModContent1201.TUTORIAL_MANUAL);
         check(TutorialManualStackData1201.bookmark(manual) == 0 && !manual.hasTag(), "read-only manual access");
+        for (int oldIndex : new int[]{13, 14, 39, 40, 43}) {
+            var oldManual = new ItemStack(ModContent1201.TUTORIAL_MANUAL);
+            oldManual.getOrCreateTag().putInt("EchoWarriorTutorialPage", oldIndex);
+            int expected = oldIndex < 14 ? oldIndex : oldIndex + (oldIndex < 40 ? 1 : 6);
+            check(TutorialManualStackData1201.bookmark(oldManual) == expected, "0.3.1 manual bookmark " + oldIndex);
+        }
         TutorialManualStackData1201.setBookmark(manual, Integer.MAX_VALUE);
-        check(TutorialManualStackData1201.bookmark(manual) == 43, "bounded page");
+        check(TutorialManualStackData1201.bookmark(manual) == TutorialManualCatalog1201.pageCount() - 1, "bounded page");
         check(TutorialManualStackData1201.isSamePhysicalManual(new ItemStack(ModContent1201.TUTORIAL_MANUAL), manual), "bookmark not a new held manual");
         var player = new ServerPlayer(server, server.overworld(), new GameProfile(UUID.randomUUID(), "BooksSelfTest"));
         player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(server,
@@ -91,15 +97,32 @@ public final class BooksSelfTest1201 {
         player.getInventory().setItem(40, manual);
         var tutorial = new TutorialManualMenu1201(12, player.getInventory(), 40);
         player.containerMenu = tutorial;
-        for (int page = 0; page < 44; page++) {
+        for (int page = 0; page < TutorialManualCatalog1201.pageCount(); page++) {
             check(tutorial.clickMenuButton(player, TutorialManualMenu1201.BUTTON_JUMP_START + page)
                     && tutorial.currentPage() == page && TutorialManualStackData1201.bookmark(manual) == page, "tutorial bookmark " + page);
         }
         check(!tutorial.clickMenuButton(player, TutorialManualMenu1201.BUTTON_NEXT), "tutorial last boundary");
         player.getInventory().setItem(40, new ItemStack(Items.STONE));
         check(!tutorial.stillValid(player) && !tutorial.clickMenuButton(player, TutorialManualMenu1201.BUTTON_PREVIOUS), "missing source rejects buttons");
-        EchoWarrior1201.LOGGER.info("[Compat1201] BOOKS SELFTEST PASSED checks={} knowledge=40 tutorial=44", checks);
+        EchoWarrior1201.LOGGER.info("[Compat1201] BOOKS SELFTEST PASSED checks={} knowledge=45 tutorial={}", checks, TutorialManualCatalog1201.pageCount());
     }
+    public static int upgradeBooks(MinecraftServer server) {
+        var pos = new net.minecraft.core.BlockPos(8, 160, 8);
+        if (!(server.overworld().getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest))
+            throw new IllegalStateException("Legacy upgrade test chest missing at " + pos);
+        var expected = List.of("accessories_overview", "chainmail_armor_accessory", "thanks", "sources_2");
+        for (int i = 0; i < expected.size(); i++) {
+            var book = chest.getItem(i);
+            int page = TutorialManualStackData1201.bookmark(book);
+            check(book.is(ModContent1201.TUTORIAL_MANUAL) && TutorialManualCatalog1201.page(page).id().equals(expected.get(i)),
+                    "legacy book slot " + i + " should open " + expected.get(i));
+            TutorialManualStackData1201.setBookmark(book, page);
+        }
+        chest.setChanged();
+        EchoWarrior1201.LOGGER.info("LEGACY BOOK UPGRADE PASSED pages=4");
+        return 4;
+    }
+
     private static void check(boolean condition, String message) {
         if (!condition) throw new IllegalStateException("Books selftest: " + message);
         checks++;

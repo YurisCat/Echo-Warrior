@@ -1,5 +1,7 @@
 package com.yuriscat.echowarrior.compat.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.yuriscat.echowarrior.compat.item.EchoAccessorySystem1211;
 import com.yuriscat.echowarrior.compat.item.EchoTalentSystem1211;
 import net.minecraft.server.level.ServerLevel;
@@ -13,6 +15,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityAccessoryMixin1211 {
+	// Observe actual health loss for melee, arrows and lethal hits on both loaders.
+	@WrapOperation(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V"))
+	private void echoWarrior$afterHealthLoss(LivingEntity victim, DamageSource source, float amount, Operation<Void> original) {
+		float before = victim.getHealth();
+		original.call(victim, source, amount);
+		if (victim.level() instanceof ServerLevel level && victim.getHealth() < before) com.yuriscat.echowarrior.compat.item.VikingAccessoryCombat1211.afterHealthLoss(level, victim, source);
+	}
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
     private void echoWarrior1211$applyAccessoryDodge(DamageSource source, float amount,
                                                       CallbackInfoReturnable<Boolean> callback) {
@@ -27,7 +36,8 @@ public abstract class LivingEntityAccessoryMixin1211 {
     @ModifyVariable(method = "hurt", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private float echoWarrior1211$applyOutgoingModifiers(float amount, DamageSource source) {
         LivingEntity victim = (LivingEntity)(Object)this;
-        if (source.is(com.yuriscat.echowarrior.compat.ModDamageTypes1211.QUETZALCOATL_CURSE)
+        if (source.is(com.yuriscat.echowarrior.compat.ModDamageTypes1211.VIKING_CHAIN_LIGHTNING)
+                || source.is(com.yuriscat.echowarrior.compat.ModDamageTypes1211.QUETZALCOATL_CURSE)
                 || source.is(com.yuriscat.echowarrior.compat.ModDamageTypes1211.BLEEDING)
                 || source.is(com.yuriscat.echowarrior.compat.ModDamageTypes1211.OBSIDIAN_WOUND)) return amount;
         if (!(victim.level() instanceof ServerLevel level)) return amount;

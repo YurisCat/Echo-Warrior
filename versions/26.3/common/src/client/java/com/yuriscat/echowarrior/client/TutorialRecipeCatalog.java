@@ -93,6 +93,16 @@ final class TutorialRecipeCatalog {
 				key('L', LEAVES, 'C', mod("courage_legacy"), 'P', mod("purity_legacy"), 'G', vanilla("golden_apple")));
 		put(recipes, "windchaser_feather_accessory", rows("FFF", "SSF", "WSF"),
 				key('F', vanilla("feather"), 'S', vanilla("stick"), 'W', mod("wisdom_legacy")));
+		put(recipes, "viking_oath_arm_ring_accessory", rows("nTn", "C C", "GGG"),
+				key('n', vanilla("gold_nugget"), 'T', mod("craft_legacy"), 'C', mod("courage_legacy"), 'G', vanilla("gold_ingot")));
+		put(recipes, "viking_thors_hammer_accessory", rows("CRC", " I ", " I "),
+				key('C', mod("courage_legacy"), 'R', vanilla("lightning_rod"), 'I', vanilla("iron_ingot")));
+		put(recipes, "viking_cloak_pin_accessory", rows(" I ", "ITI", " i "),
+				key('I', vanilla("iron_ingot"), 'T', mod("craft_legacy"), 'i', vanilla("iron_nugget")));
+		put(recipes, "viking_tortoise_brooch_accessory", rows("   ", "FTF", "GGG"),
+				key('F', mod("fortitude_legacy"), 'T', mod("craft_legacy"), 'G', vanilla("gold_ingot")));
+		put(recipes, "viking_antler_comb_accessory", rows("   ", "BTB", "BBB"),
+				key('B', vanilla("bone"), 'T', mod("craft_legacy")));
 		return Map.copyOf(recipes);
 	}
 

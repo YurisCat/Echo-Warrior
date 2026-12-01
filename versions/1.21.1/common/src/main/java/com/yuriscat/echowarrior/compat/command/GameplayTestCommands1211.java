@@ -1,6 +1,9 @@
 package com.yuriscat.echowarrior.compat.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.yuriscat.echowarrior.compat.ModContent1211;
+import com.yuriscat.echowarrior.compat.tutorial.TutorialManualCatalog1211;
+import com.yuriscat.echowarrior.compat.tutorial.TutorialManualStackData1211;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.yuriscat.echowarrior.compat.block.entity.RecyclerChestBlockEntity1211;
@@ -29,7 +32,7 @@ public final class GameplayTestCommands1211 {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("echo_warrior")
+        var root = Commands.literal("echo_warrior")
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("battlefield")
                         .then(Commands.literal("locate")
@@ -49,7 +52,27 @@ public final class GameplayTestCommands1211 {
                                 .then(recyclerEffectCommand("rare", RecyclerChestBlockEntity1211.EffectTier.RARE))
                                 .then(recyclerEffectCommand("super", RecyclerChestBlockEntity1211.EffectTier.SUPER))
                                 .then(recyclerEffectCommand("failure", RecyclerChestBlockEntity1211.EffectTier.FAILURE))))
-                .then(EchoBindingCommands1211.command()));
+                .then(EchoBindingCommands1211.command());
+        if (Boolean.getBoolean("echo_warrior.legacy_upgrade_test"))
+            root.then(Commands.literal("upgrade_book_test").executes(context -> verifyUpgradeBookmarks(context.getSource())));
+        dispatcher.register(root);
+    }
+
+    private static int verifyUpgradeBookmarks(CommandSourceStack source) {
+        var level = source.getLevel();
+        if (!(level.getBlockEntity(new BlockPos(8, 160, 8)) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest))
+            throw new IllegalStateException("Missing old-world tutorial chest");
+        var pages = java.util.List.of("accessories_overview", "chainmail_armor_accessory", "thanks", "sources_2");
+        for (int slot = 0; slot < pages.size(); slot++) {
+            var manual = chest.getItem(slot);
+            int page = TutorialManualStackData1211.bookmark(manual);
+            if (!manual.is(ModContent1211.TUTORIAL_MANUAL) || !TutorialManualCatalog1211.page(page).id().equals(pages.get(slot)))
+                throw new IllegalStateException("Wrong old-world tutorial bookmark in slot " + slot);
+            TutorialManualStackData1211.setBookmark(manual, page);
+        }
+        chest.setChanged();
+        source.sendSuccess(() -> Component.literal("LEGACY BOOK UPGRADE PASSED pages=4"), false);
+        return pages.size();
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> recyclerEffectCommand(

@@ -20,9 +20,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LivingCombatEventsMixin1201 {
     @Unique private final java.util.ArrayDeque<Float> echoWarrior1201$beforeDamage = new java.util.ArrayDeque<>();
 
+    @Unique private final java.util.ArrayDeque<Float> echoWarrior1201$beforeHealth = new java.util.ArrayDeque<>();
+
     @Inject(method = "actuallyHurt", at = @At("HEAD"))
     private void echoWarrior1201$captureDamage(DamageSource source, float amount, CallbackInfo ci) {
         LivingEntity self = (LivingEntity)(Object)this;
+        echoWarrior1201$beforeHealth.push(self.getHealth());
         echoWarrior1201$beforeDamage.push(self.getHealth() + self.getAbsorptionAmount());
     }
 
@@ -31,7 +34,10 @@ public abstract class LivingCombatEventsMixin1201 {
         LivingEntity self = (LivingEntity)(Object)this;
         if (echoWarrior1201$beforeDamage.isEmpty()) return;
         float previous = echoWarrior1201$beforeDamage.pop();
+        float previousHealth = echoWarrior1201$beforeHealth.pop();
         if (self.level().isClientSide) return;
+        if (self.getHealth() < previousHealth && self.level() instanceof net.minecraft.server.level.ServerLevel world)
+            com.yuriscat.echowarrior.compat.item.VikingAccessoryCombat1201.afterHealthLoss(world, self, source);
         float damage = Math.max(0, previous - self.getHealth() - self.getAbsorptionAmount());
         EchoExperienceSystem1201.afterDamage(self, source, damage, false);
         EchoTalentSystem1201.afterDamage(self, source, damage, false);

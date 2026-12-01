@@ -15,6 +15,7 @@ import com.yuriscat.echowarrior.compat.entity.RomanLegionaryEchoEntity1211;
 import com.yuriscat.echowarrior.compat.entity.AztecWarriorEchoEntity1211;
 import com.yuriscat.echowarrior.compat.entity.GuandaoWarriorEchoEntity1211;
 import com.yuriscat.echowarrior.compat.entity.JapaneseSamuraiEchoEntity1211;
+import com.yuriscat.echowarrior.compat.entity.VikingBerserkerEchoEntity1211;
 import com.yuriscat.echowarrior.compat.entity.EgyptianArcherEchoEntity1211;
 import com.yuriscat.echowarrior.compat.command.CompatSelfTestCommand1211;
 import com.yuriscat.echowarrior.compat.command.GameplayTestCommands1211;
@@ -112,6 +113,8 @@ public final class EchoWarrior1211NeoForge {
                 ModCreativeTabs1211.tabs().forEach(helper::register));
         event.register(Registries.ENTITY_TYPE, helper ->
                 ModContent1211.entityTypes().forEach(helper::register));
+        event.register(Registries.PARTICLE_TYPE, helper -> com.yuriscat.echowarrior.compat.ModParticles1211.register(helper::register));
+        event.register(Registries.SOUND_EVENT, helper -> com.yuriscat.echowarrior.compat.ModSounds1211.register(helper::register));
         event.register(Registries.MOB_EFFECT, helper -> {
             ModEffects1211.effects().forEach(helper::register);
             ModEffects1211.bindHolders();
@@ -135,6 +138,7 @@ public final class EchoWarrior1211NeoForge {
         event.put(ModContent1211.AZTEC_WARRIOR_ECHO, AztecWarriorEchoEntity1211.createAttributes().build());
         event.put(ModContent1211.GUANDAO_WARRIOR_ECHO, GuandaoWarriorEchoEntity1211.createAttributes().build());
         event.put(ModContent1211.JAPANESE_SAMURAI_ECHO, JapaneseSamuraiEchoEntity1211.createAttributes().build());
+        event.put(ModContent1211.VIKING_BERSERKER_ECHO, VikingBerserkerEchoEntity1211.createAttributes().build());
         event.put(ModContent1211.EGYPTIAN_ARCHER_ECHO, EgyptianArcherEchoEntity1211.createAttributes().build());
     }
 

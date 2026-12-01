@@ -20,6 +20,7 @@ public final class EchoPreviewFactory {
             case EGYPTIAN_ARCHER -> ModEntities.EGYPTIAN_ARCHER_ECHO.create(level, EntitySpawnReason.LOAD);
             case GUANDAO_WARRIOR -> ModEntities.GUANDAO_WARRIOR_ECHO.create(level, EntitySpawnReason.LOAD);
             case JAPANESE_SAMURAI -> ModEntities.JAPANESE_SAMURAI_ECHO.create(level, EntitySpawnReason.LOAD);
+            case VIKING_BERSERKER -> ModEntities.VIKING_BERSERKER_ECHO.create(level, EntitySpawnReason.LOAD);
         };
         if (entity == null) throw new IllegalStateException("Missing registered preview entity: " + hero);
         // Since 26.3, a detached client entity has ID 0 and getId() rejects it.

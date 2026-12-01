@@ -18,6 +18,20 @@ public final class EchoCombatState {
     private long nextLeafTick;
     private long nextObsidianTick;
     private long restrictedUntil;
+    private UUID lastDirectTarget;
+
+    public void rememberDirectTarget(UUID target) { lastDirectTarget = target; }
+    public boolean lastDirectTargetIs(UUID target) { return target.equals(lastDirectTarget); }
+    private java.util.Set<UUID> vikingPlunderers;
+
+    boolean plunderedBy(UUID relic, boolean shared) {
+        return vikingPlunderers != null && (shared || vikingPlunderers.contains(relic));
+    }
+
+    void recordPlunder(UUID relic) {
+        if (vikingPlunderers == null) vikingPlunderers = new java.util.HashSet<>();
+        vikingPlunderers.add(relic);
+    }
 
     public static EchoCombatState of(net.minecraft.world.entity.LivingEntity entity) {
         return ((Holder)entity).echoWarrior$combatState();
@@ -58,6 +72,12 @@ public final class EchoCombatState {
         tag.putLong("NextLeaf", nextLeafTick);
         tag.putLong("NextObsidian", nextObsidianTick);
         tag.putLong("RestrictedUntil", restrictedUntil);
+        if (lastDirectTarget != null) tag.putString("LastDirectTarget", lastDirectTarget.toString());
+        if (vikingPlunderers != null) {
+            CompoundTag plunder = new CompoundTag();
+            for (UUID id : vikingPlunderers) plunder.putBoolean(id.toString(), true);
+            tag.put("VikingPlunderers", plunder);
+        }
         return tag;
     }
     private static CompoundTag saveSources(Map<UUID, Bleed> sources) {
@@ -74,6 +94,12 @@ public final class EchoCombatState {
         return result;
     }
     public void load(CompoundTag tag) {
+        lastDirectTarget = uuid(tag.getStringOr("LastDirectTarget", ""));
+        vikingPlunderers = null;
+        for (String key : tag.getCompoundOrEmpty("VikingPlunderers").keySet()) {
+            UUID id = uuid(key);
+            if (id != null) recordPlunder(id);
+        }
         leaf.clear(); obsidian.clear();
         readSources(tag.getCompoundOrEmpty("Leaf"), leaf);
         readSources(tag.getCompoundOrEmpty("Obsidian"), obsidian);

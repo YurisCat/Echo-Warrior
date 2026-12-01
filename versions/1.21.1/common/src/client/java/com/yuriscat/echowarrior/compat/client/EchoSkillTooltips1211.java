@@ -17,16 +17,30 @@ public final class EchoSkillTooltips1211 {
     private EchoSkillTooltips1211() { }
 
     public static boolean append(List<Component> into, String key, int level, double attack) {
+        return append(into, key, level, attack, 0);
+    }
+
+    public static boolean append(List<Component> into, String key, int level, double attack, double maximumHealth) {
         if (!I18n.exists(key + ".simple.1")) return false;
         long window = Minecraft.getInstance().getWindow().getWindow();
         boolean expanded = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_ALT) == GLFW.GLFW_PRESS
                 || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_ALT) == GLFW.GLFW_PRESS;
-        into.addAll(descriptions(key, level, attack, expanded));
+        into.addAll(descriptions(key, level, attack, maximumHealth, expanded));
         return true;
     }
 
     public static List<Component> descriptions(String key, int level, double attack, boolean expanded) {
+        return descriptions(key, level, attack, 0, expanded);
+    }
+
+    public static List<Component> descriptions(String key, int level, double attack, double maximumHealth, boolean expanded) {
         Map<String, String> values = Map.ofEntries(
+                Map.entry("plunder", number(EchoSkillScaling1211.vikingPlunderChance(attack) * 100)),
+                Map.entry("sunder", number(EchoSkillScaling1211.vikingArmorBreak(attack))),
+                Map.entry("hookdamage", number(EchoSkillScaling1211.vikingHookDamage(attack))),
+                Map.entry("leap", number(EchoSkillScaling1211.vikingLeapDamage(attack))),
+                Map.entry("sweep", number(EchoSkillScaling1211.vikingSweepDamage(attack))),
+                Map.entry("rageheal", number(maximumHealth * 0.01)),
                 Map.entry("armor", number(EchoSkillScaling1211.legionArmor(level))),
                 Map.entry("release", number(EchoSkillScaling1211.legionRelease(level) * 100)),
                 Map.entry("curse", number(EchoSkillScaling1211.cursePerEffect(level))),
@@ -65,7 +79,7 @@ public final class EchoSkillTooltips1211 {
         MutableComponent result = Component.empty();
         ArrayDeque<Integer> colors = new ArrayDeque<>();
         colors.push(0xFFFFFF);
-        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("</?(?:gray|attack|level)>").matcher(text);
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("</?(?:gray|attack|level|rage)>").matcher(text);
         int last = 0;
         while (matcher.find()) {
             if (matcher.start() > last) result.append(Component.literal(text.substring(last, matcher.start()))
@@ -74,6 +88,7 @@ public final class EchoSkillTooltips1211 {
             if (token.startsWith("</")) {
                 if (colors.size() > 1) colors.pop();
             } else colors.push(switch (token) {
+                case "<rage>" -> 0xAA0000;
                 case "<attack>" -> 0xFF5555;
                 case "<level>" -> 0x55FF55;
                 default -> 0xAAAAAA;

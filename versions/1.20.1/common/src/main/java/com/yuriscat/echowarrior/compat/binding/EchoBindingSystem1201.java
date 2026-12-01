@@ -39,7 +39,7 @@ public final class EchoBindingSystem1201 {
         if (!canAddControllerEcho(level.getServer(), controller.getUUID(), binding.summonerId())) {
             return SpawnAttempt.failed(SpawnFailure.LIMIT_REACHED);
         }
-        int cost = SummonerFuel1201.summonCost(binding.relic());
+        int cost = SummonerFuel1201.summonCost(binding.relic(), binding.accessories());
         if (binding.fuel() < cost) return SpawnAttempt.failed(SpawnFailure.NOT_ENOUGH_FUEL);
         return spawnAndActivate(level, controller, summoner, binding, false, cost);
     }
@@ -88,6 +88,7 @@ public final class EchoBindingSystem1201 {
             case AZTEC_WARRIOR -> ModContent1201.AZTEC_WARRIOR_ECHO.create(level);
             case GUANDAO_WARRIOR -> ModContent1201.GUANDAO_WARRIOR_ECHO.create(level);
             case JAPANESE_SAMURAI -> ModContent1201.JAPANESE_SAMURAI_ECHO.create(level);
+            case VIKING_BERSERKER -> ModContent1201.VIKING_BERSERKER_ECHO.create(level);
             case EGYPTIAN_ARCHER -> ModContent1201.EGYPTIAN_ARCHER_ECHO.create(level);
         };
     }
@@ -295,6 +296,24 @@ public final class EchoBindingSystem1201 {
         var binding = EchoBindingSavedData1201.get(level.getServer()).get(echo.getSummonerId());
         if (binding != null && binding.deactivate(echo.livingEntity().getUUID(), echo.getBindingGeneration())) mirrorVisible(level.getServer(), binding);
     }
+    public static boolean tryNaturalHealing(ServerLevel level, UUID id, net.minecraft.world.entity.LivingEntity echo, ItemStack relic) {
+        var binding = EchoBindingSavedData1201.get(level.getServer()).get(id);
+        if (binding == null || !echo.isAlive()) return false;
+        float before = echo.getHealth();
+        float requested = Math.min(1, echo.getMaxHealth() - before);
+        double unitCost = SummonerFuel1201.healCost(relic, binding.accessories());
+        if (requested <= 0 || !binding.canConsumeFractionalFuel(requested * unitCost)) return false;
+        echo.heal(requested);
+        float restored = echo.getHealth() - before;
+        if (restored <= 0) return false;
+        if (!binding.consumeFractionalFuel(restored * unitCost)) {
+            echo.setHealth(before);
+            return false;
+        }
+        mirrorVisible(level.getServer(), binding);
+        return true;
+    }
+
     public static boolean consumeFractionalFuel(ServerLevel level, UUID id, double amount) {
         var binding = EchoBindingSavedData1201.get(level.getServer()).get(id);
         return binding != null && binding.consumeFractionalFuel(amount);

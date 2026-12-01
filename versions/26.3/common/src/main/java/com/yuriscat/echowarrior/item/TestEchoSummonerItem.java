@@ -281,7 +281,7 @@ public final class TestEchoSummonerItem extends Item {
 			return SummonResult.NO_RELIC;
 		}
 		EchoRelicState.ensureInitialized(relic, level.getRandom(), level.getGameTime());
-		int summonCost = SummonerFuel.summonCost(relic);
+		int summonCost = SummonerFuel.summonCost(relic, accessoryStacks(binding.summonerState()));
 		if (SummonerFuel.amount(stack) < summonCost) {
 			return SummonResult.NOT_ENOUGH_FUEL;
 		}
@@ -335,6 +335,7 @@ public final class TestEchoSummonerItem extends Item {
 			case EGYPTIAN_ARCHER -> ModEntities.EGYPTIAN_ARCHER_ECHO.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
 			case GUANDAO_WARRIOR -> ModEntities.GUANDAO_WARRIOR_ECHO.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
 			case JAPANESE_SAMURAI -> ModEntities.JAPANESE_SAMURAI_ECHO.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
+			case VIKING_BERSERKER -> ModEntities.VIKING_BERSERKER_ECHO.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
 		};
 	}
 

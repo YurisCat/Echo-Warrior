@@ -81,7 +81,12 @@ public final class EchoAccessoryItem1201 extends Item implements EchoSummonerAcc
         TRAINING_NOTES("training_notes", Rarity.COMMON, EffectPolarity.POSITIVE, EffectPolarity.NEGATIVE),
         HAWKEYE_LENS("hawkeye_lens", Rarity.COMMON, EffectPolarity.POSITIVE),
         WINDCHASER_FEATHER("windchaser_feather", Rarity.COMMON, EffectPolarity.POSITIVE),
-        HOLLOW_BIRD_BONE("hollow_bird_bone", Rarity.COMMON, EffectPolarity.POSITIVE, EffectPolarity.NEGATIVE);
+        HOLLOW_BIRD_BONE("hollow_bird_bone", Rarity.COMMON, EffectPolarity.POSITIVE, EffectPolarity.NEGATIVE),
+        VIKING_OATH_ARM_RING("viking_oath_arm_ring", Rarity.UNCOMMON, EffectPolarity.POSITIVE),
+        VIKING_THORS_HAMMER("viking_thors_hammer", Rarity.RARE, EffectPolarity.POSITIVE, EffectPolarity.POSITIVE),
+        VIKING_CLOAK_PIN("viking_cloak_pin", Rarity.COMMON, EffectPolarity.POSITIVE),
+        VIKING_TORTOISE_BROOCH("viking_tortoise_brooch", Rarity.UNCOMMON, EffectPolarity.POSITIVE, EffectPolarity.POSITIVE),
+        VIKING_ANTLER_COMB("viking_antler_comb", Rarity.COMMON, EffectPolarity.POSITIVE);
 
         private final String id;
         private final Rarity rarity;

@@ -1,0 +1,23 @@
+{
+  "viking_hammer_arc": {
+    "subtitle": "subtitles.echo_warrior.viking_hammer_arc",
+    "sounds": [
+      {
+        "name": "echo_warrior:accessory/viking_hammer_arc",
+        "preload": true
+      },
+      {
+        "name": "echo_warrior:accessory/viking_hammer_arc_soft",
+        "preload": true
+      },
+      {
+        "name": "echo_warrior:accessory/viking_hammer_arc_fine",
+        "preload": true
+      },
+      {
+        "name": "echo_warrior:accessory/viking_hammer_arc_split",
+        "preload": true
+      }
+    ]
+  }
+}

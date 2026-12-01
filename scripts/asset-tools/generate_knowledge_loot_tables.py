@@ -59,6 +59,14 @@ CULTURES = {
             "rare": ["substitute_doll_accessory"],
         },
     },
+    "viking": {
+        "relic": "echo_warrior:viking_berserker_relic",
+        "accessories": {
+            "common": ["viking_cloak_pin_accessory", "viking_antler_comb_accessory"],
+            "uncommon": ["viking_oath_arm_ring_accessory", "viking_tortoise_brooch_accessory"],
+            "rare": ["viking_thors_hammer_accessory"],
+        },
+    },
 }
 
 # User-facing category weights are 3 / 3 / 2 / 2 / 1 / 0.5 / 2.
@@ -66,7 +74,6 @@ CULTURES = {
 # culture-specific rarity split integral, including cultures missing a tier.
 WEIGHT_UNIT = 2520
 KNOWLEDGE_TOTAL_WEIGHT = 3 * WEIGHT_UNIT
-KNOWLEDGE_ENTRY_WEIGHT = KNOWLEDGE_TOTAL_WEIGHT // 8
 LEGACY_TOTAL_WEIGHT = 2 * WEIGHT_UNIT
 LEGACY_ENTRY_WEIGHT = LEGACY_TOTAL_WEIGHT // 5
 RELIC_WEIGHT = WEIGHT_UNIT
@@ -111,11 +118,11 @@ def item_entry(name: str, weight: int) -> dict[str, object]:
     return {"type": "minecraft:item", "name": name, "weight": weight}
 
 
-def knowledge_entry(entry_id: str) -> dict[str, object]:
+def knowledge_entry(entry_id: str, weight: int) -> dict[str, object]:
     return {
         "type": "minecraft:item",
         "name": "echo_warrior:knowledge_fragment",
-        "weight": KNOWLEDGE_ENTRY_WEIGHT,
+        "weight": weight,
         "functions": [{
             "function": "minecraft:set_components",
             "components": {"minecraft:custom_data": {"EchoWarriorKnowledgeId": entry_id}},
@@ -124,7 +131,7 @@ def knowledge_entry(entry_id: str) -> dict[str, object]:
 
 
 def load_knowledge_by_culture() -> dict[str, list[str]]:
-    grouped = {culture: [] for culture in (*CULTURES, "viking")}
+    grouped = {culture: [] for culture in CULTURES}
     for path in (PROJECT_DATA / "knowledge/entries.json", MAINLINE_DATA / "knowledge/viking.json"):
         catalog = json.loads(path.read_text(encoding="utf-8"))
         for entry in sorted(catalog["entries"], key=lambda entry: entry["order"]):
@@ -144,12 +151,8 @@ def generate_chest_knowledge_tables(
     mainline_dir = MAINLINE_DATA / "loot_table/gameplay/knowledge_fragment" if output_data == PROJECT_DATA else base_dir
     root_entries = []
     for culture, entry_ids in knowledge_by_culture.items():
-        culture_entries = []
-        for entry_id in entry_ids:
-            entry = knowledge_entry(entry_id)
-            entry["weight"] = 1
-            culture_entries.append(entry)
-        culture_dir = base_dir if culture in CULTURES else mainline_dir
+        culture_entries = [knowledge_entry(entry_id, 1) for entry_id in entry_ids]
+        culture_dir = mainline_dir if culture == "viking" else base_dir
         write_json(culture_dir / f"{culture}.json", {
             "type": "minecraft:chest",
             "pools": [{"rolls": 1, "entries": culture_entries}],
@@ -189,7 +192,11 @@ def main() -> None:
     all_by_rarity = {"common": [], "uncommon": [], "rare": []}
     for culture, config in CULTURES.items():
         entries = [item_entry(name, weight) for name, weight in NEUTRAL_ENTRIES]
-        entries.extend(knowledge_entry(entry_id) for entry_id in knowledge_by_culture[culture])
+        pages = knowledge_by_culture[culture]
+        page_weight, remainder = divmod(KNOWLEDGE_TOTAL_WEIGHT, len(pages))
+        if remainder:
+            raise ValueError(f"{culture} knowledge weight cannot be split evenly among {len(pages)} pages")
+        entries.extend(knowledge_entry(entry_id, page_weight) for entry_id in pages)
         entries.append(item_entry(config["relic"], RELIC_WEIGHT))
         accessory_weights = weighted_accessories(config["accessories"])
         entries.extend(item_entry(name, weight) for name, weight in accessory_weights)
@@ -211,9 +218,11 @@ def main() -> None:
         for rarity, items in config["accessories"].items():
             tagged = [f"echo_warrior:{item}" for item in items]
             culture_values.extend(tagged)
-            all_by_rarity[rarity].extend(tagged)
+            if culture != "viking":  # Viking items already enter these tags through the Viking rarity tags.
+                all_by_rarity[rarity].extend(tagged)
+        culture_data = MAINLINE_DATA if culture == "viking" and output_data == PROJECT_DATA else output_data
         write_json(
-            output_data / f"tags/item/accessories/culture/{culture}.json",
+            culture_data / f"tags/item/accessories/culture/{culture}.json",
             {"replace": False, "values": culture_values},
         )
 

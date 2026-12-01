@@ -18,6 +18,7 @@ import com.yuriscat.echowarrior.client.EgyptianArcherArrowRenderer;
 import com.yuriscat.echowarrior.client.EgyptianArcherEchoRenderer;
 import com.yuriscat.echowarrior.client.GuandaoWarriorEchoRenderer;
 import com.yuriscat.echowarrior.client.JapaneseSamuraiEchoRenderer;
+import com.yuriscat.echowarrior.client.VikingBerserkerEchoRenderer;
 import com.yuriscat.echowarrior.client.KnowledgeReaderScreen;
 import com.yuriscat.echowarrior.client.RecyclerChestRenderer;
 import com.yuriscat.echowarrior.client.RecyclerScreen;
@@ -52,6 +53,13 @@ import java.util.List;
 public final class EchoWarriorFabricClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		var particles = net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry.getInstance();
+		particles.register(com.yuriscat.echowarrior.ModParticles.VIKING_RAGE_WAVE, com.yuriscat.echowarrior.client.VikingFxParticle::provider);
+		particles.register(com.yuriscat.echowarrior.ModParticles.VIKING_HOOK_BITE, com.yuriscat.echowarrior.client.VikingFxParticle::provider);
+		particles.register(com.yuriscat.echowarrior.ModParticles.VIKING_HAMMER_ARC, com.yuriscat.echowarrior.client.VikingHammerArcParticle::provider);
+		particles.register(com.yuriscat.echowarrior.ModParticles.VIKING_ANGER, com.yuriscat.echowarrior.client.VikingAngerParticle::provider);
+		particles.register(com.yuriscat.echowarrior.ModParticles.VIKING_HURT_ANGER, com.yuriscat.echowarrior.client.VikingAngerParticle::provider);
+		particles.register(com.yuriscat.echowarrior.ModParticles.VIKING_RAGE_MOTE, com.yuriscat.echowarrior.client.VikingRageMoteParticle::provider);
         ClientPlayNetworking.registerGlobalReceiver(com.yuriscat.echowarrior.network.EchoProgressionPayload.TYPE, (packet, context) -> context.client().execute(packet::apply));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> com.yuriscat.echowarrior.item.EchoProgressionConfig.resetConnection());
 		ClientPlatformServices.install(payload -> {
@@ -96,6 +104,7 @@ public final class EchoWarriorFabricClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.EGYPTIAN_ARCHER_ECHO, EgyptianArcherEchoRenderer::new);
 		EntityRendererRegistry.register(ModEntities.GUANDAO_WARRIOR_ECHO, GuandaoWarriorEchoRenderer::new);
 		EntityRendererRegistry.register(ModEntities.JAPANESE_SAMURAI_ECHO, JapaneseSamuraiEchoRenderer::new);
+		EntityRendererRegistry.register(ModEntities.VIKING_BERSERKER_ECHO, VikingBerserkerEchoRenderer::new);
 		EntityRendererRegistry.register(ModEntities.EGYPTIAN_ARCHER_ARROW, EgyptianArcherArrowRenderer::new);
 		BlockEntityRenderers.register(ModBlockEntities.RECYCLER_CHEST, RecyclerChestRenderer::new);
 		MenuScreens.register(ModMenus.SUMMONER, SummonerPreviewScreen::new);

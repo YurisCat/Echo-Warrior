@@ -169,7 +169,7 @@ public final class EchoSummonerItem1211 extends Item {
             }
             return SummonResult.LIMIT_REACHED;
         }
-        int summonCost = EchoRelicState1211.summonCost(relic);
+        int summonCost = SummonerFuel1211.summonCost(relic, binding.accessories());
         if (!EchoBindingSystem1211.consumeFuel(serverLevel, stack, summonCost)) {
             if (showActionBarFeedback) {
                 player.displayClientMessage(Component.translatable(

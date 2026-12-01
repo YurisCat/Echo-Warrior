@@ -1,6 +1,7 @@
 package com.yuriscat.echowarrior.world;
 
 import com.yuriscat.echowarrior.ModBlocks;
+import com.yuriscat.echowarrior.ModItems;
 import com.yuriscat.echowarrior.EchoWarrior;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -60,7 +61,7 @@ public final class RedSandSelfTest {
             level.setBlock(pos, ModBlocks.SUSPICIOUS_RED_SAND.defaultBlockState(), 3);
             var brushable = (BrushableBlockEntity)level.getBlockEntity(pos);
             require(brushable != null && brushable.getType().isValid(brushable.getBlockState()), "registered vanilla brushable entity");
-            brushable.setLootTable(BattlefieldCulture.ROMAN.guaranteedLoot(), 42);
+            brushable.setLootTable(BattlefieldCulture.VIKING.guaranteedLoot(), 42);
             var player = new net.minecraft.world.entity.monster.zombie.Zombie(level);
             for (int hit = 0; hit < 10; hit++) {
                 boolean done = brushable.brush(level.getGameTime() + hit * 10L, level, player, Direction.UP, new ItemStack(Items.BRUSH));
@@ -69,7 +70,25 @@ public final class RedSandSelfTest {
             }
             require(level.getBlockState(pos).is(Blocks.RED_SAND) && level.getBlockEntity(pos) == null, "completion restores red sand");
             var drops = level.getEntitiesOfClass(ItemEntity.class, bounds, item -> !previous.contains(item.getUUID()));
-            require(drops.size() == 1 && drops.get(0).getItem().getCount() == 1, "one actual reward");
+            require(drops.size() == 1 && drops.get(0).getItem().getCount() == 1
+                    && drops.get(0).getItem().is(ModItems.VIKING_BERSERKER_RELIC), "one Viking relic from the guaranteed spot");
+            var context = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(pos))
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, player)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, new ItemStack(Items.BRUSH))
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ARCHAEOLOGY);
+            var common = level.getServer().reloadableRegistries().getLootTable(BattlefieldCulture.VIKING.commonLoot());
+            var pages = new HashSet<String>();
+            for (long seed = 1; seed <= 512 && pages.size() < 5; seed++) {
+                for (var stack : common.getRandomItems(context, seed)) {
+                    if (stack.is(ModItems.KNOWLEDGE_FRAGMENT)) {
+                        String id = com.yuriscat.echowarrior.knowledge.KnowledgeStackData.fragmentId(stack).orElseThrow();
+                        require(id.startsWith("viking_"), "common Viking knowledge has its page identity");
+                        pages.add(id);
+                    }
+                }
+            }
+            require(pages.size() == 5, "all five Viking pages come from the loaded archaeology table");
             EchoWarrior.LOGGER.info("RED SAND SELFTEST PASSED generation=red brush=10 loot=1 restore=red-sand");
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot exercise red sand generation", error);

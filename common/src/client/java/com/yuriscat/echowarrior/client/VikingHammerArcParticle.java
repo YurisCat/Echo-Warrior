@@ -24,6 +24,7 @@ public final class VikingHammerArcParticle extends SingleQuadParticle {
 	private VikingHammerArcParticle(ClientLevel level, Vec3 start, Vec3 span, SpriteSet sprites, int shape, boolean flip) {
 		super(level, start.x + span.x * 0.5, start.y + span.y * 0.5, start.z + span.z * 0.5, sprites.first());
 		this.sprites = sprites;
+		VikingHammerFeedbackClientSelfTest.onArcCreated(start, span);
 		this.firstFrame = shape * FRAMES;
 		this.flip = flip;
 		axis = span.normalize().toVector3f();

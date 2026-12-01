@@ -717,7 +717,7 @@ function Assert-Archive {
             'aztec_warrior',
             'egyptian_archer',
             'guandao_warrior',
-            'japanese_samurai'
+            'japanese_samurai', 'viking_berserker'
         )
         $relicIds = $heroIds | ForEach-Object { "${_}_relic" }
         $legacyIds = @('courage_legacy', 'fortitude_legacy', 'purity_legacy', 'wisdom_legacy', 'craft_legacy')
@@ -746,7 +746,9 @@ function Assert-Archive {
             'training_notes_accessory',
             'hawkeye_lens_accessory',
             'windchaser_feather_accessory',
-            'hollow_bird_bone_accessory'
+            'hollow_bird_bone_accessory',
+            'viking_oath_arm_ring_accessory', 'viking_thors_hammer_accessory', 'viking_cloak_pin_accessory',
+            'viking_tortoise_brooch_accessory', 'viking_antler_comb_accessory'
         )
         $simpleTextureItemIds = @(
             'test_echo_summoner',
@@ -756,7 +758,7 @@ function Assert-Archive {
         ) + $relicIds + $legacyIds + $accessoryIds
         $blockItemIds = @('echo_recycler', 'suspicious_grass_block', 'suspicious_dirt', 'suspicious_red_sand')
         $itemIds = @('echo_compass') + $simpleTextureItemIds + $blockItemIds
-        Assert-Condition ($itemIds.Count -eq 44) 'The expected 1.21.1 item catalogue must contain 44 items.'
+        Assert-Condition ($itemIds.Count -eq 50) 'The expected 1.21.1 item catalogue must contain 50 items.'
         foreach ($itemId in $itemIds) {
             $commonEntries += "assets/echo_warrior/models/item/$itemId.json"
         }
@@ -850,6 +852,17 @@ function Assert-Archive {
             $commonEntries += "assets/echo_warrior/textures/gui/summoner/skills/$skillEntry"
         }
 
+        $battlefieldRelics = Get-ArchiveEntryText $archive 'data/echo_warrior/tags/item/battlefield_relics.json' | ConvertFrom-Json
+        foreach ($id in $relicIds) {
+            Assert-Condition ($battlefieldRelics.values -contains "echo_warrior:$id") "$Loader relic is not recyclable: $id"
+        }
+        foreach ($tagName in @('no_knockback', 'bypasses_cooldown')) {
+            $tag = Get-ArchiveEntryText $archive "data/minecraft/tags/damage_type/$tagName.json" | ConvertFrom-Json
+            $damageTypes = @($tag.values | ForEach-Object { if ($_ -is [string]) { $_ } else { $_.id } })
+            Assert-Condition ($damageTypes -contains 'echo_warrior:viking_chain_lightning') `
+                "$Loader Viking hammer arcs must have vanilla $tagName damage behavior."
+        }
+
         foreach ($recipeId in @(
             'test_echo_summoner', 'craft_legacy_repair', 'echo_compass', 'echo_recycler',
             'knowledge_fragment_collection', 'tutorial_manual'
@@ -933,6 +946,12 @@ function Assert-Archive {
             'com/yuriscat/echowarrior/compat/client/GuandaoWarriorRenderer1211.class',
             'com/yuriscat/echowarrior/compat/client/JapaneseSamuraiModel1211.class',
             'com/yuriscat/echowarrior/compat/client/JapaneseSamuraiRenderer1211.class',
+            'com/yuriscat/echowarrior/compat/client/VikingBerserkerRenderer1211.class',
+            'com/yuriscat/echowarrior/compat/client/VikingAxeSweepLayer1211.class',
+            'com/yuriscat/echowarrior/compat/client/VikingHammerFeedbackClientSelfTest1211.class',
+            'data/c/tags/entity_type/bosses.json',
+            'assets/echo_warrior/textures/mob_effect/hook_stun.png',
+            'assets/echo_warrior/textures/mob_effect/hook_armor_break.png',
             'com/yuriscat/echowarrior/compat/client/RecyclerScreen1211.class',
             'com/yuriscat/echowarrior/compat/client/RecyclerChestRenderer1211.class',
             'com/yuriscat/echowarrior/compat/client/RecyclerChestItemRenderer1211.class',
@@ -952,16 +971,16 @@ function Assert-Archive {
 
         foreach ($recipeId in @('test_echo_summoner', 'echo_recycler') + $accessoryIds) {
             $recipeEntry = "data/echo_warrior/recipe/$recipeId.json"
-            $recipe = Get-ArchiveEntryText $archive $recipeEntry | ConvertFrom-Json
+            $recipe = Get-ArchiveEntryText $archive $recipeEntry | ConvertFrom-Json -AsHashtable
             Assert-Condition ($recipe.type -eq 'minecraft:crafting_shaped') `
                 "$Loader $recipeEntry must be a shaped recipe"
             Assert-Condition ($recipe.result.id -eq "echo_warrior:$recipeId") `
                 "$Loader $recipeEntry has the wrong result id"
-            foreach ($ingredient in $recipe.key.PSObject.Properties) {
-                $hasItem = $null -ne $ingredient.Value.item
-                $hasTag = $null -ne $ingredient.Value.tag
+            foreach ($ingredient in $recipe.key.GetEnumerator()) {
+                $hasItem = $ingredient.Value.ContainsKey('item')
+                $hasTag = $ingredient.Value.ContainsKey('tag')
                 Assert-Condition ($hasItem -xor $hasTag) `
-                    "$Loader $recipeEntry key '$($ingredient.Name)' must use a Minecraft 1.21.1 item/tag object"
+                    "$Loader $recipeEntry key '$($ingredient.Key)' must use a Minecraft 1.21.1 item/tag object"
             }
         }
 
@@ -1072,12 +1091,14 @@ function Assert-Archive {
         }
 
         $knowledge = Get-ArchiveEntryText $archive 'data/echo_warrior/knowledge/entries.json' | ConvertFrom-Json
-        Assert-Condition (@($knowledge.entries).Count -eq 40) `
-            "$Loader knowledge catalogue must contain exactly 40 entries."
+        $vikingPages = Get-ArchiveEntryText $archive 'data/echo_warrior/knowledge/viking.json' | ConvertFrom-Json
+        $knowledge.entries = @($knowledge.entries) + @($vikingPages.entries)
+        Assert-Condition (@($knowledge.entries).Count -eq 45) `
+            "$Loader knowledge catalogue must contain exactly 45 entries."
         $illustratedEntries = @($knowledge.entries | Where-Object { $_.illustration_binding -eq 'high' })
-        Assert-Condition ($illustratedEntries.Count -eq 27) `
-            "$Loader knowledge catalogue must contain 27 illustrated entries."
-        $illustrationCount = (@($knowledge.entries | ForEach-Object { @($_.illustrations).Count }) | Measure-Object -Sum).Sum
+        Assert-Condition ($illustratedEntries.Count -eq 29) `
+            "$Loader knowledge catalogue must contain 29 illustrated entries."
+        $illustrationCount = (@($knowledge.entries | ForEach-Object { if ($_.illustrations) { @($_.illustrations).Count } else { 0 } }) | Measure-Object -Sum).Sum
         foreach ($entry in $illustratedEntries) {
             foreach ($illustration in @($entry.illustrations)) {
                 if ($illustration.type -eq 'item') {
@@ -1090,8 +1111,8 @@ function Assert-Archive {
                 }
             }
         }
-        Assert-Condition ($illustrationCount -eq 55) `
-            "$Loader knowledge catalogue must contain 55 illustration bindings."
+        Assert-Condition ($illustrationCount -eq 57) `
+            "$Loader knowledge catalogue must contain 57 illustration bindings."
 
         $compassModel = Get-ArchiveEntryText $archive 'assets/echo_warrior/models/item/echo_compass.json' | ConvertFrom-Json
         Assert-Condition (@($compassModel.overrides).Count -eq 96) `
@@ -1099,14 +1120,15 @@ function Assert-Archive {
 
         $summonerModel = Get-ArchiveEntryText $archive 'assets/echo_warrior/models/item/test_echo_summoner.json' | ConvertFrom-Json
         $summonerOverrides = @($summonerModel.overrides)
-        Assert-Condition ($summonerOverrides.Count -eq 5) `
-            "$Loader summoner model must contain five Shift relic icon overrides."
+        Assert-Condition ($summonerOverrides.Count -eq 6) `
+            "$Loader summoner model must contain six Shift relic icon overrides."
         $expectedRelicModels = @(
             'roman_legionary_relic',
             'aztec_warrior_relic',
             'egyptian_archer_relic',
             'guandao_warrior_relic',
-            'japanese_samurai_relic'
+            'japanese_samurai_relic',
+            'viking_berserker_relic'
         )
         for ($index = 0; $index -lt $expectedRelicModels.Count; $index++) {
             $override = $summonerOverrides[$index]

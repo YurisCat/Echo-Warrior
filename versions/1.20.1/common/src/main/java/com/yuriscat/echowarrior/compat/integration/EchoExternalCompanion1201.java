@@ -43,7 +43,7 @@ public final class EchoExternalCompanion1201 {
         }
         if (!EchoBindingSystem1201.canAddControllerEcho(player.server, player.getUUID(), binding.summonerId()))
             return Result.failed("LIMIT_REACHED");
-        int cost = SummonerFuel1201.summonCost(binding.relic());
+        int cost = SummonerFuel1201.summonCost(binding.relic(), binding.accessories());
         if (binding.fuel() < cost)
             return Result.failed("NOT_ENOUGH_FUEL");
         var result = EchoBindingExternalInvoker1201.echoWarrior$spawn(player.serverLevel(), player, mirror, binding, false, cost);

@@ -21,6 +21,8 @@ public final class EchoWarrior1201Fabric implements ModInitializer {
                 ModContent1201.id("echo_recycler"), com.yuriscat.echowarrior.compat.menu.RecyclerMenu1201::new);
         com.yuriscat.echowarrior.compat.binding.EchoBindingConfig1201.load(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir());
         ModContent1201.entities().forEach((id, type) -> Registry.register(BuiltInRegistries.ENTITY_TYPE, id, type));
+        com.yuriscat.echowarrior.compat.ModParticles1201.register((id, type) -> Registry.register(BuiltInRegistries.PARTICLE_TYPE, id, type));
+        Registry.register(BuiltInRegistries.SOUND_EVENT, ModContent1201.id("viking_hammer_arc"), com.yuriscat.echowarrior.compat.ModSounds1201.VIKING_HAMMER_ARC);
         com.yuriscat.echowarrior.compat.ModEffects1201.effects().forEach((id, effect) -> Registry.register(BuiltInRegistries.MOB_EFFECT, id, effect));
         com.yuriscat.echowarrior.compat.ModEffects1201.bindHolders();
         net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(ModContent1201.ROMAN_LEGIONARY_ECHO,
@@ -31,6 +33,8 @@ public final class EchoWarrior1201Fabric implements ModInitializer {
                 com.yuriscat.echowarrior.compat.entity.GuandaoWarriorEchoEntity1201.createAttributes());
         net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(ModContent1201.JAPANESE_SAMURAI_ECHO,
                 com.yuriscat.echowarrior.compat.entity.JapaneseSamuraiEchoEntity1201.createAttributes());
+        net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(ModContent1201.VIKING_BERSERKER_ECHO,
+                com.yuriscat.echowarrior.compat.entity.VikingBerserkerEchoEntity1201.createAttributes());
         net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(ModContent1201.EGYPTIAN_ARCHER_ECHO,
                 com.yuriscat.echowarrior.compat.entity.EgyptianArcherEchoEntity1201.createAttributes());
         ModContent1201.items().forEach((id, item) -> Registry.register(BuiltInRegistries.ITEM, id, item));

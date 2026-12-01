@@ -41,6 +41,7 @@ public final class ModCreativeTabs {
 							output.accept(new ItemStack(ModItems.EGYPTIAN_ARCHER_RELIC));
 							output.accept(new ItemStack(ModItems.GUANDAO_WARRIOR_RELIC));
 							output.accept(new ItemStack(ModItems.JAPANESE_SAMURAI_RELIC));
+							output.accept(new ItemStack(ModItems.VIKING_BERSERKER_RELIC));
 						})
 						.build()
 		);
@@ -76,6 +77,11 @@ public final class ModCreativeTabs {
 							output.accept(ModItems.HAWKEYE_LENS_ACCESSORY);
 							output.accept(ModItems.WINDCHASER_FEATHER_ACCESSORY);
 							output.accept(ModItems.HOLLOW_BIRD_BONE_ACCESSORY);
+							output.accept(ModItems.VIKING_OATH_ARM_RING_ACCESSORY);
+							output.accept(ModItems.VIKING_THORS_HAMMER_ACCESSORY);
+							output.accept(ModItems.VIKING_CLOAK_PIN_ACCESSORY);
+							output.accept(ModItems.VIKING_TORTOISE_BROOCH_ACCESSORY);
+							output.accept(ModItems.VIKING_ANTLER_COMB_ACCESSORY);
 						})
 						.build()
 		);

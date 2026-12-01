@@ -20,7 +20,6 @@ import com.yuriscat.echowarrior.item.EchoHeroType;
 import com.yuriscat.echowarrior.item.EchoAccessorySystem;
 import com.yuriscat.echowarrior.item.EchoRelicState;
 import com.yuriscat.echowarrior.item.EchoTalentSystem;
-import com.yuriscat.echowarrior.item.SummonerFuel;
 import com.yuriscat.echowarrior.item.TestEchoSummonerItem;
 import com.yuriscat.echowarrior.progress.EchoExperienceSystem;
 import net.minecraft.core.BlockPos;
@@ -818,7 +817,7 @@ public final class JapaneseSamuraiEchoEntity extends PathfinderMob
 	private boolean isEligibleDodgeEvent(ServerLevel level, DamageSource source, float damage) {
 		if (damage <= 0.0F || this.isDeadOrDying() || this.isInvulnerableTo(level, source)) return false;
 		if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
-		if (this.getInvulnerableTime() > 10 && !source.is(DamageTypeTags.BYPASSES_COOLDOWN) && damage <= this.lastHurt) return false;
+		if (this.damageCooldownTime > 10 && !source.is(DamageTypeTags.BYPASSES_COOLDOWN) && damage <= this.lastHurt) return false;
 		return !source.is(DamageTypes.IN_FIRE)
 				&& !source.is(DamageTypes.CAMPFIRE)
 				&& !source.is(DamageTypes.ON_FIRE)
@@ -1298,9 +1297,7 @@ public final class JapaneseSamuraiEchoEntity extends PathfinderMob
 		long now = level.getGameTime();
 		if (this.getHealth() >= this.getMaxHealth() || this.getTarget() != null || action() != ACTION_NONE
 				|| this.tickCount - this.getLastHurtByMobTimestamp() < 100 || now - this.lastNaturalHealAt < 40L) return;
-		if (this.summonerUuid == null
-				|| !EchoBindingSystem.consumeFractionalFuel(level, this.summonerUuid, SummonerFuel.healCost(relic))) return;
-		this.heal(1.0F);
+		if (this.summonerUuid == null || !EchoBindingSystem.tryNaturalHealing(level, this.summonerUuid, this, relic)) return;
 		this.lastNaturalHealAt = now;
 		level.sendParticles(ParticleTypes.SOUL, this.getX(), this.getY() + 1.0, this.getZ(), 2, 0.15, 0.3, 0.15, 0.0);
 	}

@@ -6,6 +6,7 @@ import com.yuriscat.echowarrior.entity.EgyptianArcherEchoEntity;
 import com.yuriscat.echowarrior.entity.EgyptianArcherArrowEntity;
 import com.yuriscat.echowarrior.entity.GuandaoWarriorEchoEntity;
 import com.yuriscat.echowarrior.entity.JapaneseSamuraiEchoEntity;
+import com.yuriscat.echowarrior.entity.VikingBerserkerEchoEntity;
 import com.yuriscat.echowarrior.platform.RegistryRegistrar;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -66,6 +67,15 @@ public final class ModEntities {
 					.noSave()
 					.clientTrackingRange(10)
 	);
+	public static final EntityType<VikingBerserkerEchoEntity> VIKING_BERSERKER_ECHO = register(
+			"viking_berserker_echo",
+			EntityType.Builder.of(VikingBerserkerEchoEntity::new, MobCategory.CREATURE)
+					.sized(0.75F, 1.95F)
+					.eyeHeight(1.60F)
+					.noLootTable()
+					.noSave()
+					.clientTrackingRange(10)
+	);
 	public static final EntityType<EgyptianArcherArrowEntity> EGYPTIAN_ARCHER_ARROW = register(
 			"egyptian_archer_arrow",
 			EntityType.Builder.of(EgyptianArcherArrowEntity::new, MobCategory.MISC)
@@ -88,6 +98,7 @@ public final class ModEntities {
 		registrar.accept(EGYPTIAN_ARCHER_ECHO, EgyptianArcherEchoEntity.createAttributes().build());
 		registrar.accept(GUANDAO_WARRIOR_ECHO, GuandaoWarriorEchoEntity.createAttributes().build());
 		registrar.accept(JAPANESE_SAMURAI_ECHO, JapaneseSamuraiEchoEntity.createAttributes().build());
+		registrar.accept(VIKING_BERSERKER_ECHO, VikingBerserkerEchoEntity.createAttributes().build());
 	}
 
 	private static <T extends net.minecraft.world.entity.Entity> EntityType<T> register(String path, EntityType.Builder<T> builder) {

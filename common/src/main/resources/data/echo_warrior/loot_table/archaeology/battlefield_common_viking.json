@@ -1,0 +1,156 @@
+{
+  "type": "minecraft:archaeology",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_ingot",
+          "weight": 7560
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:courage_legacy",
+          "weight": 1008
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:fortitude_legacy",
+          "weight": 1008
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:purity_legacy",
+          "weight": 1008
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:wisdom_legacy",
+          "weight": 1008
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:craft_legacy",
+          "weight": 1008
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_ingot",
+          "weight": 5040
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:netherite_scrap",
+          "weight": 1260
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:knowledge_fragment",
+          "weight": 1512,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:custom_data": {
+                  "EchoWarriorKnowledgeId": "viking_dublin_longship"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:knowledge_fragment",
+          "weight": 1512,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:custom_data": {
+                  "EchoWarriorKnowledgeId": "viking_hacksilver_arm_ring"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:knowledge_fragment",
+          "weight": 1512,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:custom_data": {
+                  "EchoWarriorKnowledgeId": "viking_mammen_axe"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:knowledge_fragment",
+          "weight": 1512,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:custom_data": {
+                  "EchoWarriorKnowledgeId": "viking_inscribed_hammer"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:knowledge_fragment",
+          "weight": 1512,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:custom_data": {
+                  "EchoWarriorKnowledgeId": "viking_opera_helmet"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:viking_berserker_relic",
+          "weight": 2520
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:viking_cloak_pin_accessory",
+          "weight": 1512
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:viking_antler_comb_accessory",
+          "weight": 1512
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:viking_oath_arm_ring_accessory",
+          "weight": 756
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:viking_tortoise_brooch_accessory",
+          "weight": 756
+        },
+        {
+          "type": "minecraft:item",
+          "name": "echo_warrior:viking_thors_hammer_accessory",
+          "weight": 504
+        }
+      ]
+    }
+  ],
+  "random_sequence": "echo_warrior:archaeology/battlefield_common_viking"
+}

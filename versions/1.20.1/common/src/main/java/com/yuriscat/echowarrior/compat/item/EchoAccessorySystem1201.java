@@ -35,6 +35,7 @@ public final class EchoAccessorySystem1201 {
     private static final ResourceLocation HEALTH_ID = ModContent1201.id("accessory_health");
     private static final ResourceLocation SPEED_ID = ModContent1201.id("accessory_speed");
     private static final ResourceLocation WATER_SPEED_ID = ModContent1201.id("accessory_water_speed");
+    private static final ResourceLocation KNOCKBACK_ID = ModContent1201.id("accessory_knockback_resistance");
     private static final int DAY_NIGHT_HEAL_INTERVAL_TICKS = 50;
     private static final Map<AttackWindow, Boolean> CRITICAL_WINDOWS = new HashMap<>();
     private static final Map<AttackWindow, Boolean> HEAL_WINDOWS = new HashMap<>();
@@ -59,6 +60,8 @@ public final class EchoAccessorySystem1201 {
                 AttributeModifier.Operation.ADDITION);
         applyModifier(living.getAttribute(Attributes.MAX_HEALTH), HEALTH_ID, maximumHealthBonus(accessories, living.getAttributeBaseValue(Attributes.MAX_HEALTH)),
                 AttributeModifier.Operation.ADDITION);
+        applyModifier(living.getAttribute(Attributes.KNOCKBACK_RESISTANCE), KNOCKBACK_ID,
+                contains(accessories, ModContent1201.VIKING_CLOAK_PIN_ACCESSORY) ? 0.30 : 0, AttributeModifier.Operation.ADDITION);
         applyModifier(living.getAttribute(Attributes.MOVEMENT_SPEED), SPEED_ID, movementMultiplier(accessories) - 1.0,
                 AttributeModifier.Operation.MULTIPLY_BASE);
         living.setHealth(Math.min(previousHealth, living.getMaxHealth()));
@@ -77,6 +80,7 @@ public final class EchoAccessorySystem1201 {
 
     public static void tickLevel(ServerLevel level) {
         long now = level.getGameTime();
+        VikingAccessoryCombat1201.flushLightning(level);
         CRITICAL_WINDOWS.keySet().removeIf(key -> key.tick < now - 2L);
         HEAL_WINDOWS.keySet().removeIf(key -> key.tick < now - 2L);
         for (Entity entity : level.getAllEntities()) {
@@ -124,6 +128,8 @@ public final class EchoAccessorySystem1201 {
     /** Applies direct-attack critical damage before vanilla armor mitigation. */
     public static float modifyOutgoingDamage(LivingEntity victim, ServerLevel level, DamageSource source, float amount) {
         EchoWarriorEntity1201 echo = resolveAttackingEcho(source);
+        if (echo != null && isDirectAttack(source, echo) && has(echo, ModContent1201.VIKING_OATH_ARM_RING_ACCESSORY)
+                && VikingAccessoryCombat1201.isOathTarget(echo, victim)) amount *= 1.3F;
         if (echo == null || amount <= 0.0F || !has(echo, ModContent1201.CRACK_RING_HAMMER_CHARM_ACCESSORY)
                 || !isDirectAttack(source, echo)) return amount;
         AttackWindow window = attackWindow(echo, source, level.getGameTime());
@@ -159,8 +165,9 @@ public final class EchoAccessorySystem1201 {
         if (echo.livingEntity().getRandom().nextFloat() < 0.30F) echo.livingEntity().heal(bloodPactHealAmount(echo.livingEntity().getMaxHealth()));
     }
 
-    private static boolean isDirectAttack(DamageSource source, EchoWarriorEntity1201 echo) {
-        if (source.is(ModDamageTypes1201.SPIKED_ARMOR_REFLECTION)
+    static boolean isDirectAttack(DamageSource source, EchoWarriorEntity1201 echo) {
+        if (source.is(ModDamageTypes1201.VIKING_CHAIN_LIGHTNING) || source.is(ModDamageTypes1201.QUETZALCOATL_CURSE)
+                || source.is(ModDamageTypes1201.SPIKED_ARMOR_REFLECTION)
                 || source.is(ModDamageTypes1201.BLEEDING)
                 || source.is(ModDamageTypes1201.OBSIDIAN_WOUND)
                 || source.is(DamageTypeTags.IS_EXPLOSION)) return false;
@@ -202,7 +209,7 @@ public final class EchoAccessorySystem1201 {
     public static void reflectMeleeDamage(EchoWarriorEntity1201 echo, ServerLevel level,
                                           DamageSource source, float previousHealth) {
         float actualHealthDamage = previousHealth - echo.livingEntity().getHealth();
-        if (actualHealthDamage <= 0.0F || source.is(ModDamageTypes1201.SPIKED_ARMOR_REFLECTION)
+        if (actualHealthDamage <= 0.0F || source.is(ModDamageTypes1201.VIKING_CHAIN_LIGHTNING) || source.is(ModDamageTypes1201.SPIKED_ARMOR_REFLECTION)
                 || source.is(DamageTypeTags.IS_PROJECTILE) || source.is(DamageTypeTags.IS_EXPLOSION)
                 || source.is(DamageTypes.MAGIC) || source.is(DamageTypeTags.BYPASSES_ARMOR)) return;
         Entity attacker = source.getEntity();
@@ -287,7 +294,7 @@ public final class EchoAccessorySystem1201 {
         return Math.max(0.0F, decoratedMaximumHealth * 0.10F);
     }
 
-    private static boolean contains(List<ItemStack> accessories, Item item) {
+    static boolean contains(List<ItemStack> accessories, Item item) {
         return accessories.stream().anyMatch(stack -> stack.is(item));
     }
 

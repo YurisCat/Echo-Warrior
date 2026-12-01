@@ -29,6 +29,8 @@ public final class ModEffects1201 {
     public static MobEffect OBSIDIAN_WOUND;
     public static MobEffect BLEEDING;
 
+    public static final MobEffect HOOK_STUN = effect("hook_stun", new com.yuriscat.echowarrior.compat.entity.VikingControl1201(false));
+    public static final MobEffect HOOK_ARMOR_BREAK = effect("hook_armor_break", new com.yuriscat.echowarrior.compat.entity.VikingControl1201(true));
     private ModEffects1201() { }
 
     public static Map<ResourceLocation, MobEffect> effects() { return Map.copyOf(EFFECTS); }

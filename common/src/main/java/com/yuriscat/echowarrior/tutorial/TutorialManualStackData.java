@@ -18,6 +18,7 @@ public final class TutorialManualStackData {
 		int page = tag.getIntOr(BOOKMARK, 0);
 		// In the original 44-page edition the four credit pages started at index 40.
 		if (page >= 40) page = TutorialManualCatalog.indexOf("thanks") + Math.min(3, page - 40);
+		else if (page >= TutorialManualCatalog.indexOf("viking_berserker")) page++;
 		return Math.clamp(page, 0, TutorialManualCatalog.pageCount() - 1);
 	}
 

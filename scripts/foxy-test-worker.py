@@ -86,9 +86,10 @@ def package(destination: Path, versions: list[str], tbf_forge: Path | None = Non
     new_files = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=ROOT).decode("utf-8").split("\0")
     selected = {name for name in tracked if name in root_files or name.startswith(prefixes)}
     selected.update(name for name in new_files if name.startswith(("common/src/", "versions/"))
-                    and Path(name).suffix in (".java", ".json", ".png", ".gradle", ".properties"))
+                    and Path(name).suffix in (".java", ".json", ".png", ".ogg", ".gradle", ".properties"))
     selected.update(name for name in new_files if name in root_files)
     selected.update(name for name in new_files if name in {
+        "scripts/check-viking-release.py",
         "scripts/check-skill-copy.py",
         "scripts/run-skill-update-clients.ps1",
         "scripts/check-summoner-slot-layout.py",

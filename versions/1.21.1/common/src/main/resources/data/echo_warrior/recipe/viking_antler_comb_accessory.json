@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "BTB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:bone"
+    },
+    "T": {
+      "item": "echo_warrior:craft_legacy"
+    }
+  },
+  "result": {
+    "id": "echo_warrior:viking_antler_comb_accessory"
+  }
+}

@@ -22,6 +22,18 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import com.yuriscat.echowarrior.compat.ModParticles1211;
+import java.util.HashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
 
 /** Registered entities, real attribute/effect/damage Mixins, save payloads and range predicates. */
 public final class SkillUpdateSelfTest1211 {
@@ -50,7 +62,7 @@ public final class SkillUpdateSelfTest1211 {
                     && EchoAssistPolicy1211.allowsStoredTarget(level, villager, null, null, 2),
                     "unloaded source still respects Assist mode");
 
-            for (String hero : new String[]{"roman_legionary", "aztec_warrior", "egyptian_archer", "guandao_warrior", "japanese_samurai"}) {
+            for (String hero : new String[]{"roman_legionary", "aztec_warrior", "egyptian_archer", "guandao_warrior", "japanese_samurai", "viking_berserker"}) {
                 EchoWarriorEntity1211 echo = (EchoWarriorEntity1211)create(level, "echo_warrior:" + hero + "_echo", fixtures);
                 ItemStack relic = new ItemStack(BuiltInRegistries.ITEM.get(EchoWarrior1211.id(hero + "_relic")));
                 check(EchoRelicState1211.assistMode(relic) == EchoRelicState1211.AssistMode.SAFE, "old relic defaults to Protect");
@@ -83,6 +95,7 @@ public final class SkillUpdateSelfTest1211 {
             check(close(zombie.getAttributeValue(Attributes.ARMOR), 30), "ordinary armor cap preserved");
             zombie.getAttribute(Attributes.ARMOR).setBaseValue(0);
             testBleeding(level, now, zombie);
+            testViking(level, owner, fixtures);
             testFormation(level, fixtures);
             testGuandaoTooltipSnapshot(level, fixtures);
             testLiveLegionArmor(level, fixtures);
@@ -99,7 +112,7 @@ public final class SkillUpdateSelfTest1211 {
             check(close(EchoSkillScaling1211.remainingArmor(EchoSkillScaling1211.conePenetration(150)), 0)
                     && close(EchoSkillScaling1211.penetrationDamage(EchoSkillScaling1211.conePenetration(150)), 1.1), "overflow penetration");
             check(EchoSkillScaling1211.conePierceChance(200) > 1, "pierce chance has no artificial cap");
-            EchoWarrior1211.LOGGER.info("SKILL UPDATE SELFTEST PASSED heroes=5 assist=3 sources=independent curse=flat reach=contact armor=uncapped tooltip=attributes-only");
+            EchoWarrior1211.LOGGER.info("SKILL UPDATE SELFTEST PASSED heroes=6 assist=3 sources=independent curse=flat reach=contact armor=uncapped tooltip=attributes-only");
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Skill update reflection fixture failed: " + failure + "; cause=" + failure.getCause(), failure);
         } finally {
@@ -107,6 +120,477 @@ public final class SkillUpdateSelfTest1211 {
         }
     }
 
+    private static void testViking(ServerLevel level, ServerPlayer owner, List<LivingEntity> fixtures) throws ReflectiveOperationException {
+        var echo = (VikingBerserkerEchoEntity1211)create(level, "echo_warrior:viking_berserker_echo", fixtures);
+        var cow = create(level, "minecraft:cow", fixtures);
+        var raider = create(level, "minecraft:vindicator", fixtures);
+        echo.setPos(0, 160, 0);
+        cow.setPos(0, 160, 1);
+        raider.setPos(0, 160, 1);
+        raider.getAttribute(Attributes.ARMOR).setBaseValue(0);
+        cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(250);
+        cow.setHealth(250);
+        check(close(echo.attackSpeedMultiplier(), 1), "base attack speed at zero rage");
+        float before = raider.getHealth();
+        echo.setTarget(raider);
+        echo.strike(level, raider);
+        check(close(before - raider.getHealth(), 10.5), "Viking deals 50% extra damage to illagers");
+        echo.setTarget(cow);
+        for (int i = 0; i < 9; i++) {
+            cow.invulnerableTime = 0;
+            before = cow.getHealth();
+            echo.strike(level, cow);
+            check(close(before - cow.getHealth(), 7), "ordinary creature takes normal Viking damage");
+            if (i == 3) check(echo.rage() == 50 && close(echo.attackSpeedMultiplier(), 1.5), "half rage attack speed");
+        }
+        check(echo.rage() == 100 && echo.enraged() && close(echo.attackSpeedMultiplier(), 2), "ten hits enter rage at double speed");
+        long now = level.getGameTime();
+        check(!echo.hurt(level.damageSources().mobAttack(raider), 9), "blessing protects immediately on activation");
+        echo.setHealth(10);
+        echo.tickRage(now + 20);
+        check(echo.rage() == 95 && Math.abs(echo.getHealth() - 10.32F) < 0.001, "rage regeneration uses max HP");
+        cow.invulnerableTime = 0;
+        echo.strike(level, cow);
+        check(echo.rage() == 100 && echo.enraged(), "combat refills active rage");
+        var snapshot = new CompoundTag();
+        echo.writeMigrationState(snapshot);
+        var restored = (VikingBerserkerEchoEntity1211)create(level, "echo_warrior:viking_berserker_echo", fixtures);
+        restored.readMigrationState(snapshot);
+        check(restored.enraged() && restored.rage() == 100, "bound reconstruction retains rage");
+        check(!restored.hurt(level.damageSources().generic(), 4), "reconstruction retains remaining blessing immunity");
+        var attack = level.damageSources().mobAttack(raider);
+        echo.setYBodyRot(0);
+        raider.setPos(0, 160, -1);
+        check(close(echo.getDamageAfterMagicAbsorb(attack, 8), 4), "rage rear melee protection");
+        for (int i = 2; i <= 21; i++) echo.tickRage(now + 20L * i);
+        check(!echo.enraged() && echo.rage() == 0 && echo.attackSpeedMultiplier() == 1, "twenty seconds exhaust full rage and stacks");
+        check(close(echo.getDamageAfterMagicAbsorb(attack, 8), 6), "normal rear melee protection");
+        raider.setPos(0, 160, 1);
+        check(close(echo.getDamageAfterMagicAbsorb(attack, 8), 8), "front damage never protected");
+        var arrow = net.minecraft.world.entity.EntityType.ARROW.create(level);
+        arrow.setDeltaMovement(0, 0, 1);
+        check(close(echo.getDamageAfterMagicAbsorb(level.damageSources().arrow(arrow, raider), 8), 4), "incoming rear arrow uses travel direction");
+        VikingControl1211.apply(raider, true, EchoSkillScaling1211.vikingArmorBreak(7));
+        check(raider.getEffect(ModEffects1211.HOOK_STUN).getDuration() == 20 && raider.getEffect(ModEffects1211.HOOK_ARMOR_BREAK).getAmplifier() == 3,
+                "hook stun and attack-scaled armor break");
+        check(close(EchoSkillScaling1211.vikingLeapDamage(14), 17.5), "attack-scaled leap");
+        check(close(EchoSkillScaling1211.vikingPlunderChance(7, false), 0.05)
+                        && close(EchoSkillScaling1211.vikingPlunderChance(7, true), 0.00625)
+                        && close(EchoSkillScaling1211.vikingPlunderChance(14, false), 0.06)
+                        && close(EchoSkillScaling1211.vikingPlunderChance(14, true), 0.0075),
+                "first and repeat plunder rolls both scale at half their former rates");
+
+        for (String id : new String[]{"sheep", "evoker", "ravager"}) {
+            var mob = create(level, "minecraft:" + id, fixtures);
+            var original = level.getServer().reloadableRegistries().getLootTable(mob.getLootTable());
+            var table = VikingPlunder1211.buildTable(level, original);
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, mob)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, mob.position())
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE, level.damageSources().mobAttack(echo))
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ATTACKING_ENTITY, echo)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DIRECT_ATTACKING_ENTITY, echo)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.LAST_DAMAGE_PLAYER, owner)
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ENTITY);
+            boolean any = false;
+            for (int seed = 1; seed <= 64; seed++) {
+                for (var stack : table.getRandomItems(params, (long)seed)) {
+                    any = true;
+                    check(id.equals("sheep") && stack.is(net.minecraft.world.item.Items.MUTTON)
+                            || id.equals("evoker") && stack.is(net.minecraft.world.item.Items.EMERALD), "steals only looting-eligible entries: " + stack);
+                }
+            }
+            check(any == !id.equals("ravager"), "filtered real loot table for " + id);
+        }
+        testVikingSweep(level, fixtures, now);
+        testVikingAxeReach(level, fixtures, now);
+        testVikingBloodRush(level, fixtures, now);
+        testVikingHookImpact(level, owner, fixtures, now);
+        testVikingHookLedges(level, fixtures, now);
+        UUID first = echo.plunderIdentity(), second = restored.plunderIdentity();
+        var untouched = create(level, "minecraft:cow", fixtures);
+        EchoCombatState1211.of(untouched).recordPlunder(first);
+        var reloaded = create(level, "minecraft:cow", fixtures);
+        loadEntity(level, reloaded, saveEntity(level, untouched));
+        var history = EchoCombatState1211.of(reloaded);
+        check(history.plunderedBy(second, true) && !history.plunderedBy(second, false) && history.plunderedBy(first, false),
+                "shared and individual plunder history survives entity save");
+        check(!EchoCombatState1211.of(create(level, "minecraft:cow", fixtures)).plunderedBy(first, true), "another victim starts fresh");
+        var boss = create(level, "minecraft:wither", fixtures);
+        check(!VikingPlunder1211.eligibleTarget(boss, false) && VikingPlunder1211.eligibleTarget(boss, true)
+                && VikingPlunder1211.eligibleTarget(cow, false) && !VikingPlunder1211.eligibleTarget(owner, true), "boss toggle and player exclusion");
+        EchoWarrior1211.LOGGER.info("VIKING COMBAT SELFTEST PASSED sweep=35% rage-cap=30 speed=1-2.5 siphon=per-victim haste=per-swing blessing=20/8 plunder=shared-personal-boss hook-impact=75% rage-particles=1,1 cast-facing=tracked hook-range=4/5.5 hook-refund=10/20 axe-reach=75% hook-ledge=2");
+    }
+
+    private static void testVikingAxeReach(ServerLevel level, List<LivingEntity> fixtures, long now) throws ReflectiveOperationException {
+        var echo = (VikingBerserkerEchoEntity1211)create(level, "echo_warrior:viking_berserker_echo", fixtures);
+        echo.setPos(8, 254, 8);
+        level.getChunkAt(echo.blockPosition());
+        var target = create(level, "minecraft:husk", fixtures);
+        var inner = create(level, "minecraft:husk", fixtures);
+        var outer = create(level, "minecraft:husk", fixtures);
+        for (var mob : List.of(target, inner, outer)) {
+            mob.setPos(echo.position());
+            mob.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            check(level.addFreshEntity(mob), "place axe reach fixture");
+        }
+        var tick = echo.getClass().getDeclaredMethod("tickCombat", ServerLevel.class, long.class);
+        tick.setAccessible(true);
+        echo.setTarget(target);
+        target.setPos(echo.position().add(0, 0, 2.11));
+        tick.invoke(echo, level, now);
+        check(!echo.hasDirectedAction(), "ordinary axe waits outside 2.10");
+        target.setPos(echo.position().add(1.50, 0, 1.50));
+        check(!echo.isWithinMeleeAttackRange(target), "AI keeps approaching outside diagonal axe reach");
+        target.setPos(echo.position().add(0, 0, 2.09));
+        tick.invoke(echo, level, now + 1);
+        check(echo.hasDirectedAction(), "ordinary axe starts within 2.10");
+        inner.setPos(echo.position().add(0, 0, 1.98));
+        outer.setPos(echo.position().add(0, 0, 2.00));
+        target.setPos(echo.position().add(0, 0, 2.48));
+        tick.invoke(echo, level, now + 9);
+        check(target.getHealth() == target.getMaxHealth(), "main target can escape past 2.475 during windup");
+        check(close(inner.getMaxHealth() - inner.getHealth(), 2.45) && outer.getHealth() == outer.getMaxHealth(),
+                "1.98 is swept and 2.00 is out of range on a 0.6-wide target");
+        target.setPos(echo.position().add(0, 0, 2.09));
+        tick.invoke(echo, level, now + 60);
+        target.setPos(echo.position().add(0, 0, 2.47));
+        tick.invoke(echo, level, now + 68);
+        check(close(target.getMaxHealth() - target.getHealth(), 7), "opposite axe still hits a retreating target within 2.475");
+        var start = echo.getClass().getDeclaredMethod("start", int.class, long.class, int.class, int.class, LivingEntity.class, float.class);
+        start.setAccessible(true);
+        target.setPos(echo.position().add(0, 0, 3.29));
+        target.invulnerableTime = 0;
+        start.invoke(echo, 4, now + 90, 24, 16, target, 1F);
+        float health = target.getHealth();
+        echo.strike(level, target);
+        check(close(health - target.getHealth(), EchoSkillScaling1211.vikingLeapDamage(7)), "Blood Rush retains its own contact distance");
+    }
+
+    private static void testVikingHookLedges(ServerLevel level, List<LivingEntity> fixtures, long now) throws ReflectiveOperationException {
+        record Terrain(String name, double height, int platformEndZ, boolean roof, double expectedY, double expectedZ) {}
+        var cases = List.of(
+                new Terrain("flat", 0, 10, false, 0, 9.95),
+                new Terrain("bottom slab", 0.5, 10, false, 0.5, 9.95),
+                new Terrain("one block", 1, 10, false, 1, 9.95),
+                new Terrain("two blocks", 2, 10, false, 2, 9.95),
+                new Terrain("exposed edge", 2, 8, false, 0, 9.95),
+                new Terrain("low ceiling", 2, 10, true, 0, 11.30),
+                new Terrain("three blocks", 3, 8, false, 0, 12.40));
+        int baseY = 265;
+        level.getChunkAt(new BlockPos(8, baseY, 8));
+        var original = new HashMap<BlockPos, BlockState>();
+        var tick = VikingBerserkerEchoEntity1211.class.getDeclaredMethod("tickCombat", ServerLevel.class, long.class);
+        tick.setAccessible(true);
+        try {
+            for (var terrain : cases) {
+                for (var cursor : BlockPos.betweenClosed(7, baseY - 1, 6, 9, baseY + 5, 14)) {
+                    int dy = cursor.getY() - baseY, z = cursor.getZ();
+                    var block = Blocks.AIR;
+                    if (dy == -1 || z <= terrain.platformEndZ() && dy < (int)terrain.height()
+                            || terrain.roof() && z == 11 && dy == 3) block = Blocks.STONE;
+                    else if (z <= terrain.platformEndZ() && dy == 0 && terrain.height() == 0.5) block = Blocks.STONE_SLAB;
+                    var previous = level.getBlockState(cursor);
+                    if (previous != block.defaultBlockState()) {
+                        original.putIfAbsent(cursor.immutable(), previous);
+                        level.setBlockAndUpdate(cursor, block.defaultBlockState());
+                    }
+                }
+                var echo = (VikingBerserkerEchoEntity1211)create(level, "echo_warrior:viking_berserker_echo", fixtures);
+                var mob = create(level, "minecraft:husk", fixtures);
+                echo.setPos(8.5, baseY + terrain.height(), 8.5);
+                mob.setPos(8.5, baseY, 12.4);
+                echo.setOnGround(true);
+                mob.setOnGround(true);
+                mob.getAttribute(Attributes.ARMOR).setBaseValue(0);
+                check(level.addFreshEntity(mob), "place hook ledge fixture");
+                echo.setTarget(mob);
+                tick.invoke(echo, level, now);
+                boolean cast = terrain.height() <= 2;
+                check((echo.skillStatus(now).hookRemaining() > 0) == cast, terrain.name() + " hook eligibility");
+                for (int t = 1; t <= 16; t++) tick.invoke(echo, level, now + t);
+                check(close(mob.getY() - baseY, terrain.expectedY()) && close(mob.getZ(), terrain.expectedZ()),
+                        terrain.name() + " hook landed at " + mob.position());
+                check(level.noCollision(mob, mob.getBoundingBox()) && mob.hasEffect(ModEffects1211.HOOK_STUN) == cast,
+                        terrain.name() + " collision and stun");
+                double expectedDamage = terrain.expectedZ() == 9.95 ? 5.25 : 0;
+                check(close(mob.getMaxHealth() - mob.getHealth(), expectedDamage), terrain.name() + " hook damage");
+                mob.discard();
+            }
+        } finally {
+            original.forEach(level::setBlockAndUpdate);
+        }
+    }
+
+    private static void testVikingBloodRush(ServerLevel level, List<LivingEntity> fixtures, long now) {
+        var echo = (VikingBerserkerEchoEntity1211)create(level, "echo_warrior:viking_berserker_echo", fixtures);
+        double baseSpeed = echo.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        check(echo.hurt(level.damageSources().generic(), 2), "Blood Rush requires actual damage");
+        check(close(echo.getAttributeValue(Attributes.MOVEMENT_SPEED), baseSpeed * 1.8), "Blood Rush starts at +80%");
+        var saved = new CompoundTag();
+        echo.writeMigrationState(saved);
+        var restored = (VikingBerserkerEchoEntity1211)create(level, "echo_warrior:viking_berserker_echo", fixtures);
+        restored.readMigrationState(saved);
+        double[] multipliers = {1.80, 1.45, 1.20, 1.05, 1.00};
+        for (int t = 0; t <= 40; t += 10) {
+            restored.updateRushSpeed(now + t);
+            check(close(restored.getAttributeValue(Attributes.MOVEMENT_SPEED), baseSpeed * multipliers[t / 10]), "Blood Rush curve tick " + t);
+            var status = restored.skillStatus(now + t);
+            check(status.rushRemaining() == 100 - t && status.hookRemaining() == 0, "independent Blood Rush cooldown");
+        }
+        var old = saved.copy();
+        old.remove("RushSpeedEnds");
+        echo.readMigrationState(old);
+        check(close(echo.getAttributeValue(Attributes.MOVEMENT_SPEED), baseSpeed), "old cooldown alone never starts a speed burst");
+        saved.putLong("HookReady", now + 160);
+        saved.putInt("Rage", 10);
+        saved.putLong("NextDecay", now + 20);
+        var halfway = VikingBerserkerEchoEntity1211.SkillStatus.fromSnapshot(saved, now + 50);
+        check(halfway.rage() == 0 && !halfway.enraged() && halfway.hookRemaining() == 110 && halfway.rushRemaining() == 50,
+                "unloaded Viking skill indicators follow world time");
+        check(close(VikingBerserkerEchoEntity1211.SkillStatus.cooldownProgress(2, 70, 50), 0.5)
+                        && close(VikingBerserkerEchoEntity1211.SkillStatus.cooldownProgress(1, 80, 0), 0.5)
+                        && close(VikingBerserkerEchoEntity1211.SkillStatus.cooldownProgress(4, 60, 50), 1),
+                "each cooldown fills only its own skill icon");
+    }
+
+    private static void testVikingHookImpact(ServerLevel level, ServerPlayer observer, List<LivingEntity> fixtures, long now) throws ReflectiveOperationException {
+        var echo = (VikingBerserkerEchoEntity1211)create(level, "echo_warrior:viking_berserker_echo", fixtures);
+        echo.setPos(8.5, 240, 8);
+        level.getChunkAt(echo.blockPosition());
+        var first = create(level, "minecraft:husk", fixtures);
+        var second = create(level, "minecraft:husk", fixtures);
+        first.setPos(8.5, 240, 13);
+        second.setPos(9.7, 240, 12);
+        check(level.addFreshEntity(first) && level.addFreshEntity(second), "place two hook targets");
+        echo.setTarget(first);
+        var tick = echo.getClass().getDeclaredMethod("tickCombat", ServerLevel.class, long.class);
+        tick.setAccessible(true);
+        List<ClientboundLevelParticlesPacket> angerBursts = new ArrayList<>();
+        var oldConnection = observer.connection;
+        var oldPosition = observer.position();
+        observer.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), observer,
+                CommonListenerCookie.createInitial(observer.getGameProfile(), false)) {
+            @Override public void send(Packet<?> packet) {
+                if (packet instanceof ClientboundLevelParticlesPacket fx && (fx.getParticle() == ModParticles1211.VIKING_ANGER
+                        || fx.getParticle() == ModParticles1211.VIKING_HURT_ANGER))
+                    angerBursts.add(fx);
+            }
+        };
+        observer.setPos(echo.position());
+        level.players().add(observer);
+        try {
+            echo.hurt(level.damageSources().generic(), 2);
+            echo.hurt(level.damageSources().generic(), 2);
+            check(echo.rage() == 5 && angerBursts.size() == 1, "only effective incoming damage emits one initial anger symbol");
+            var oldDirection = create(level, "minecraft:husk", fixtures);
+            oldDirection.setPos(15, 240, 8);
+            check(level.addFreshEntity(oldDirection), "place hook facing control");
+            var windDown = new CompoundTag();
+            echo.writeMigrationState(windDown);
+            windDown.putLong("NextAttack", now + 80);
+            echo.readMigrationState(windDown);
+            first.setPos(12.51, 240, 8);
+            tick.invoke(echo, level, now);
+            check(echo.skillStatus(now).hookRemaining() == 0, "no eligible target leaves Hook Axe ready");
+            first.setPos(12.5, 241.5, 8);
+            second.setPos(11.3, 240, 8.5);
+            var sidestep = create(level, "minecraft:husk", fixtures);
+            sidestep.setPos(11.3, 240, 7.4);
+            var escape = create(level, "minecraft:husk", fixtures);
+            escape.setPos(11.28, 240, 7.8);
+            var outsider = create(level, "minecraft:husk", fixtures);
+            outsider.setPos(8.5, 240, 13);
+            check(level.addFreshEntity(sidestep) && level.addFreshEntity(escape) && level.addFreshEntity(outsider), "place grace controls");
+            echo.setYBodyRot(90);
+            tick.invoke(echo, level, now);
+            check(echo.skillStatus(now).hookRemaining() == 160, "eligible target automatically triggers Hook Axe during normal attack recovery");
+            check(close(Math.abs(net.minecraft.util.Mth.wrapDegrees(echo.yBodyRot - 90)), 48), "a rear target starts a fast partial turn");
+            for (int t = 1; t <= 5; t++) tick.invoke(echo, level, now + t);
+            check(close(net.minecraft.util.Mth.wrapDegrees(echo.yBodyRot + 90), 0), "windup turns body towards first position");
+            first.setPos(8.5, 240, 13.5);
+            second.setPos(8.5, 240, 8.95);
+            sidestep.setPos(11.7, 240, 9.2);
+            escape.setPos(8.5, 240, 13.51);
+            for (int t = 6; t <= 14; t++) tick.invoke(echo, level, now + t);
+            check(close(net.minecraft.util.Mth.wrapDegrees(echo.yBodyRot), 0) && close(echo.getYHeadRot(), echo.yBodyRot),
+                    "body and head follow the moving target before release");
+            tick.invoke(echo, level, now + 15);
+            check(first.getHealth() == first.getMaxHealth() && first.getZ() == 13.5, "no damage during hook windup");
+            tick.invoke(echo, level, now + 16);
+            for (var enemy : List.of(first, second, sidestep)) {
+                check(echo.distanceTo(enemy) < 2.0 && enemy.hasEffect(ModEffects1211.HOOK_STUN)
+                        && enemy.hasEffect(ModEffects1211.HOOK_ARMOR_BREAK), "targets arrive under hook control");
+                check(close(enemy.getMaxHealth() - enemy.getHealth(), 5.25), "the pull hits each target immediately after armor break");
+            }
+            tick.invoke(echo, level, now + 17);
+            check(echo.rage() == 21 && angerBursts.size() == 2, "one injury and one three-target attack send two initial marks");
+            check(close(second.getZ(), 8.95), "a locked target moving into point-blank range is hit without being pushed away");
+            check(!escape.hasEffect(ModEffects1211.HOOK_STUN) && !outsider.hasEffect(ModEffects1211.HOOK_STUN),
+                    "grace ends past 5.5 and cannot acquire an unmarked distant bystander");
+            check(oldDirection.getX() == 15 && oldDirection.getHealth() == oldDirection.getMaxHealth(), "old hook direction cannot pull");
+            check(angerBursts.getFirst().getParticle() == ModParticles1211.VIKING_HURT_ANGER
+                    && angerBursts.get(1).getParticle() == ModParticles1211.VIKING_ANGER,
+                    "injury and outgoing damage preserve separate lifetime profiles");
+            long burstTime = level.getGameTime();
+            echo.tickRageMarks(level, burstTime);
+            check(angerBursts.size() == 2, "secondary marks wait at least one tick");
+            echo.tickRageMarks(level, burstTime + 1);
+            check(angerBursts.size() == 4, "each rage event adds exactly one mark on the next tick");
+            echo.tickRageMarks(level, burstTime + 2);
+            for (var firstMark : angerBursts.subList(0, 2)) {
+                var siblings = angerBursts.stream().filter(fx -> fx.getParticle() == firstMark.getParticle()).toList();
+                check(siblings.size() >= 2 && siblings.size() <= 3, "two or three marks per rage event");
+                for (var sibling : siblings.subList(1, siblings.size())) {
+                    double separation = Math.hypot(sibling.getX() - firstMark.getX(), sibling.getZ() - firstMark.getZ());
+                    check(separation > 0.03 && separation < 0.30, "staggered marks use neighboring launch positions");
+                }
+            }
+            for (var fx : angerBursts) {
+                double radius = Math.hypot(fx.getX() - echo.getX(), fx.getZ() - echo.getZ());
+                check(radius <= echo.getBbWidth() * 0.23 && close(fx.getY(), echo.getBoundingBox().maxY + 0.20 * echo.getScale()),
+                        "each rage mark originates above the head");
+                check(fx.getCount() == 1 && fx.getXDist() == 0 && fx.getYDist() == 0 && fx.getZDist() == 0 && fx.getMaxSpeed() == 0,
+                        "the packet leaves motion to the vanilla angry-villager provider");
+            }
+            int emitted = angerBursts.size();
+            check(close(first.getMaxHealth() - first.getHealth(), 5.25), "no repeat hit on the recovery frame");
+
+            var obstruction = new net.minecraft.core.BlockPos(8, 240, 11);
+            var previousBlock = level.getBlockState(obstruction);
+            try {
+                first.setPos(8.5, 240, 12);
+                tick.invoke(echo, level, now + 159);
+                check(echo.skillStatus(now + 159).hookRemaining() == 1, "cannot recast one tick early");
+                tick.invoke(echo, level, now + 160);
+                check(echo.skillStatus(now + 160).hookRemaining() == 160, "second hook automatically locks at 4 blocks on expiry");
+                first.setPos(8.5, 240, 13.5);
+                first.invulnerableTime = 0;
+                level.setBlockAndUpdate(obstruction, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                tick.invoke(echo, level, now + 176);
+                check(first.getZ() < 13.5 && echo.distanceTo(first) > 3 && close(first.getMaxHealth() - first.getHealth(), 5.25)
+                        && angerBursts.size() == emitted, "blocked pull cannot deliver a melee hit or a rage burst");
+            } finally {
+                level.setBlockAndUpdate(obstruction, previousBlock);
+            }
+            var full = new CompoundTag();
+            full.putInt("Rage", 100);
+            full.putBoolean("Enraged", true);
+            echo.readMigrationState(full);
+            second.invulnerableTime = 0;
+            echo.resolveHits(level, second, List.of());
+            check(angerBursts.size() == emitted, "a full meter cannot emit a gain burst");
+            var relic = new ItemStack(BuiltInRegistries.ITEM.get(EchoWarrior1211.id("viking_berserker_relic")));
+            EchoRelicState1211.toggleSkill(relic, 4);
+            echo.applyRelicState(relic, false);
+            second.invulnerableTime = 0;
+            echo.resolveHits(level, second, List.of());
+            echo.invulnerableTime = 0;
+            echo.hurt(level.damageSources().generic(), 2);
+            check(echo.rage() == 0 && angerBursts.size() == emitted, "disabled rage produces no attack or injury feedback");
+
+            var furious = (VikingBerserkerEchoEntity1211)create(level, "echo_warrior:viking_berserker_echo", fixtures);
+            furious.setPos(echo.position());
+            furious.readMigrationState(full);
+            first.setPos(8.5, 240, 12);
+            second.setPos(9, 240, 11.5);
+            first.invulnerableTime = second.invulnerableTime = 0;
+            float firstHealth = first.getHealth(), secondHealth = second.getHealth();
+            furious.setTarget(first);
+            tick.invoke(furious, level, now);
+            tick.invoke(furious, level, now + 11);
+            int refund = 160 - 11 - furious.skillStatus(now + 11).hookRemaining();
+            check(first.getHealth() < firstHealth && second.getHealth() < secondHealth
+                            && (refund == 10 || refund == 20),
+                    "a damaging frenzy hook discounts its own cooldown once across the entire group");
+        } finally {
+            level.players().remove(observer);
+            observer.connection = oldConnection;
+            observer.setPos(oldPosition);
+        }
+    }
+
+    private static void testVikingSweep(ServerLevel level, List<LivingEntity> fixtures, long now) throws ReflectiveOperationException {
+        var echo = (VikingBerserkerEchoEntity1211)create(level, "echo_warrior:viking_berserker_echo", fixtures);
+        echo.setPos(8, 220, 8);
+        level.getChunkAt(echo.blockPosition());
+        List<LivingEntity> pack = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            var mob = create(level, "minecraft:husk", fixtures);
+            mob.setPos(8 + (i % 3 - 1) * 0.16, 220, 9.4 + (i / 3) * 0.12);
+            mob.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
+            check(level.addFreshEntity(mob), "spawn sweep fixture");
+            pack.add(mob);
+        }
+        var behind = create(level, "minecraft:husk", fixtures);
+        behind.setPos(8, 220, 6);
+        behind.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
+        check(level.addFreshEntity(behind), "spawn rear control");
+        var start = echo.getClass().getDeclaredMethod("start", int.class, long.class, int.class, int.class, LivingEntity.class, float.class);
+        start.setAccessible(true);
+        var tick = echo.getClass().getDeclaredMethod("tickCombat", ServerLevel.class, long.class);
+        tick.setAccessible(true);
+        LivingEntity primary = pack.getFirst();
+        echo.setTarget(primary);
+        start.invoke(echo, 1, now, 18, 8, primary, 1F);
+        tick.invoke(echo, level, now + 8);
+        check(echo.rage() == 30 && close(primary.getMaxHealth() - primary.getHealth(), 7), "sweep primary and 30 rage ceiling");
+        for (var enemy : pack.subList(1, pack.size()))
+            check(close(enemy.getMaxHealth() - enemy.getHealth(), 2.45), "35% on each secondary");
+        check(behind.getHealth() == behind.getMaxHealth(), "axe cannot hit behind");
+        var setup = new CompoundTag();
+        setup.putInt("Rage", 100);
+        setup.putBoolean("Enraged", true);
+        setup.putLong("HookReady", now + 160);
+        echo.readMigrationState(setup);
+        echo.setHealth(5);
+        echo.getRandom().setSeed(631);
+        List<LivingEntity> siphonVictims = new ArrayList<>();
+        for (int i = 0; i < 32; i++) siphonVictims.add(create(level, "minecraft:cow", fixtures));
+        echo.resolveHits(level, null, siphonVictims);
+        check(echo.getHealth() > 5.25F && echo.attackSpeedMultiplier() <= 2.101F, "multiple independent secondary siphons, at most one haste stack");
+        int remaining = echo.skillStatus(now).hookRemaining();
+        check(remaining == 150 || remaining == 140, "one enraged attack rolls one hook refund across all victims");
+        echo.resolveHits(level, null, List.of());
+        check(echo.skillStatus(now).hookRemaining() == remaining, "a miss does not refund Hook Axe");
+        var extra = pack.get(1);
+        var refunds = new java.util.HashSet<Integer>();
+        for (int i = 0; i < 32; i++) {
+            echo.readMigrationState(setup);
+            extra.setHealth(extra.getMaxHealth());
+            extra.invulnerableTime = 0;
+            echo.resolveHits(level, extra, List.of());
+            refunds.add(160 - echo.skillStatus(now).hookRemaining());
+        }
+        check(refunds.equals(java.util.Set.of(10, 20)), "seeded damaging attacks produce both half-second and one-second refunds");
+        setup.putLong("HookReady", now + 5);
+        echo.readMigrationState(setup);
+        extra.invulnerableTime = 0;
+        echo.resolveHits(level, extra, List.of());
+        check(echo.skillStatus(now).hookRemaining() == 0, "partial remaining second refunds to ready");
+        setup.putInt("HasteStacks", 5);
+        echo.readMigrationState(setup);
+        check(close(echo.attackSpeedMultiplier(), 2.5), "five stacks add to full rage speed");
+
+        setup.putInt("Rage", 90);
+        setup.putBoolean("Enraged", false);
+        setup.putLong("HookReady", now + 120);
+        echo.readMigrationState(setup);
+        primary.invulnerableTime = 0;
+        echo.resolveHits(level, primary, List.of());
+        check(echo.skillStatus(now).hookRemaining() == 120, "the strike activating frenzy does not retroactively refund Hook Axe");
+        behind.setDeltaMovement(Vec3.ZERO);
+        tick.invoke(echo, level, now + 7);
+        check(behind.getDeltaMovement().horizontalDistanceSqr() == 0, "wave waits for arms to open");
+        tick.invoke(echo, level, now + 8);
+        check(behind.getDeltaMovement().z < -0.05 && behind.getHealth() == behind.getMaxHealth(), "wave pushes rear enemy outward without damage");
+        behind.setDeltaMovement(Vec3.ZERO);
+        tick.invoke(echo, level, now + 9);
+        check(behind.getDeltaMovement().horizontalDistanceSqr() == 0, "wave fires only once");
+        tick.invoke(echo, level, now + 20);
+        check(echo.hurt(level.damageSources().generic(), 2), "blessing immunity ends with animation");
+    }
     private static void testBleeding(ServerLevel level, long now, LivingEntity target) {
         for (boolean wound : new boolean[]{false, true}) {
             EchoCombatState1211 state = EchoCombatState1211.of(target);

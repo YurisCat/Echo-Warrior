@@ -136,7 +136,7 @@ subprojects {
         }
         // Reuse reviewed source wording without maintaining another divergent translation copy.
         from(new File(repositoryRoot, 'versions/1.21.1/common/src/main/resources/assets/echo_warrior')) {
-            include 'geo/**', 'animations/**', 'textures/entity/**', 'textures/effect/**', 'textures/mob_effect/**', 'blockstates/**', 'models/block/**', 'textures/block/**'
+            include 'particles/**', 'sounds/**', 'sounds.json', 'textures/particle/**', 'textures/gui/knowledge/illustrations/*viking*', 'geo/**', 'animations/**', 'textures/entity/**', 'textures/effect/**', 'textures/mob_effect/**', 'blockstates/**', 'models/block/**', 'textures/block/**'
             exclude 'animations/guandao_warrior_echo.animation.json'
             into 'assets/echo_warrior'
         }
@@ -147,6 +147,9 @@ subprojects {
         from(new File(repositoryRoot, 'versions/1.21.1/common/src/main/resources/data/echo_warrior/tags/item')) {
             include '**/*.json'
             into 'data/echo_warrior/tags/items'
+        }
+        from(new File(repositoryRoot, 'versions/1.21.1/common/src/main/resources/data/echo_warrior/tags/entity_type/viking_raider_targets.json')) {
+            into 'data/echo_warrior/tags/entity_types'
         }
         ['echo_warrior', 'minecraft'].each { namespace ->
             from(new File(repositoryRoot, "versions/1.21.1/common/src/main/resources/data/${namespace}/tags/block")) {

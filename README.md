@@ -1,6 +1,6 @@
 # Echo Warrior
 
-Echo Warrior is a Minecraft mod about recovering relics from ancient battlefields and summoning warrior echoes from the past. Minecraft 26.1.2 remains the complete feature and day-to-day development line. A separately built Minecraft 1.21.1 compatibility line carries the same current gameplay scope through loader- and version-specific adapters. Both lines ship as separate Fabric and NeoForge packages.
+Echo Warrior is a Minecraft mod about recovering relics from ancient battlefields and summoning warrior echoes from the past. Development targets Minecraft 26.1.2. The 0.4.0 candidate brings the Viking Berserker, five Viking accessories and five Viking knowledge pages to Minecraft 26.1.2, 26.3, 1.21.1 and 1.20.1. Each version has its own Fabric package. The second loader is Forge for 1.20.1 and NeoForge for the other three.
 
 Version 0.2.0 adds the complete Minecraft 1.21.1 Fabric and NeoForge compatibility line alongside Minecraft 26.1.2, while retaining the Echo Compass and renewable battlefield archaeology loop, a portable fuelled summoner, five playable Echo Warriors, relic growth and talents, 25 accessories, 40 collectible knowledge pages, the Echo Salvage Chest, an in-game tutorial manual, and a web-first interactive encyclopedia. The stable technical mod ID is `echo_warrior`.
 
@@ -42,7 +42,7 @@ See [`LICENSE`](LICENSE), [`LICENSE-CODE`](LICENSE-CODE), [`LICENSE-ASSETS.md`](
 - Build both packages with `gradlew.bat dualBuild`.
 - Build both Minecraft 1.21.1 packages with `scripts\build-1.21.1.ps1 -Loader Dual`; validate their archive contents with `scripts\check-1.21.1-baseline.ps1`.
 - Run the isolated Minecraft 1.21.1 dedicated-server checks with `scripts\smoke-test-1.21.1-servers.ps1 -Loader Dual` and the sequential Quick Play client checks with `scripts\run-test-client.ps1 -TargetVersion 1.21.1 -Loader <Fabric|NeoForge> -StartupOnly -RequireExistingWorld`.
-- Prepare the two Minecraft 26.1.2 tester JARs, shared checklist, and generated handoff document with `scripts\build-dual-candidate.ps1` or `tools\windows\Build Dual Package.bat`. Formal CurseForge releases use the four-file matrix documented in `docs/CURSEFORGE_RELEASE.md`.
+- Prepare the two Minecraft 26.1.2 tester JARs, shared checklist, and generated handoff document with `scripts\build-dual-candidate.ps1` or `tools\windows\Build Dual Package.bat`. Formal CurseForge releases use the eight-file matrix documented in `docs/CURSEFORGE_RELEASE.md`.
 - The interactive encyclopedia lives in `encyclopedia/`; run it with `tools\windows\Start Local Encyclopedia.bat`.
 - Runtime worlds under `run/` and `run-neoforge/`, plus `temporary-delivery/`, are intentionally not tracked by Git.
 - Minecraft 1.21.1 runtime worlds under `versions/1.21.1/run-*` are also intentionally not tracked by Git.

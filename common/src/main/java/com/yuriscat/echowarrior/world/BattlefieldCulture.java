@@ -12,7 +12,8 @@ public enum BattlefieldCulture {
 	AZTEC("aztec"),
 	EGYPTIAN("egyptian"),
 	CHINESE("chinese"),
-	JAPANESE("japanese");
+	JAPANESE("japanese"),
+	VIKING("viking");
 
 	public static final Codec<BattlefieldCulture> CODEC = Codec.STRING.xmap(BattlefieldCulture::fromId, BattlefieldCulture::id);
 	private final String id;

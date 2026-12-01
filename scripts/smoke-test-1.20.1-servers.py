@@ -304,18 +304,20 @@ def run_once(java: str, arguments: list[str], run_dir: Path, attempt: int, timeo
                         and "MENU SELFTEST PASSED" in text
                         and re.search(rf"RELIC EQUIPMENT SELFTEST PASSED checks=\d+ boot={attempt}\b", text)
                         and re.search(r"CREATIVE INSERT SELFTEST PASSED checks=\d+", text)
-                        and re.search(r"HERO LIFECYCLE SELFTEST PASSED checks=\d+ heroes=5", text)
-                        and "DEPARTURE EFFECTS SELFTEST PASSED heroes=5 modes=item-id-destroy-death packets=24-soul once=true vanilla=unchanged combo=critical" in text
+                        and re.search(r"HERO LIFECYCLE SELFTEST PASSED checks=\d+ heroes=6", text)
+                        and "DEPARTURE EFFECTS SELFTEST PASSED heroes=6 modes=item-id-destroy-death packets=24-soul once=true vanilla=unchanged combo=critical" in text
                         and "MELEE REACH SELFTEST PASSED hero=aztec start=4.4 delayed=4.4 reject=4.6 vertical=checked wall=checked" in text
                         and "SKILL UPDATE SELFTEST PASSED" in text
-                        and "FOLLOW SAFETY SELFTEST PASSED heroes=5" in text
+                        and "FOLLOW SAFETY SELFTEST PASSED heroes=6" in text
                         and "ACCESSORY GROWTH SELFTEST PASSED" in text
-                        and re.search(rf"HERO DISK SELFTEST PASSED boot={attempt} heroes=5 arrow=1 migration=", text)
+                        and "NATURAL HEALING FUEL SELFTEST PASSED heroes=6" in text
+                        and "VIKING ACCESSORIES SELFTEST PASSED" in text
+                        and re.search(rf"HERO DISK SELFTEST PASSED boot={attempt} heroes=6 arrow=1 migration=", text)
                         and "[EchoExternalCompanionSelfTest] PASS" in text
                         and re.search(r"TALENT INTEGRATION SELFTEST PASSED mining=actual-96-to-\d+ trading=actual-discount-and-stock", text)
-                        and re.search(r"BOOKS SELFTEST PASSED checks=\d+ knowledge=40 tutorial=44", text)
+                        and re.search(r"BOOKS SELFTEST PASSED checks=\d+ knowledge=45 tutorial=50", text)
                         and re.search(r"RECYCLER SELFTEST PASSED checks=\d+ transaction=nbt-restored loot=actual sealed=protected", text)
-                        and re.search(r"EXPLORATION SELFTEST PASSED checks=\d+ recipes=31 cultures=5 brushing=actual", text)
+                        and re.search(r"EXPLORATION SELFTEST PASSED checks=\d+ recipes=36 cultures=6 brushing=actual", text)
                         and "EXPLORATION INTEGRATION SELFTEST PASSED placement=actual safety=edited-fluid-tree-slope-unloaded compass=new-instances" in text
                         and "BATTLEFIELD SNOW SELFTEST PASSED layers=1-8 placement=actual cover=preserved solid-snow=untouched" in text
                         and "BATTLEFIELD SPACING SELFTEST PASSED" in text

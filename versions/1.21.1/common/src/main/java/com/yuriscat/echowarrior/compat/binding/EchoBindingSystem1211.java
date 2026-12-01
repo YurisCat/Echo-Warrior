@@ -538,6 +538,7 @@ public final class EchoBindingSystem1211 {
             case AZTEC_WARRIOR -> ModContent1211.AZTEC_WARRIOR_ECHO.create(level);
             case GUANDAO_WARRIOR -> ModContent1211.GUANDAO_WARRIOR_ECHO.create(level);
             case JAPANESE_SAMURAI -> ModContent1211.JAPANESE_SAMURAI_ECHO.create(level);
+            case VIKING_BERSERKER -> ModContent1211.VIKING_BERSERKER_ECHO.create(level);
             case EGYPTIAN_ARCHER -> ModContent1211.EGYPTIAN_ARCHER_ECHO.create(level);
         };
     }
@@ -653,6 +654,20 @@ public final class EchoBindingSystem1211 {
         if (binding == null || !binding.consumeFuel(amount)) return false;
         data.setDirty();
         return true;
+    }
+
+    public static boolean tryNaturalHealing(ServerLevel level, UUID summonerId, LivingEntity echo, ItemStack relic) {
+        var binding = EchoBindingSavedData1211.get(level.getServer()).get(summonerId);
+        if (binding == null || !echo.isAlive()) return false;
+        float before = echo.getHealth(), requested = Math.min(1.0F, echo.getMaxHealth() - before);
+        double unitCost = com.yuriscat.echowarrior.compat.item.SummonerFuel1211.healCost(relic, binding.accessories());
+        if (requested <= 0 || !binding.canConsumeFractionalFuel(requested * unitCost)) return false;
+        echo.heal(requested);
+        float restored = echo.getHealth() - before;
+        if (restored <= 0) return false;
+        if (consumeFractionalFuel(level, summonerId, restored * unitCost)) return true;
+        echo.setHealth(before);
+        return false;
     }
 
     public static boolean consumeFractionalFuel(ServerLevel level, UUID summonerId, double amount) {

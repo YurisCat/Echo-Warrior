@@ -17,6 +17,12 @@ public final class SummonerFuel1211 {
         return EchoRelicState1211.summonCost(relic);
     }
 
+    public static int costPercent(ItemStack relic, java.util.List<ItemStack> accessories) {
+        int base = EchoRelicState1211.summonCostPercent(relic);
+        return EchoAccessorySystem1211.contains(accessories, com.yuriscat.echowarrior.compat.ModContent1211.VIKING_ANTLER_COMB_ACCESSORY) ? base * 80 / 100 : base;
+    }
+    public static int summonCost(ItemStack relic, java.util.List<ItemStack> accessories) { return costPercent(relic, accessories); }
+    public static double healCost(ItemStack relic, java.util.List<ItemStack> accessories) { return 2.0 * costPercent(relic, accessories) / 100.0; }
     public static double healCost(ItemStack relic) {
         return EchoRelicState1211.naturalHealingCost(relic, 2);
     }

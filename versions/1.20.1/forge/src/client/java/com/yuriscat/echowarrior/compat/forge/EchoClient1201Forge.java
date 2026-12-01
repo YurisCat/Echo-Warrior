@@ -9,12 +9,21 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 @Mod.EventBusSubscriber(modid = EchoWarrior1201.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class EchoClient1201Forge {
+    @SubscribeEvent public static void particles(net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_HAMMER_ARC, com.yuriscat.echowarrior.compat.client.VikingHammerArcParticle1201::provider);
+        event.registerSpriteSet(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_RAGE_WAVE, com.yuriscat.echowarrior.compat.client.VikingFxParticle1201::provider);
+        event.registerSpriteSet(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_HOOK_BITE, com.yuriscat.echowarrior.compat.client.VikingFxParticle1201::provider);
+        event.registerSpriteSet(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_ANGER, com.yuriscat.echowarrior.compat.client.VikingAngerParticle1201::provider);
+        event.registerSpriteSet(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_HURT_ANGER, com.yuriscat.echowarrior.compat.client.VikingAngerParticle1201::provider);
+        event.registerSpriteSet(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_RAGE_MOTE, com.yuriscat.echowarrior.compat.client.VikingRageMoteParticle1201::provider);
+    }
     @SubscribeEvent public static void renderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(com.yuriscat.echowarrior.compat.ModContent1201.RECYCLER_CHEST, com.yuriscat.echowarrior.compat.client.RecyclerChestRenderer1201::new);
         event.registerEntityRenderer(com.yuriscat.echowarrior.compat.ModContent1201.ROMAN_LEGIONARY_ECHO, com.yuriscat.echowarrior.compat.client.RomanLegionaryRenderer1201::new);
         event.registerEntityRenderer(com.yuriscat.echowarrior.compat.ModContent1201.AZTEC_WARRIOR_ECHO, com.yuriscat.echowarrior.compat.client.AztecWarriorRenderer1201::new);
         event.registerEntityRenderer(com.yuriscat.echowarrior.compat.ModContent1201.GUANDAO_WARRIOR_ECHO, com.yuriscat.echowarrior.compat.client.GuandaoWarriorRenderer1201::new);
         event.registerEntityRenderer(com.yuriscat.echowarrior.compat.ModContent1201.JAPANESE_SAMURAI_ECHO, com.yuriscat.echowarrior.compat.client.JapaneseSamuraiRenderer1201::new);
+        event.registerEntityRenderer(com.yuriscat.echowarrior.compat.ModContent1201.VIKING_BERSERKER_ECHO, com.yuriscat.echowarrior.compat.client.VikingBerserkerRenderer1201::new);
         event.registerEntityRenderer(com.yuriscat.echowarrior.compat.ModContent1201.EGYPTIAN_ARCHER_ECHO, com.yuriscat.echowarrior.compat.client.EgyptianArcherRenderer1201::new);
         event.registerEntityRenderer(com.yuriscat.echowarrior.compat.ModContent1201.EGYPTIAN_ARCHER_ARROW, com.yuriscat.echowarrior.compat.client.EgyptianArcherArrowRenderer1201::new);
     }

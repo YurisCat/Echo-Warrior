@@ -5,6 +5,7 @@ import com.yuriscat.echowarrior.compat.entity.GuandaoWarriorEchoEntity1211;
 import com.yuriscat.echowarrior.compat.entity.EgyptianArcherArrowEntity1211;
 import com.yuriscat.echowarrior.compat.entity.EgyptianArcherEchoEntity1211;
 import com.yuriscat.echowarrior.compat.entity.JapaneseSamuraiEchoEntity1211;
+import com.yuriscat.echowarrior.compat.entity.VikingBerserkerEchoEntity1211;
 import com.yuriscat.echowarrior.compat.entity.RomanLegionaryEchoEntity1211;
 import com.yuriscat.echowarrior.compat.block.RecyclerChestBlock1211;
 import com.yuriscat.echowarrior.compat.block.StableBrushableBlock1211;
@@ -57,6 +58,7 @@ public final class ModContent1211 {
     public static final String EGYPTIAN_RELIC_ID = "egyptian_archer_relic";
     public static final String GUANDAO_RELIC_ID = "guandao_warrior_relic";
     public static final String JAPANESE_RELIC_ID = "japanese_samurai_relic";
+    public static final String VIKING_RELIC_ID = "viking_berserker_relic";
     public static final String SUMMONER_ID = "test_echo_summoner";
     public static final String ECHO_COMPASS_ID = "echo_compass";
     public static final String KNOWLEDGE_FRAGMENT_ID = "knowledge_fragment";
@@ -66,6 +68,7 @@ public final class ModContent1211 {
     public static final String AZTEC_ENTITY_ID = "aztec_warrior_echo";
     public static final String GUANDAO_ENTITY_ID = "guandao_warrior_echo";
     public static final String JAPANESE_ENTITY_ID = "japanese_samurai_echo";
+    public static final String VIKING_ENTITY_ID = "viking_berserker_echo";
     public static final String EGYPTIAN_ENTITY_ID = "egyptian_archer_echo";
     public static final String EGYPTIAN_ARROW_ENTITY_ID = "egyptian_archer_arrow";
     public static final String SUMMONER_MENU_ID = "summoner";
@@ -116,6 +119,7 @@ public final class ModContent1211 {
     public static final EchoRelicItem1211 EGYPTIAN_ARCHER_RELIC = relic(EGYPTIAN_RELIC_ID, EchoHeroType1211.EGYPTIAN_ARCHER);
     public static final EchoRelicItem1211 GUANDAO_WARRIOR_RELIC = relic(GUANDAO_RELIC_ID, EchoHeroType1211.GUANDAO_WARRIOR);
     public static final EchoRelicItem1211 JAPANESE_SAMURAI_RELIC = relic(JAPANESE_RELIC_ID, EchoHeroType1211.JAPANESE_SAMURAI);
+    public static final EchoRelicItem1211 VIKING_BERSERKER_RELIC = relic(VIKING_RELIC_ID, EchoHeroType1211.VIKING_BERSERKER);
     public static final EchoCompassItem1211 ECHO_COMPASS = registerItem(ECHO_COMPASS_ID,
             new EchoCompassItem1211(new Item.Properties().stacksTo(1)));
     public static final KnowledgeFragmentItem1211 KNOWLEDGE_FRAGMENT = registerItem(KNOWLEDGE_FRAGMENT_ID,
@@ -133,6 +137,11 @@ public final class ModContent1211 {
     public static final LegacyItem1211 WISDOM_LEGACY = legacy(WISDOM_LEGACY_ID, LegacyItem1211.LegacyType.WISDOM);
     public static final LegacyItem1211 CRAFT_LEGACY = legacy(CRAFT_LEGACY_ID, LegacyItem1211.LegacyType.CRAFT);
 
+    public static final EchoAccessoryItem1211 VIKING_OATH_ARM_RING_ACCESSORY = accessory("viking_oath_arm_ring_accessory", EchoAccessoryItem1211.AccessoryType.VIKING_OATH_ARM_RING);
+    public static final EchoAccessoryItem1211 VIKING_THORS_HAMMER_ACCESSORY = accessory("viking_thors_hammer_accessory", EchoAccessoryItem1211.AccessoryType.VIKING_THORS_HAMMER);
+    public static final EchoAccessoryItem1211 VIKING_CLOAK_PIN_ACCESSORY = accessory("viking_cloak_pin_accessory", EchoAccessoryItem1211.AccessoryType.VIKING_CLOAK_PIN);
+    public static final EchoAccessoryItem1211 VIKING_TORTOISE_BROOCH_ACCESSORY = accessory("viking_tortoise_brooch_accessory", EchoAccessoryItem1211.AccessoryType.VIKING_TORTOISE_BROOCH);
+    public static final EchoAccessoryItem1211 VIKING_ANTLER_COMB_ACCESSORY = accessory("viking_antler_comb_accessory", EchoAccessoryItem1211.AccessoryType.VIKING_ANTLER_COMB);
     public static final EchoAccessoryItem1211 PLATE_ARMOR_ACCESSORY = accessory(PLATE_ARMOR_ACCESSORY_ID, EchoAccessoryItem1211.AccessoryType.PLATE_ARMOR);
     public static final EchoAccessoryItem1211 CHAINMAIL_ARMOR_ACCESSORY = accessory(CHAINMAIL_ARMOR_ACCESSORY_ID, EchoAccessoryItem1211.AccessoryType.CHAINMAIL_ARMOR);
     public static final EchoAccessoryItem1211 SPIKED_ARMOR_ACCESSORY = accessory(SPIKED_ARMOR_ACCESSORY_ID, EchoAccessoryItem1211.AccessoryType.SPIKED_ARMOR);
@@ -214,6 +223,13 @@ public final class ModContent1211 {
                     .eyeHeight(1.75F)
                     .clientTrackingRange(10)
                     .build(id(JAPANESE_ENTITY_ID).toString()));
+    public static final EntityType<VikingBerserkerEchoEntity1211> VIKING_BERSERKER_ECHO = registerEntity(
+            VIKING_ENTITY_ID,
+            EntityType.Builder.of(VikingBerserkerEchoEntity1211::new, MobCategory.CREATURE)
+                    .sized(0.75F, 1.95F)
+                    .eyeHeight(1.60F)
+                    .clientTrackingRange(10)
+                    .build(id(VIKING_ENTITY_ID).toString()));
     public static final EntityType<EgyptianArcherEchoEntity1211> EGYPTIAN_ARCHER_ECHO = registerEntity(
             EGYPTIAN_ENTITY_ID,
             EntityType.Builder.of(EgyptianArcherEchoEntity1211::new, MobCategory.CREATURE)

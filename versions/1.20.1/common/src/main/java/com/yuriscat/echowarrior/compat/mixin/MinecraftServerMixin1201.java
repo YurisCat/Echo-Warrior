@@ -34,6 +34,7 @@ abstract class MinecraftServerMixin1201 {
         }
         com.yuriscat.echowarrior.compat.binding.EchoBindingSystem1201.tick(server);
         com.yuriscat.echowarrior.compat.entity.EchoAuraAuditSystem1201.tick(server);
+        com.yuriscat.echowarrior.compat.item.EchoProgressionSelfTest1201.tickScheduled(server.overworld());
         com.yuriscat.echowarrior.compat.test.HeroDiskRestartSelfTest1201.tick(server);
         com.yuriscat.echowarrior.compat.integration.EchoExternalCompanionSelfTest1201.tickScheduled(server);
     }

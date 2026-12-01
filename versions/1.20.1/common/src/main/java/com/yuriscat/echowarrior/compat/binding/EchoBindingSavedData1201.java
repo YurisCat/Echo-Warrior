@@ -109,6 +109,12 @@ public final class EchoBindingSavedData1201 extends SavedData {
         private List<ItemStack> contents = java.util.Collections.nCopies(8, ItemStack.EMPTY);
         private int fuel;
         private double fuelFraction;
+        private long hammerReady;
+        private long broochReady;
+        public long hammerReady() { return hammerReady; }
+        public long broochReady() { return broochReady; }
+        public void startHammerCooldown(long now) { hammerReady = now + 60; dirty.run(); }
+        public void startBroochCooldown(long now) { broochReady = now + 240; dirty.run(); }
         private long revision;
         private UUID controllerId;
         private UUID spiritId;
@@ -219,11 +225,16 @@ public final class EchoBindingSavedData1201 extends SavedData {
             return true;
         }
 
+        public boolean canConsumeFractionalFuel(double amount) {
+            double available = fuel - fuelFraction;
+            return !removed && Double.isFinite(amount) && (amount == 0 || amount > 0 && available > 0 && amount <= available + 1.0E-9);
+        }
+
         public boolean consumeFractionalFuel(double amount) {
-            if (removed || !Double.isFinite(amount) || amount < 0) return false;
+            if (!canConsumeFractionalFuel(amount)) return false;
             if (amount == 0) return true;
             double total = fuelFraction + amount;
-            double whole = Math.floor(total + 1.0E-7);
+            double whole = Math.floor(total + 1.0E-9);
             if (whole > fuel) return false;
             changed();
             fuel -= (int) whole;
@@ -296,6 +307,8 @@ public final class EchoBindingSavedData1201 extends SavedData {
             tag.put("Contents", SummonerData1201.serializeContents(contents));
             tag.putInt("Fuel", fuel);
             tag.putDouble("FuelFraction", fuelFraction);
+            tag.putLong("HammerReady", hammerReady);
+            tag.putLong("BroochReady", broochReady);
             tag.putLong("StateRevision", revision);
             if (controllerId != null) tag.putUUID("Controller", controllerId);
             if (spiritId != null) tag.putUUID("Spirit", spiritId);
@@ -314,6 +327,8 @@ public final class EchoBindingSavedData1201 extends SavedData {
             SummonerData1201.serializeContents(slots);
             binding.contents = copyContents(slots);
             binding.fuel = Math.max(0, Math.min(SummonerData1201.FUEL_CAPACITY, tag.getInt("Fuel")));
+            binding.hammerReady = tag.getLong("HammerReady");
+            binding.broochReady = tag.getLong("BroochReady");
             double fraction = tag.getDouble("FuelFraction");
             binding.fuelFraction = Double.isFinite(fraction) ? Math.max(0, Math.min(0.999999999, fraction)) : 0;
             binding.revision = Math.max(0, tag.getLong("StateRevision"));

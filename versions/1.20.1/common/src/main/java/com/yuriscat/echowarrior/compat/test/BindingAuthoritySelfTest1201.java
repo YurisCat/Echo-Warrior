@@ -134,6 +134,15 @@ public final class BindingAuthoritySelfTest1201 {
         check(binding.controllerId().equals(CONTROLLER) && binding.snapshot().equals(moved), "rejected old state preserves control and snapshot");
 
         CompoundTag encoded = data.save(new CompoundTag());
+        var oldFormat = encoded.copy();
+        for (var value : oldFormat.getList("Bindings", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            var record = (CompoundTag)value;
+            record.remove("HammerReady");
+            record.remove("BroochReady");
+        }
+        var legacy = EchoBindingSavedData1201.load(oldFormat).get(binding.summonerId());
+        check(legacy.fuel() == 9 && legacy.fuelFraction() == 0.25 && legacy.hammerReady() == 0 && legacy.broochReady() == 0,
+                "0.3.1 world authority retains fractional fuel and starts with ready Viking accessories");
         EchoBindingSavedData1201 restored = EchoBindingSavedData1201.load(encoded);
         Binding roundTrip = restored.get(binding.summonerId());
         check(roundTrip.matches(newSpirit, secondGeneration) && roundTrip.snapshot().equals(moved)

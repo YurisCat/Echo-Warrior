@@ -126,7 +126,7 @@ public final class LootrArchaeologySelfTest1211 {
                             packet instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket payload
                                     && payload.payload().type().id().getNamespace().equals("lootr")),
                     "actual Lootr completion emitted its client notification");
-            EchoWarrior1211.LOGGER.info("LOOTR ARCHAEOLOGY SELFTEST PASSED pools=12 ordinary=unchanged sand=0-1-10 gravel=0-1-10 rewards=once");
+            EchoWarrior1211.LOGGER.info("LOOTR ARCHAEOLOGY SELFTEST PASSED pools=14 ordinary=unchanged sand=0-1-10 gravel=0-1-10 rewards=once");
         } catch (ReflectiveOperationException error) {
             EchoWarrior1211.LOGGER.error("Actual Lootr archaeology regression failed", error);
             throw new IllegalStateException("Actual Lootr archaeology regression failed: " + error.getCause(), error);

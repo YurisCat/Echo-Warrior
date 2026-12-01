@@ -21,10 +21,45 @@ def sharedResources = tasks.register('stageSharedResources', Sync) {
 	from(rootProject.file('../../common/src/main/resources')) {
 		exclude overridePaths
 	}
+	from(rootProject.file('../../common/src/mainline/resources')) {
+		exclude overridePaths
+	}
 	from(overrides)
 	into(layout.buildDirectory.dir('generated/sharedResources'))
+	doLast {
+		// 26.3 reads singular modifier/condition nodes with a type discriminator.
+		// Leaving the older keys intact silently strips knowledge IDs and item counts.
+		def convertLoot
+		convertLoot = { node ->
+			if (node instanceof List) return node.collect { convertLoot(it) }
+			if (!(node instanceof Map)) return node
+			def converted = [:]
+			node.each { key, value ->
+				if (key == 'functions' || key == 'conditions') {
+					def parts = value.collect { convertLoot(it) }
+					if (parts) {
+						def field = key == 'functions' ? 'modifier' : 'condition'
+						converted[field] = parts.size() == 1 ? parts[0] :
+								(field == 'condition' ? [type: 'minecraft:all_of', terms: parts] : parts)
+					}
+				} else {
+					converted[key in ['function', 'condition'] && value instanceof String ? 'type' : key] = convertLoot(value)
+				}
+			}
+			return converted
+		}
+		fileTree(destinationDir).matching { include 'data/*/loot_table/**/*.json' }.files.each { table ->
+			def original = new groovy.json.JsonSlurper().parse(table, 'UTF-8')
+			def converted = convertLoot(original)
+			if (converted != original) table.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(converted)) + '\n', 'UTF-8')
+		}
+	}
 }
 sourceSets.main.resources.setSrcDirs([sharedResources])
+// ModDev scans the resource roots for access transformers during NeoForm setup.
+tasks.matching { it.name == 'createMinecraftArtifacts' }.configureEach {
+	dependsOn(sharedResources)
+}
 
 neoForge {
 	neoFormVersion = neo_form_version

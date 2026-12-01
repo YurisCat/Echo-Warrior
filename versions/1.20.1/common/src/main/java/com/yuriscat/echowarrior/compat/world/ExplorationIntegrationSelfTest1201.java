@@ -42,13 +42,13 @@ public final class ExplorationIntegrationSelfTest1201 {
             var placement = BattlefieldSystem1201.placeSite(level, center, 8, RandomSource.create(0x201201L), anchor -> true);
             check(placement != null && placement.brushables().size() >= 6 && placement.brushables().size() <= 9,
                     "actual placement has six to nine brushables");
-            // Frozen v0.3.1 flat-world result, including Java's original shuffle and loot RNG order.
+            // The six-culture draw consumes the same RNG step as 0.3.1; coordinates and loot seeds stay identical.
             var legacyPoints = List.of(center.offset(4, 0, -4), center.offset(3, 0, -8), center.offset(-1, 0, -1),
                     center.offset(6, 0, 0), center.offset(-7, 0, 4), center.offset(-1, 0, 1), center.offset(0, 0, -4));
             long[] lootSeeds = {8502159485353709049L, -3478783258350229562L, 6371381551647150368L,
                     9053866097377779691L, -164544534280380954L, -3737833227488607951L, 683887275592306599L};
             check(placement.brushables().equals(legacyPoints) && placement.relic().equals(legacyPoints.get(2))
-                    && placement.culture() == BattlefieldCulture1201.CHINESE, "flat v0.3.1 coordinates, relic and culture");
+                    && placement.culture() == BattlefieldCulture1201.JAPANESE, "legacy flat coordinates and loot RNG, six-culture draw");
             for (int i = 0; i < lootSeeds.length; i++) {
                 check(level.getBlockEntity(legacyPoints.get(i)).saveWithFullMetadata().getLong("LootTableSeed") == lootSeeds[i], "flat loot seed " + i);
             }

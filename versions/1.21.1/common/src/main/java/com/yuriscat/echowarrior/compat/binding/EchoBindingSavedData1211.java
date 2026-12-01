@@ -148,6 +148,11 @@ public final class EchoBindingSavedData1211 extends SavedData {
         public int ticksFrozen() { return this.ticksFrozen; }
         public int airSupply() { return this.airSupply; }
         public CompoundTag migrationState() { return this.migrationState.copy(); }
+        private long hammerReady, broochReady;
+        public long hammerReady() { return hammerReady; }
+        public long broochReady() { return broochReady; }
+        public void startHammerCooldown(long now) { hammerReady = now + 60; markStateChanged(); }
+        public void startBroochCooldown(long now) { broochReady = now + 240; markStateChanged(); }
         public int fuel() { return this.fuel; }
         public boolean fuelInitialized() { return this.fuelInitialized; }
         public double fuelFraction() { return this.fuelFraction; }
@@ -195,13 +200,17 @@ public final class EchoBindingSavedData1211 extends SavedData {
             return true;
         }
 
+        public boolean canConsumeFractionalFuel(double amount) {
+            double available = this.fuel - this.fuelFraction;
+            return amount == 0 || (amount > 0 && available > 0 && amount <= available + 1.0E-9);
+        }
         public boolean consumeFractionalFuel(double amount) {
-            if (amount <= 0.0) return true;
+            if (!canConsumeFractionalFuel(amount)) return false;
+            if (amount == 0) return true;
             double total = this.fuelFraction + amount;
-            int whole = (int)Math.floor(total + 1.0E-7);
-            if (this.fuel < whole) return false;
+            int whole = (int)Math.floor(total + 1.0E-9);
             this.fuel -= whole;
-            this.fuelFraction = total - whole;
+            this.fuelFraction = Math.max(0, total - whole);
             markStateChanged();
             return true;
         }
@@ -438,6 +447,8 @@ public final class EchoBindingSavedData1211 extends SavedData {
             tag.putInt("EnabledSkills", this.enabledSkills);
             tag.putInt("ShieldCharges", this.shieldCharges);
             tag.putLong("ShieldChargeTime", this.shieldChargeTime);
+            tag.putLong("HammerReady", hammerReady);
+            tag.putLong("BroochReady", broochReady);
             tag.putLong("LegionCooldownEnd", this.legionCooldownEnd);
             tag.putLong("StateRevision", this.stateRevision);
             return tag;
@@ -462,7 +473,7 @@ public final class EchoBindingSavedData1211 extends SavedData {
                     ? tag.getCompound("MigrationState").copy() : new CompoundTag();
             binding.fuel = tag.getInt("Fuel");
             binding.fuelInitialized = tag.getBoolean("FuelInitialized");
-            binding.fuelFraction = Math.max(0.0, Math.min(0.999999, tag.getDouble("FuelFraction")));
+            binding.fuelFraction = Math.max(0.0, Math.min(Math.nextDown(1.0), tag.getDouble("FuelFraction")));
             binding.relicInitialized = tag.getBoolean("RelicInitialized") || tag.contains("Relic");
             if (tag.contains("Relic")) {
                 binding.relic = ItemStack.parse(registries, tag.getCompound("Relic")).orElse(ItemStack.EMPTY);
@@ -481,6 +492,8 @@ public final class EchoBindingSavedData1211 extends SavedData {
             binding.enabledSkills = tag.contains("EnabledSkills") ? tag.getInt("EnabledSkills") & 0b1111 : 0b1111;
             binding.shieldCharges = tag.contains("ShieldCharges") ? Math.max(0, Math.min(3, tag.getInt("ShieldCharges"))) : 3;
             binding.shieldChargeTime = tag.getLong("ShieldChargeTime");
+            binding.hammerReady = tag.getLong("HammerReady");
+            binding.broochReady = tag.getLong("BroochReady");
             binding.legionCooldownEnd = tag.getLong("LegionCooldownEnd");
             binding.stateRevision = Math.max(0L, tag.getLong("StateRevision"));
             if (binding.hasRelic()) {

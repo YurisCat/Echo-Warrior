@@ -12,6 +12,34 @@ import java.util.UUID;
 
 /** Runs against registered game items and the real transformed attribute classes. */
 public final class EchoProgressionSelfTest1201 {
+    private static ServerLevel pending;
+    private static final java.util.Set<Integer> ownedChunks = new java.util.HashSet<>();
+    private static int waitTicks;
+
+    public static void schedule(ServerLevel level) {
+        pending = level;
+        waitTicks = 0;
+        ownedChunks.clear();
+        for (int x = 0; x <= 1; x++) {
+            if (level.setChunkForced(x, 0, true)) ownedChunks.add(x);
+        }
+    }
+
+    public static void tickScheduled(ServerLevel level) {
+        if (pending != level) return;
+        boolean ready = level.isPositionEntityTicking(new net.minecraft.core.BlockPos(1, 100, 1))
+                && level.isPositionEntityTicking(new net.minecraft.core.BlockPos(17, 100, 1));
+        if (!ready && ++waitTicks <= 400) return;
+        pending = null;
+        try {
+            check(ready, "Viking test fixture chunks must be entity-ticking");
+            run(level);
+        } finally {
+            for (int x : ownedChunks) level.setChunkForced(x, 0, false);
+            ownedChunks.clear();
+        }
+    }
+
     public static void run(ServerLevel level) {
         com.yuriscat.echowarrior.compat.menu.GrowthMenuSelfTest1201.run();
         int original = EchoProgressionConfig1201.maxLevel();
@@ -52,7 +80,7 @@ public final class EchoProgressionSelfTest1201 {
             // Real transformed constructors must initialize both attributes for every hero.
             for (var type : java.util.List.of(ModContent1201.ROMAN_LEGIONARY_ECHO,
                     ModContent1201.AZTEC_WARRIOR_ECHO, ModContent1201.EGYPTIAN_ARCHER_ECHO,
-                    ModContent1201.GUANDAO_WARRIOR_ECHO, ModContent1201.JAPANESE_SAMURAI_ECHO)) {
+                    ModContent1201.GUANDAO_WARRIOR_ECHO, ModContent1201.JAPANESE_SAMURAI_ECHO, ModContent1201.VIKING_BERSERKER_ECHO)) {
                 var hero = type.create(level);
                 check(hero != null, "registered hero factory: " + type);
                 hero.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10000);
@@ -86,7 +114,7 @@ public final class EchoProgressionSelfTest1201 {
             com.yuriscat.echowarrior.compat.entity.behavior.EchoFollowSafetySelfTest1201.run(level);
             com.yuriscat.echowarrior.compat.entity.SkillUpdateSelfTest1201.run(level);
             AccessoryGrowthSelfTest1201.run(level);
-            org.slf4j.LoggerFactory.getLogger("echo_warrior").info("[EchoProgressionSelfTest] PASS cap, save preservation, XP overflow, five hero curves and isolated attribute range");
+            org.slf4j.LoggerFactory.getLogger("echo_warrior").info("[EchoProgressionSelfTest] PASS cap, save preservation, XP overflow, six hero curves and isolated attribute range");
         } finally { EchoProgressionConfig1201.receiveServerMaximum(original); }
     }
 

@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "viking_dublin_longship", "culture": "viking", "order": 1,
+      "title_key": "knowledge.echo_warrior.entry.viking_dublin_longship.title",
+      "body_key": "knowledge.echo_warrior.entry.viking_dublin_longship.body",
+      "evidence_type": "ship_archaeology_and_reconstruction",
+      "source_notes": "Skuldelev 2 and the full-size replica that reached Dublin in 2007 are separate vessels.",
+      "sources": [
+        {"kind": "museum", "title": "In the wake of the Vikings", "url": "https://www.vikingeskibsmuseet.dk/en/visit-the-museum/exhibitions/previous-exhibitions/from-dream-to-reality-2007-11/the-project/the-sailing-project/in-the-wake-of-the-vikings"},
+        {"kind": "museum", "title": "Sea Stallion from Glendalough", "url": "https://www.vikingeskibsmuseet.dk/en/professions/the-boat-collection/sea-stallion-from-glendalough/"}
+      ]
+    },
+    {
+      "id": "viking_hacksilver_arm_ring", "culture": "viking", "order": 2,
+      "title_key": "knowledge.echo_warrior.entry.viking_hacksilver_arm_ring.title",
+      "body_key": "knowledge.echo_warrior.entry.viking_hacksilver_arm_ring.body",
+      "illustration_binding": "high",
+      "illustrations": [{"type": "item", "resource": "echo_warrior:viking_oath_arm_ring_accessory"}],
+      "evidence_type": "hoard_and_silver_economy",
+      "source_notes": "The Galloway arm rings illustrate silver paid by weight. The page makes no claim about oath-taking.",
+      "sources": [{"kind": "museum", "title": "How Viking is the Galloway Hoard?", "url": "https://www.nms.ac.uk/discover-catalogue/how-viking-is-the-galloway-hoard"}]
+    },
+    {
+      "id": "viking_mammen_axe", "culture": "viking", "order": 3,
+      "title_key": "knowledge.echo_warrior.entry.viking_mammen_axe.title",
+      "body_key": "knowledge.echo_warrior.entry.viking_mammen_axe.body",
+      "evidence_type": "grave_find_and_mythological_interpretations",
+      "source_notes": "The silver inlay survives. The Norse rooster and Christian phoenix are alternative readings of the bird.",
+      "sources": [{"kind": "museum", "title": "An axe with double meaning", "url": "https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-grave-from-mammen/an-axe-with-double-meaning/"}]
+    },
+    {
+      "id": "viking_inscribed_hammer", "culture": "viking", "order": 4,
+      "title_key": "knowledge.echo_warrior.entry.viking_inscribed_hammer.title",
+      "body_key": "knowledge.echo_warrior.entry.viking_inscribed_hammer.body",
+      "illustration_binding": "high",
+      "illustrations": [{"type": "item", "resource": "echo_warrior:viking_thors_hammer_accessory"}],
+      "evidence_type": "inscribed_amulet",
+      "source_notes": "The inscription identifies the object as a hammer. It does not name Thor.",
+      "sources": [{"kind": "museum", "title": "Runer bekræfter: Thors hammer er en hammer", "url": "https://www.mynewsdesk.com/dk/nationalmuseet/pressreleases/runer-bekraefter-thors-hammer-er-en-hammer-1006389"}]
+    },
+    {
+      "id": "viking_opera_helmet", "culture": "viking", "order": 5,
+      "title_key": "knowledge.echo_warrior.entry.viking_opera_helmet.title",
+      "body_key": "knowledge.echo_warrior.entry.viking_opera_helmet.body",
+      "evidence_type": "costume_and_reception_history",
+      "source_notes": "The Bayreuth costume and cruise menu document nineteenth-century imagery. They are not evidence of Viking battle dress.",
+      "sources": [
+        {"kind": "museum", "title": "Vikings lecture", "url": "https://museumsvictoria.com.au/audio/vikings-lecture/transcript/"},
+        {"kind": "paper", "title": "Roberta Frank, The Invention of the Viking Horned Helmet, pp. 199–200", "url": "https://ingebretsens-blog.com/wp-content/uploads/2018/07/51267328-frank-invention-of-horned-helmet.pdf"}
+      ]
+    }
+  ]
+}

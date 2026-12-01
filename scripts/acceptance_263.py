@@ -1,4 +1,4 @@
-"""Real-client 26.1.2 -> 26.3 save migration and multiplayer acceptance on FOXY."""
+"""Real-client modern save migration and multiplayer acceptance on FOXY."""
 import argparse
 import hashlib
 import importlib.util
@@ -19,8 +19,18 @@ atomic, next_sequence = pet.atomic, pet.next_sequence
 HEROES = ("roman_legionary", "aztec_warrior", "egyptian_archer", "guandao_warrior", "japanese_samurai")
 PLAYERS = {"owner": "EchoPetOwner", "guest": "EchoPetGuest"}
 OLD_HASHES = {
-    "fabric": "a6923639313b5d50aa5ddf30fe19917328b9740aee0092aef0ecb9eaddcfced7",
-    "neoforge": "d96d2f0b91b6f207f1df4bd5187929b223e2d13c91d65d54c66bd4356f455adb",
+    ("26.1.2", "0.3.0"): {
+        "fabric": "a6923639313b5d50aa5ddf30fe19917328b9740aee0092aef0ecb9eaddcfced7",
+        "neoforge": "d96d2f0b91b6f207f1df4bd5187929b223e2d13c91d65d54c66bd4356f455adb",
+    },
+    ("26.1.2", "0.3.1"): {
+        "fabric": "b2492d3b2c51157a747c856a3ef59ccc9fbc75045e4c7ee78d416370b6015968",
+        "neoforge": "157de5c34634de44a69afee521aa8cac18eefe6fce9ffdd90a89b29a5392b65f",
+    },
+    ("26.3", "0.3.1"): {
+        "fabric": "c28e11f4331c7b0e39507da14b0846767f93ef2f2a724454a400bf810e29de01",
+        "neoforge": "82c3143fa5606d5c37eb9e0ddfbf5f6c138bd4f773dc226b206b1a2480c999a2",
+    },
 }
 
 
@@ -57,6 +67,9 @@ class Acceptance(pet.Case):
     def __init__(self, args):
         super().__init__(args.root, args.prefix, args.phase, args.attempt)
         self.loader = args.loader
+        self.legacy_minecraft = args.legacy_minecraft
+        self.legacy_version = args.legacy_version
+        self.target_minecraft = args.target_minecraft
         self.world = self.server_root / "acceptance-world"
         self.legacy_evidence = self.root / f"legacy-{args.loader}-legacy-evidence-1"
         self.upgrade_evidence = self.root / f"upgrade-{args.loader}-upgrade-evidence-1"
@@ -195,8 +208,9 @@ class Acceptance(pet.Case):
     def legacy(self):
         self.joined()
         artifacts = self.server_state()["artifacts"]
-        assert artifacts[f"echo-warrior-{self.loader}-26.1.2-0.3.0.jar"] == OLD_HASHES[self.loader]
-        assert "Starting minecraft server version 26.1.2" in self.console.read_text(encoding="utf-8")
+        legacy_name = f"echo-warrior-{self.loader}-{self.legacy_minecraft}-{self.legacy_version}.jar"
+        assert artifacts[legacy_name] == OLD_HASHES[self.legacy_minecraft, self.legacy_version][self.loader]
+        assert f"Starting minecraft server version {self.legacy_minecraft}" in self.console.read_text(encoding="utf-8")
         self.server(["time set day", "weather clear", "forceload add 16 16 64 64",
                      "fill 24 63 24 56 63 56 minecraft:stone",
                      "fill 24 64 24 56 78 56 minecraft:air",
@@ -210,7 +224,7 @@ class Acceptance(pet.Case):
                       f'EchoWarriorTraitMask:0,EchoWarriorBiomeAffinity:2,EchoWarriorAssistMode:{index%3},'
                       f'EchoWarriorSkillLayoutVersion:2,EchoWarriorEnabledSkills:{31 if index==1 else 15}')
             command = (f'item replace entity EchoPetOwner hotbar.{index} with echo_warrior:test_echo_summoner'
-                       '[minecraft:custom_data={EchoWarriorFuel:1000},minecraft:container=['
+                       '[minecraft:custom_data={EchoWarriorFuel:1000,EchoWarriorFuelFraction:0.36d},minecraft:container=['
                        '{slot:0,item:{id:"echo_warrior:feast_ham_accessory",count:1}},'
                        f'{{slot:7,item:{{id:"echo_warrior:{hero}_relic",count:1,components:'
                        f'{{"minecraft:custom_data":{{{custom}}}}}}}}}]]')
@@ -244,17 +258,25 @@ class Acceptance(pet.Case):
         atomic(self.evidence / "legacy-state.json", snap)
         atomic(self.evidence / "legacy-heroes.json", self.hero_set())
         assert len(self.stable_inventory(snap)) == 5
-        self.record("released 0.3.0 created five populated summoners and a real battlefield",
+        self.record(f"released {self.legacy_version} created five populated summoners and a real battlefield",
                     inventory=self.stable_inventory(snap))
         self.stop_all()
 
     def upgrade(self):
         self.joined()
-        assert "Starting minecraft server version 26.3" in self.console.read_text(encoding="utf-8")
+        assert f"Starting minecraft server version {self.target_minecraft}" in self.console.read_text(encoding="utf-8")
         before = json.loads((self.legacy_evidence / "legacy-state.json").read_text(encoding="utf-8"))
         after = self.snapshot_disk()
         self.assert_world_preserved(before, after)
-        assert after["level"]["DataVersion"] > before["level"]["DataVersion"], "World was not upgraded"
+        if self.legacy_minecraft == self.target_minecraft:
+            assert after["level"]["DataVersion"] == before["level"]["DataVersion"], "Unexpected Minecraft version change"
+        else:
+            assert after["level"]["DataVersion"] > before["level"]["DataVersion"], "World was not upgraded"
+        for snapshot in (before, after):
+            for stack in snapshot["players"]["owner"]["Inventory"]:
+                if stack["id"] == "echo_warrior:test_echo_summoner" and self.legacy_version == "0.3.1":
+                    data = stack["components"]["minecraft:custom_data"]
+                    assert abs(data["EchoWarriorFuelFraction"] - 0.36) < 1e-8, "Fractional fuel changed during upgrade"
         old_health = {x["type"]: x["max_health"] for x in json.loads((self.legacy_evidence / "legacy-heroes.json").read_text(encoding="utf-8"))}
         for role in PLAYERS:
             assert {x["type"]: x["max_health"] for x in self.hero_set(role=role)} == old_health
@@ -409,7 +431,7 @@ class Acceptance(pet.Case):
         self.hero_set(role="owner");self.hero_set(role="guest")
         self.assert_controller("guest")
         self.assert_server_count()
-        self.record("upgraded world survives a second 26.3 JVM boot")
+        self.record(f"upgraded world survives a second {self.target_minecraft} JVM boot")
         self.stop_all()
 
 
@@ -419,6 +441,9 @@ def main():
     p.add_argument("--prefix",required=True)
     p.add_argument("--loader",choices=("fabric","neoforge"),required=True)
     p.add_argument("--phase",choices=("legacy","upgrade","reconnected","restart"),required=True)
+    p.add_argument("--legacy-minecraft", choices=("26.1.2", "26.3"), default="26.1.2")
+    p.add_argument("--target-minecraft", choices=("26.1.2", "26.3"), default="26.3")
+    p.add_argument("--legacy-version", choices=("0.3.0", "0.3.1"), default="0.3.0")
     p.add_argument("--attempt",type=int,default=1)
     args=p.parse_args()
     if os.environ.get("COMPUTERNAME")!="FOXY-NODE" or not args.root.resolve().is_relative_to(Path(r"D:\Games-Terminal\EchoWarrior")):

@@ -101,23 +101,28 @@ def run_once(java: str, arguments: list[str], run_dir: Path, timeout: int, attem
                     # The existing companion transaction fixture lives in chunk (2, 2).
                     # A random spawn need not make its entities visible yet. Wait for a real
                     # marker lookup under our own test-only force-load, not an arbitrary sleep.
-                    process.stdin.write('forceload add 32 32 47 47\n'
-                                        'summon minecraft:marker 40.5 96 40.5 {Tags:["echo_warrior_selftest_ready"]}\n')
+                    process.stdin.write('forceload add 32 32 47 47\nforceload add 0 0 31 15\n'
+                                        'summon minecraft:marker 40.5 96 40.5 {Tags:["echo_warrior_selftest_ready"]}\n'
+                                        'summon minecraft:marker 8.5 96 8.5 {Tags:["echo_viking_origin_ready"]}\n'
+                                        'summon minecraft:marker 18.5 96 8.5 {Tags:["echo_viking_chain_ready"]}\n')
                     process.stdin.flush()
                     fixture_requested = True
                 if fixture_requested and not command_sent and time.monotonic() >= fixture_probe_at:
-                    process.stdin.write('execute if entity @e[tag=echo_warrior_selftest_ready] run say ECHO_TEST_FIXTURE_READY\n')
+                    process.stdin.write('execute if entity @e[tag=echo_warrior_selftest_ready] '
+                                        'if entity @e[tag=echo_viking_origin_ready] if entity @e[tag=echo_viking_chain_ready] '
+                                        'run say ECHO_TEST_FIXTURE_READY\n')
                     process.stdin.flush()
                     fixture_probe_at = time.monotonic() + 1.0
                 if not command_sent and "[Server] ECHO_TEST_FIXTURE_READY" in text:
-                    process.stdin.write("kill @e[tag=echo_warrior_selftest_ready]\n")
+                    process.stdin.write("kill @e[tag=echo_warrior_selftest_ready]\nkill @e[tag=echo_viking_origin_ready]\n"
+                                        "kill @e[tag=echo_viking_chain_ready]\n")
                     process.stdin.write("echo_warrior_compat selftest\n")
                     process.stdin.flush()
                     command_sent = True
                 if (command_sent and SUCCESS in text and PERFORMANCE in text
                         and (attempt > 1 or "BATTLEFIELD GENERATION SELFTEST PASSED" in text)
                         and "BATTLEFIELD SPACING SELFTEST PASSED" in text):
-                    if "DEPARTURE EFFECTS SELFTEST PASSED heroes=5" not in text:
+                    if "DEPARTURE EFFECTS SELFTEST PASSED heroes=6" not in text:
                         raise RuntimeError(f"Departure regression guard missing: {log}")
                     if "[EchoFollowTransferSelfTest] PASS holder=required rollback=unsafe-position" not in text:
                         raise RuntimeError(f"Explicit FOLLOW controller-transfer acceptance missing: {log}")
@@ -125,13 +130,16 @@ def run_once(java: str, arguments: list[str], run_dir: Path, timeout: int, attem
                         raise RuntimeError(f"Red sand regression guard missing: {log}")
                     if "ACCESSORY GROWTH SELFTEST PASSED" not in text:
                         raise RuntimeError(f"Accessory regression guard missing: {log}")
+                    if ("VIKING ACCESSORIES SELFTEST PASSED" not in text
+                            or "NATURAL HEALING FUEL SELFTEST PASSED heroes=6" not in text):
+                        raise RuntimeError(f"Viking combat or healing regression guard missing: {log}")
                     if "SKILL UPDATE SELFTEST PASSED" not in text:
                         raise RuntimeError(f"Skill/Assist regression guard missing: {log}")
-                    if "FOLLOW SAFETY SELFTEST PASSED heroes=5" not in text:
+                    if "FOLLOW SAFETY SELFTEST PASSED heroes=6" not in text:
                         raise RuntimeError(f"Airborne follow regression guard missing: {log}")
                     if any(run_dir.glob("mods/lootr-*.jar")) and "LOOTR ARCHAEOLOGY SELFTEST PASSED" not in text:
                         raise RuntimeError(f"Installed Lootr archaeology acceptance missing: {log}")
-                    process.stdin.write("forceload remove 32 32 47 47\nstop\n")
+                    process.stdin.write("forceload remove 32 32 47 47\nforceload remove 0 0 31 15\nstop\n")
                     process.stdin.flush()
                     if process.wait(timeout=60) != 0:
                         raise RuntimeError(f"Server shutdown failed: {log}")
@@ -144,7 +152,7 @@ def run_once(java: str, arguments: list[str], run_dir: Path, timeout: int, attem
                     # Same narrow exclusions as the existing 1.21.1 development smoke.
                     pet_mods = helpers.installed_pet_mods(run_dir)
                     allowed = [line for line in final.splitlines() if re.search(
-                        r"No data fixer registered for echo_warrior:(?:roman_legionary_echo|aztec_warrior_echo|guandao_warrior_echo|japanese_samurai_echo|egyptian_archer_echo|egyptian_archer_arrow)\b"
+                        r"No data fixer registered for echo_warrior:(?:roman_legionary_echo|aztec_warrior_echo|guandao_warrior_echo|japanese_samurai_echo|egyptian_archer_echo|egyptian_archer_arrow|viking_berserker_echo)\b"
                         r"|\[Yggdrasil Key Fetcher/ERROR\].*Failed to request yggdrasil public key", line)
                         or helpers.pet_datafixer_diagnostic(line, pet_mods)]
                     unexpected = "\n".join(line for line in final.splitlines() if line not in allowed)

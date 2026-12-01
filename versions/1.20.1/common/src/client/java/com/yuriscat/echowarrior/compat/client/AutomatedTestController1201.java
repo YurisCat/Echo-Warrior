@@ -91,6 +91,7 @@ public final class AutomatedTestController1201 {
                 && ExplorationClientSelfTest1201.tick(client)
                 && CompassHudClientSelfTest1201.tick(client)
                 && RecyclerClientSelfTest1201.tick(client)
+                && VikingHammerFeedbackClientSelfTest1201.finished(client)
                 && System.nanoTime() - pausedAt >= 12_000_000_000L) {
             if (restoredProtection == null) {
                 var server = client.getSingleplayerServer();

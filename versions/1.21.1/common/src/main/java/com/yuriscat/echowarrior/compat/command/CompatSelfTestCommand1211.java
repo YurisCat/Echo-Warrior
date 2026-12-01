@@ -71,7 +71,7 @@ public final class CompatSelfTestCommand1211 {
         UUID testSummonerId = null;
         UUID testCreeperId = null;
         try {
-            require(ModContent1211.items().size() == 44, "complete item catalogue");
+            require(ModContent1211.items().size() == 50, "complete item catalogue");
             ModContent1211.items().forEach((id, item) ->
                     require(id.equals(BuiltInRegistries.ITEM.getKey(item)), "item registry id " + id));
             require(ModContent1211.items().containsValue(ModContent1211.ECHO_COMPASS)
@@ -105,20 +105,20 @@ public final class CompatSelfTestCommand1211 {
             ModCreativeTabs1211.tabs().forEach((id, tab) ->
                     require(id.equals(BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab)),
                             "creative tab registry id " + id));
-            require(KnowledgeCatalog1211.entries().size() == 40, "complete knowledge catalogue");
-            require(KnowledgeCatalog1211.entries().stream().filter(entry -> !entry.illustrations().isEmpty()).count() == 27
+            require(KnowledgeCatalog1211.entries().size() == 45, "complete knowledge catalogue");
+            require(KnowledgeCatalog1211.entries().stream().filter(entry -> !entry.illustrations().isEmpty()).count() == 29
                             && KnowledgeCatalog1211.entries().stream()
-                            .mapToInt(entry -> entry.illustrations().size()).sum() == 27,
+                            .mapToInt(entry -> entry.illustrations().size()).sum() == 29,
                     "complete high-detail knowledge illustration catalogue");
-            require(TutorialManualCatalog1211.pageCount() == 44
-                            && TutorialManualCatalog1211.accessoryIds().size() == 25
+            require(TutorialManualCatalog1211.pageCount() == 50
+                            && TutorialManualCatalog1211.accessoryIds().size() == 30
                             && TutorialManualCatalog1211.firstPage(TutorialManualCatalog1211.Chapter.SEARCH) == 2
                             && TutorialManualCatalog1211.firstPage(TutorialManualCatalog1211.Chapter.HEROES) == 8,
                     "complete tutorial catalogue");
-            require(ModContent1211.entityTypes().size() == 6, "complete entity catalogue");
+            require(ModContent1211.entityTypes().size() == 7, "complete entity catalogue");
             ModContent1211.entityTypes().forEach((id, type) ->
                     require(id.equals(BuiltInRegistries.ENTITY_TYPE.getKey(type)), "entity registry id " + id));
-            require(ModEffects1211.effects().size() == 6, "complete effect catalogue");
+            require(ModEffects1211.effects().size() == 8, "complete effect catalogue");
             ModEffects1211.effects().forEach((id, effect) ->
                     require(id.equals(BuiltInRegistries.MOB_EFFECT.getKey(effect)), "effect registry id " + id));
             require(ModEffects1211.LEGACY_SOLDIER_FORMATION != null
@@ -160,7 +160,7 @@ public final class CompatSelfTestCommand1211 {
                 if (item instanceof EchoAccessoryItem1211 accessory) accessoryTypes.add(accessory.type());
             });
             require(accessoryTypes.size() == EchoAccessoryItem1211.AccessoryType.values().length
-                            && accessoryTypes.size() == 25,
+                            && accessoryTypes.size() == 30,
                     "complete accessory catalogue");
 
             com.yuriscat.echowarrior.compat.item.EchoProgressionSelfTest1211.run(source.getLevel());
@@ -267,6 +267,18 @@ public final class CompatSelfTestCommand1211 {
                             && !TutorialManualStackData1211.isSamePhysicalManual(
                             manualBeforePageTurn, new ItemStack(Items.BOOK)),
                     "tutorial page bookmarks do not create a false held-item replacement");
+            for (int legacyPage = 0; legacyPage < 44; legacyPage++) {
+                int previous = legacyPage;
+                ItemStack oldManual = manualBeforePageTurn.copy();
+                net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA, oldManual,
+                        tag -> tag.putInt("EchoWarriorTutorialPage", previous));
+                int expected = previous >= 40 ? previous + 6 : previous >= 14 ? previous + 1 : previous;
+                require(TutorialManualStackData1211.bookmark(oldManual) == expected, "old tutorial bookmark " + previous);
+            }
+            for (int page = 0; page < TutorialManualCatalog1211.pageCount(); page++) {
+                TutorialManualStackData1211.setBookmark(manualAfterPageTurn, page);
+                require(TutorialManualStackData1211.bookmark(manualAfterPageTurn) == page, "stable tutorial page identity " + page);
+            }
             String firstKnowledgePage = KnowledgeCatalog1211.entries().get(0).id();
             String secondKnowledgePage = KnowledgeCatalog1211.entries().get(1).id();
             ItemStack collectionBeforePageTurn = KnowledgeStackData1211.collection(
@@ -346,10 +358,15 @@ public final class CompatSelfTestCommand1211 {
                     "lazy fuel costs");
             binding.setFuel(3);
             require(EchoBindingSystem1211.consumeFractionalFuel(source.getLevel(), testSummonerId, 1.7)
-                            && binding.fuel() == 2
-                            && EchoBindingSystem1211.consumeFractionalFuel(source.getLevel(), testSummonerId, 1.7)
-                            && binding.fuel() == 0,
-                    "fractional fuel accumulation");
+                            && binding.fuel() == 2 && close(binding.fuelFraction(), 0.7),
+                    "first fractional charge leaves 1.3 spendable fuel");
+            require(!EchoBindingSystem1211.consumeFractionalFuel(source.getLevel(), testSummonerId, 1.7)
+                            && binding.fuel() == 2 && close(binding.fuelFraction(), 0.7),
+                    "insufficient fractional balance preserves both ledger fields");
+            binding.setFuel(binding.fuel() + 1);
+            require(EchoBindingSystem1211.consumeFractionalFuel(source.getLevel(), testSummonerId, 1.7)
+                            && binding.fuel() == 1 && close(binding.fuelFraction(), 0.4),
+                    "top-up preserves debt and permits the second fractional charge");
             binding.setFuel(125);
 
             for (int seed = 0; seed < 512; seed++) {
@@ -592,6 +609,7 @@ public final class CompatSelfTestCommand1211 {
             case EGYPTIAN_ARCHER -> ModContent1211.EGYPTIAN_ARCHER_RELIC;
             case GUANDAO_WARRIOR -> ModContent1211.GUANDAO_WARRIOR_RELIC;
             case JAPANESE_SAMURAI -> ModContent1211.JAPANESE_SAMURAI_RELIC;
+            case VIKING_BERSERKER -> ModContent1211.VIKING_BERSERKER_RELIC;
         };
     }
 
@@ -602,6 +620,7 @@ public final class CompatSelfTestCommand1211 {
             case EGYPTIAN_ARCHER -> ModContent1211.EGYPTIAN_ARCHER_ECHO.create(source.getLevel());
             case GUANDAO_WARRIOR -> ModContent1211.GUANDAO_WARRIOR_ECHO.create(source.getLevel());
             case JAPANESE_SAMURAI -> ModContent1211.JAPANESE_SAMURAI_ECHO.create(source.getLevel());
+            case VIKING_BERSERKER -> ModContent1211.VIKING_BERSERKER_ECHO.create(source.getLevel());
         };
     }
 

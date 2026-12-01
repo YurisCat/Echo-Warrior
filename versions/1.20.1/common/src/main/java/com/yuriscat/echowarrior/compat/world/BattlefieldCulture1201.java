@@ -11,7 +11,8 @@ public enum BattlefieldCulture1201 {
     AZTEC("aztec"),
     EGYPTIAN("egyptian"),
     CHINESE("chinese"),
-    JAPANESE("japanese");
+    JAPANESE("japanese"),
+    VIKING("viking");
 
     private final String id;
 

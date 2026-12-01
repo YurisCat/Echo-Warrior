@@ -15,6 +15,7 @@ import com.yuriscat.echowarrior.compat.client.RecyclerScreen1211;
 import com.yuriscat.echowarrior.compat.client.AztecWarriorRenderer1211;
 import com.yuriscat.echowarrior.compat.client.GuandaoWarriorRenderer1211;
 import com.yuriscat.echowarrior.compat.client.JapaneseSamuraiRenderer1211;
+import com.yuriscat.echowarrior.compat.client.VikingBerserkerRenderer1211;
 import com.yuriscat.echowarrior.compat.client.EgyptianArcherArrowRenderer1211;
 import com.yuriscat.echowarrior.compat.client.EgyptianArcherRenderer1211;
 import com.yuriscat.echowarrior.compat.client.EchoCompassClientProperties1211;
@@ -45,6 +46,14 @@ final class EchoWarrior1211NeoForgeClient {
         gameBus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) -> com.yuriscat.echowarrior.compat.item.EchoProgressionConfig1211.resetConnection());
         modBus.addListener(EchoWarrior1211NeoForgeClient::onClientSetup);
         modBus.addListener(EchoWarrior1211NeoForgeClient::registerRenderers);
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent p) -> {
+        p.registerSpriteSet(com.yuriscat.echowarrior.compat.ModParticles1211.VIKING_ANGER, com.yuriscat.echowarrior.compat.client.VikingAngerParticle1211::provider);
+        p.registerSpriteSet(com.yuriscat.echowarrior.compat.ModParticles1211.VIKING_HURT_ANGER, com.yuriscat.echowarrior.compat.client.VikingAngerParticle1211::provider);
+        p.registerSpriteSet(com.yuriscat.echowarrior.compat.ModParticles1211.VIKING_HOOK_BITE, com.yuriscat.echowarrior.compat.client.VikingFxParticle1211::provider);
+        p.registerSpriteSet(com.yuriscat.echowarrior.compat.ModParticles1211.VIKING_RAGE_WAVE, com.yuriscat.echowarrior.compat.client.VikingFxParticle1211::provider);
+        p.registerSpriteSet(com.yuriscat.echowarrior.compat.ModParticles1211.VIKING_RAGE_MOTE, com.yuriscat.echowarrior.compat.client.VikingRageMoteParticle1211::provider);
+        p.registerSpriteSet(com.yuriscat.echowarrior.compat.ModParticles1211.VIKING_HAMMER_ARC, com.yuriscat.echowarrior.compat.client.VikingHammerArcParticle1211::provider);
+        });
         modBus.addListener(EchoWarrior1211NeoForgeClient::registerScreens);
         modBus.addListener(EchoWarrior1211NeoForgeClient::registerBlockColors);
         modBus.addListener(EchoWarrior1211NeoForgeClient::registerItemColors);
@@ -70,6 +79,7 @@ final class EchoWarrior1211NeoForgeClient {
         event.registerEntityRenderer(ModContent1211.AZTEC_WARRIOR_ECHO, AztecWarriorRenderer1211::new);
         event.registerEntityRenderer(ModContent1211.GUANDAO_WARRIOR_ECHO, GuandaoWarriorRenderer1211::new);
         event.registerEntityRenderer(ModContent1211.JAPANESE_SAMURAI_ECHO, JapaneseSamuraiRenderer1211::new);
+        event.registerEntityRenderer(ModContent1211.VIKING_BERSERKER_ECHO, VikingBerserkerRenderer1211::new);
         event.registerEntityRenderer(ModContent1211.EGYPTIAN_ARCHER_ECHO, EgyptianArcherRenderer1211::new);
         event.registerEntityRenderer(ModContent1211.EGYPTIAN_ARCHER_ARROW, EgyptianArcherArrowRenderer1211::new);
         event.registerBlockEntityRenderer(ModContent1211.RECYCLER_CHEST, RecyclerChestRenderer1211::new);

@@ -9,6 +9,7 @@ import com.yuriscat.echowarrior.ModEntities;
 import com.yuriscat.echowarrior.ModItems;
 import com.yuriscat.echowarrior.ModMenus;
 import com.yuriscat.echowarrior.ModRecipes;
+import com.yuriscat.echowarrior.ModSounds;
 import com.yuriscat.echowarrior.binding.CreativeSummonerDestroyTracker;
 import com.yuriscat.echowarrior.block.entity.RecyclerChestBlockEntity;
 import com.yuriscat.echowarrior.menu.KnowledgeReaderMenu;
@@ -45,6 +46,7 @@ public final class EchoWarriorFabric implements ModInitializer {
 	}
 
 	private static void registerContent() {
+		com.yuriscat.echowarrior.ModParticles.register((id, value) -> Registry.register(BuiltInRegistries.PARTICLE_TYPE, id, value));
 		ModEffects.register((id, value) -> Registry.register(BuiltInRegistries.MOB_EFFECT, id, value));
 		ModEntities.register((id, value) -> Registry.register(BuiltInRegistries.ENTITY_TYPE, id, value));
 		ModBlocks.registerBlocks((id, value) -> Registry.register(BuiltInRegistries.BLOCK, id, value));
@@ -54,6 +56,7 @@ public final class EchoWarriorFabric implements ModInitializer {
 		);
 		ModBlocks.registerItems((id, value) -> Registry.register(BuiltInRegistries.ITEM, id, value));
 		ModItems.register((id, value) -> Registry.register(BuiltInRegistries.ITEM, id, value));
+		ModSounds.register((id, value) -> Registry.register(BuiltInRegistries.SOUND_EVENT, id, value));
 		ModRecipes.register((id, value) -> Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, id, value));
 		ModMenus.register(
 				(id, value) -> Registry.register(BuiltInRegistries.MENU, id, value),

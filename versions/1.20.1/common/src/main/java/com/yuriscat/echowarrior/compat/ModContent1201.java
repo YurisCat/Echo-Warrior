@@ -87,6 +87,11 @@ public final class ModContent1201 {
     public static final Item BLOOD_PACT_FANG_ACCESSORY = accessory(com.yuriscat.echowarrior.compat.item.EchoAccessoryItem1201.AccessoryType.BLOOD_PACT_FANG);
     public static final Item MEMORY_RITUAL_KNIFE_ACCESSORY = accessory(com.yuriscat.echowarrior.compat.item.EchoAccessoryItem1201.AccessoryType.MEMORY_RITUAL_KNIFE);
     public static final Item SUBSTITUTE_DOLL_ACCESSORY = accessory(com.yuriscat.echowarrior.compat.item.EchoAccessoryItem1201.AccessoryType.SUBSTITUTE_DOLL);
+    public static final Item VIKING_OATH_ARM_RING_ACCESSORY = accessory(com.yuriscat.echowarrior.compat.item.EchoAccessoryItem1201.AccessoryType.VIKING_OATH_ARM_RING);
+    public static final Item VIKING_THORS_HAMMER_ACCESSORY = accessory(com.yuriscat.echowarrior.compat.item.EchoAccessoryItem1201.AccessoryType.VIKING_THORS_HAMMER);
+    public static final Item VIKING_CLOAK_PIN_ACCESSORY = accessory(com.yuriscat.echowarrior.compat.item.EchoAccessoryItem1201.AccessoryType.VIKING_CLOAK_PIN);
+    public static final Item VIKING_TORTOISE_BROOCH_ACCESSORY = accessory(com.yuriscat.echowarrior.compat.item.EchoAccessoryItem1201.AccessoryType.VIKING_TORTOISE_BROOCH);
+    public static final Item VIKING_ANTLER_COMB_ACCESSORY = accessory(com.yuriscat.echowarrior.compat.item.EchoAccessoryItem1201.AccessoryType.VIKING_ANTLER_COMB);
     public static final Item HEART_SPROUT_AMBER_ACCESSORY = accessory(com.yuriscat.echowarrior.compat.item.EchoAccessoryItem1201.AccessoryType.HEART_SPROUT_AMBER);
     public static final Item FEAST_HAM_ACCESSORY = accessory(com.yuriscat.echowarrior.compat.item.EchoAccessoryItem1201.AccessoryType.FEAST_HAM);
     public static final Item PEACEMAKER_ACCESSORY = accessory(com.yuriscat.echowarrior.compat.item.EchoAccessoryItem1201.AccessoryType.PEACEMAKER);
@@ -114,6 +119,8 @@ public final class ModContent1201 {
             com.yuriscat.echowarrior.compat.entity.GuandaoWarriorEchoEntity1201::new, net.minecraft.world.entity.MobCategory.CREATURE, 0.85F, 2.1F, 10, 3);
     public static final net.minecraft.world.entity.EntityType<com.yuriscat.echowarrior.compat.entity.JapaneseSamuraiEchoEntity1201> JAPANESE_SAMURAI_ECHO = entity("japanese_samurai_echo",
             com.yuriscat.echowarrior.compat.entity.JapaneseSamuraiEchoEntity1201::new, net.minecraft.world.entity.MobCategory.CREATURE, 0.75F, 1.95F, 10, 3);
+    public static final net.minecraft.world.entity.EntityType<com.yuriscat.echowarrior.compat.entity.VikingBerserkerEchoEntity1201> VIKING_BERSERKER_ECHO = entity("viking_berserker_echo",
+            com.yuriscat.echowarrior.compat.entity.VikingBerserkerEchoEntity1201::new, net.minecraft.world.entity.MobCategory.CREATURE, 0.75F, 1.95F, 10, 3);
     public static final net.minecraft.world.entity.EntityType<com.yuriscat.echowarrior.compat.entity.EgyptianArcherEchoEntity1201> EGYPTIAN_ARCHER_ECHO = entity("egyptian_archer_echo",
             com.yuriscat.echowarrior.compat.entity.EgyptianArcherEchoEntity1201::new, net.minecraft.world.entity.MobCategory.CREATURE, 0.75F, 1.95F, 10, 3);
     public static final net.minecraft.world.entity.EntityType<com.yuriscat.echowarrior.compat.entity.EgyptianArcherArrowEntity1201> EGYPTIAN_ARCHER_ARROW = entity("egyptian_archer_arrow",

@@ -21,7 +21,7 @@ import java.util.Optional;
 
 public final class KnowledgeCatalog1211 {
     private static final String RESOURCE = "/data/echo_warrior/knowledge/entries.json";
-    private static final List<String> CULTURE_ORDER = List.of("roman", "aztec", "egyptian", "chinese", "japanese");
+    private static final List<String> CULTURE_ORDER = List.of("roman", "aztec", "egyptian", "chinese", "japanese", "viking");
     private static final List<Entry> ENTRIES = load();
     private static final Map<String, Entry> BY_ID = index(ENTRIES);
     private static final Map<String, List<Entry>> BY_CULTURE = indexByCulture(ENTRIES);
@@ -78,6 +78,12 @@ public final class KnowledgeCatalog1211 {
             if (stream == null) throw new IllegalStateException("Missing knowledge catalog " + RESOURCE);
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
                 JsonArray array = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("entries");
+                try (InputStream viking = KnowledgeCatalog1211.class.getResourceAsStream("/data/echo_warrior/knowledge/viking.json")) {
+                    if (viking == null) throw new IllegalStateException("Missing Viking knowledge");
+                    try (var pages = new BufferedReader(new InputStreamReader(viking, StandardCharsets.UTF_8))) {
+                        array.addAll(JsonParser.parseReader(pages).getAsJsonObject().getAsJsonArray("entries"));
+                    }
+                }
                 List<Entry> entries = new ArrayList<>(array.size());
                 Map<String, Boolean> ids = new LinkedHashMap<>();
                 for (JsonElement element : array) {
@@ -117,13 +123,14 @@ public final class KnowledgeCatalog1211 {
                     int culture = Integer.compare(CULTURE_ORDER.indexOf(left.culture()), CULTURE_ORDER.indexOf(right.culture()));
                     return culture != 0 ? culture : Integer.compare(left.order(), right.order());
                 });
-                if (entries.size() != 40) {
-                    throw new IllegalStateException("Knowledge catalog must contain 40 entries, found " + entries.size());
+                if (entries.size() != 45) {
+                    throw new IllegalStateException("Knowledge catalog must contain 45 entries, found " + entries.size());
                 }
                 for (String culture : CULTURE_ORDER) {
                     long count = entries.stream().filter(entry -> entry.culture().equals(culture)).count();
-                    if (count != 8) {
-                        throw new IllegalStateException("Culture " + culture + " must contain 8 entries, found " + count);
+                    int expected = "viking".equals(culture) ? 5 : 8;
+                    if (count != expected) {
+                        throw new IllegalStateException("Culture " + culture + " must contain " + expected + " entries, found " + count);
                     }
                 }
                 return Collections.unmodifiableList(entries);

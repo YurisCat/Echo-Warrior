@@ -80,7 +80,8 @@ try {
         ) "$case-client"
         $result = Get-Content -LiteralPath "$instance\report.json" -Raw | ConvertFrom-Json
         $log = Get-Content -LiteralPath "$instance\logs\latest.log" -Raw
-        if (-not $result.passed -or -not $result.cleanup_passed -or $log -notmatch 'SKILL TOOLTIP CLIENT SELFTEST PASSED') {
+        if (-not $result.passed -or -not $result.cleanup_passed -or $log -notmatch 'SKILL TOOLTIP CLIENT SELFTEST PASSED' -or
+                $log -notmatch 'VIKING HAMMER CLIENT FEEDBACK PASSED') {
             throw "Required client acceptance missing: $case"
         }
         $status.results += @{case=$case;passed=$true;report="$instance\report.json";artifacts=$result.artifacts}

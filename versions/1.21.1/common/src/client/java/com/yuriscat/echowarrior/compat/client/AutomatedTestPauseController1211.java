@@ -52,7 +52,7 @@ public final class AutomatedTestPauseController1211 {
         try {
             switch (stage) {
                 case WAIT_WORLD -> {
-                    if (client.screen == null && stageTicks >= 20) requestCreativeMode(client);
+                    if (client.screen == null && stageTicks >= 20 && VikingHammerFeedbackClientSelfTest1211.finished(client)) requestCreativeMode(client);
                 }
                 case WAIT_CREATIVE -> {
                     checkServerFailure();

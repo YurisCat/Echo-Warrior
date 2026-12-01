@@ -97,20 +97,30 @@ def run(args):
                                 raise RuntimeError(f"{loader}: exited before acceptance; inspect {log}")
                             if "Exception in server tick loop" in text or "Encountered an unexpected exception" in text:
                                 raise RuntimeError(f"{loader}: runtime failure; inspect {log}")
-                            if "[PetCollarJointSelfTest] FAIL" in text or "An unexpected error occurred trying to execute that command" in text:
+                            if ("[PetCollarJointSelfTest] FAIL" in text or "[EchoProgressionSelfTest] FAIL" in text
+                                    or re.search(r"An unexpected error occurred (?:while )?trying to execute that command", text)):
                                 raise RuntimeError(f"{loader}: command self-test failure; inspect {log}")
                             if args.skill_update and not skill_fixture_requested and re.search(r"Done \([0-9.]+s\)!", text):
-                                # Viking combat queries real entities in chunk (0, 0), which can tick after server startup.
-                                process.stdin.write('forceload add 8 8\n'
-                                                    'summon minecraft:marker 8 96 8 {Tags:["echo_skill_fixture_ready"]}\n')
+                                # The hammer chain spans two chunks. Wait for both entity sections to tick.
+                                process.stdin.write('forceload add 0 0 31 15\n'
+                                                    'summon minecraft:marker 8 96 8 {Tags:["echo_skill_fixture_ready"]}\n'
+                                                    'summon minecraft:marker 22 96 8 {Tags:["echo_chain_fixture_ready"]}\n')
                                 process.stdin.flush()
                                 skill_fixture_requested = True
                             if skill_fixture_requested and not skill_requested and time.monotonic() >= next_skill_probe:
-                                process.stdin.write('execute if entity @e[tag=echo_skill_fixture_ready] run say ECHO_SKILL_FIXTURE_READY\n')
+                                process.stdin.write('execute if entity @e[tag=echo_skill_fixture_ready] '
+                                                    'if entity @e[tag=echo_chain_fixture_ready] run say ECHO_SKILL_FIXTURE_READY\n')
                                 process.stdin.flush()
                                 next_skill_probe = time.monotonic() + 1
                             if skill_fixture_requested and not skill_requested and "[Server] ECHO_SKILL_FIXTURE_READY" in text:
-                                process.stdin.write("kill @e[tag=echo_skill_fixture_ready]\necho_warrior progression_selftest\n")
+                                process.stdin.write("kill @e[tag=echo_skill_fixture_ready]\nkill @e[tag=echo_chain_fixture_ready]\n"
+                                                    "setblock 8 101 8 minecraft:chest\n"
+                                                    "item replace block 8 101 8 container.0 with echo_warrior:viking_berserker_relic\n"
+                                                    "execute if items block 8 101 8 container.0 #echo_warrior:recycler/relic "
+                                                    "run say ECHO_VIKING_RECYCLER_READY\n"
+                                                    "item replace block 8 101 8 container.0 with minecraft:air\n"
+                                                    "setblock 8 101 8 minecraft:air\n"
+                                                    "echo_warrior progression_selftest\n")
                                 process.stdin.flush()
                                 skill_requested = True
                             if args.pet_collars and not fixture_requested and re.search(r"Done \([0-9.]+s\)!", text):
@@ -129,13 +139,16 @@ def run(args):
                             if ((attempt > 1 or (MARKER in text and "BATTLEFIELD SPACING SELFTEST PASSED" in text
                                     and "RED SAND SELFTEST PASSED" in text))
                                     and (not args.pet_collars or "[PetCollarJointSelfTest] PASS" in text)
-                                    and (not args.skill_update or ("FOLLOW SAFETY SELFTEST PASSED heroes=5" in text
-                                                                 and "SKILL UPDATE SELFTEST PASSED" in text
-                                    and "ACCESSORY GROWTH SELFTEST PASSED" in text))):
+                                    and (not args.skill_update or ("[Server] ECHO_VIKING_RECYCLER_READY" in text
+                                        and "FOLLOW SAFETY SELFTEST PASSED heroes=6" in text
+                                        and "SKILL UPDATE SELFTEST PASSED" in text
+                                        and "NATURAL HEALING FUEL SELFTEST PASSED heroes=6" in text
+                                        and "VIKING ACCESSORIES SELFTEST PASSED" in text
+                                        and "ACCESSORY GROWTH SELFTEST PASSED" in text))):
                                 if args.pet_collars:
                                     process.stdin.write("forceload remove 32 32 47 47\n")
                                 if args.skill_update:
-                                    process.stdin.write("forceload remove 8 8\n")
+                                    process.stdin.write("forceload remove 0 0 31 15\n")
                                 process.stdin.write("stop\n")
                                 process.stdin.flush()
                                 if process.wait(timeout=60) != 0:

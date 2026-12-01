@@ -33,6 +33,12 @@
         "echo_warrior:summoner_relic_icon": 0.5
       },
       "model": "echo_warrior:item/japanese_samurai_relic"
+    },
+    {
+      "predicate": {
+        "echo_warrior:summoner_relic_icon": 0.6
+      },
+      "model": "echo_warrior:item/viking_berserker_relic"
     }
   ]
 }

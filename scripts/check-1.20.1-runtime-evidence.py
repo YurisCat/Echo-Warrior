@@ -30,7 +30,7 @@ def audit(server_report: Path, clients: dict[str, Path]) -> None:
             log = (server_report.parent / loader / f"console-{boot}.log").read_text(encoding="utf-8")
             assert f"HERO DISK SELFTEST PASSED boot={boot}" in log, "Missing disk restart test"
             assert "MELEE REACH SELFTEST PASSED hero=aztec" in log, "Missing custom-reach regression"
-            assert "DEPARTURE EFFECTS SELFTEST PASSED heroes=5" in log, "Missing departure particle regression"
+            assert "DEPARTURE EFFECTS SELFTEST PASSED heroes=6" in log, "Missing departure particle regression"
             assert "BATTLEFIELD SNOW SELFTEST PASSED layers=1-8" in log, "Missing snow-cover regression"
             assert "BATTLEFIELD PERFORMANCE SELFTEST PASSED regions=10000 lookup=1 search=49 removal=event reload=local" in log, "Missing battlefield performance regression"
             assert "All dimensions are saved" in log, "Server did not save"
@@ -41,8 +41,9 @@ def audit(server_report: Path, clients: dict[str, Path]) -> None:
         audited = re.sub(r"(?m)^[^\r\n]*\[Render thread/ERROR\][^\r\n]*Failed to verify authentication\r?\n"
                          r"(?=com\.mojang\.authlib\.exceptions\.InvalidCredentialsException: Status: 401(?:\r?\n|$))", "", log)
         assert not re.search(r"\[(?:[^\]\r\n]+/)?(?:ERROR|FATAL)\]", audited), "Production client error"
-        assert log.count("HERO MENU CLIENT SELFTEST PASSED hero=") == 5, "Missing hero runtime case"
-        assert log.count("preview-clock=40-ticks-detached") == 5, "Missing all-hero preview clock regression"
+        assert log.count("HERO MENU CLIENT SELFTEST PASSED hero=") == 6, "Missing hero runtime case"
+        assert log.count("preview-clock=40-ticks-detached") == 6, "Missing all-hero preview clock regression"
+        assert "VIKING HAMMER CLIENT FEEDBACK PASSED" in log, "Missing Viking hammer sound and particle timing"
         assert "GUANDAO PRESENTATION SELFTEST PASSED processor=geckolib" in log, "Missing Guandao animation regression"
         assert log.count("CREATIVE DESTRUCTION CLIENT SELFTEST PASSED case=") == 12, "Missing creative case"
         assert "COMPASS HUD SELFTEST PASSED messages=6 pulse=orange-glyphs path=loader-frame" in log, "Missing real loader HUD callback"

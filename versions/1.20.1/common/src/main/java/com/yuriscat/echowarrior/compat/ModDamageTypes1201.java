@@ -19,6 +19,8 @@ public final class ModDamageTypes1201 {
     public static final ResourceKey<DamageType> SAMURAI_STAB = key("samurai_stab");
     public static final ResourceKey<DamageType> SPIKED_ARMOR_REFLECTION = key("spiked_armor_reflection");
 
+    public static final ResourceKey<DamageType> VIKING_CHAIN_LIGHTNING = key("viking_chain_lightning");
+
     private ModDamageTypes1201() { }
 
     private static ResourceKey<DamageType> key(String path) {

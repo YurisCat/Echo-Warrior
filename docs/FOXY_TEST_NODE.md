@@ -149,6 +149,12 @@ FOXY Session 1 / Windows PowerShell 5.1 下，使用新的独立 CMD-CLEANUP-e85
 - 可以在输入清单中提供 `acceptance-runtime/` 的公开 Minecraft JAR／库，预备器还会与 Mojang/Maven SHA-1 比较；不传用户 Gradle 目录或认证文件。当前正式客户端按 26.3 属性选择 Fabric Loader 0.20.1。
 - 26.3 保存门禁验证正常退出、退出阶段各维度保存记录和当轮 `level.dat` 更新时间；旧版尾句不再适用。阴性测试及详细范围见 PORT-043，不能仅删除旧检查。
 
+### 0.4.0 维京回归
+
+四条版本线在生产包验证六英灵的跟随与自然回血，以及维京饰品和雷锤。对应日志分别包含 `FOLLOW SAFETY SELFTEST PASSED heroes=6`、`NATURAL HEALING FUEL SELFTEST PASSED heroes=6`、`VIKING ACCESSORIES SELFTEST PASSED`。启动器等待雷锤链跨越的两个实体区块就绪后才执行命令。图形客户端由 `run-skill-update-clients.ps1` 运行，在 `VIKING HAMMER CLIENT FEEDBACK PASSED` 中记录四跳粒子与声音的最大刻数差。
+
+26.1.2 或 26.3 同版本升级可向 `run-26.3-multiplayer-upgrade.ps1` 传入相同的 `-LegacyMinecraft` 与 `-TargetMinecraft`，指定 `-LegacyVersion 0.3.1` 及已核对的运行时。1.20.1、1.21.1 使用 `check-legacy-save-upgrade.py` 分别检查旧包建立的存档、权威绑定小数余额、饰品和教程数值书签。回归运行记录见 [0.4.0 候选验收](releases/0.4.0.md)。
+
 ### 26.3 双人联机与旧档升级
 
 - 节点入口为 `scripts/run-26.3-multiplayer-upgrade.ps1 -RunId pet-acceptance-<唯一编号>`，默认串行测试 Fabric、NeoForge。输入快照必须有逐文件 SHA-256 清单、正式 0.3.1 两包、公开客户端安装依赖及官方 NeoForge 安装器；节点已有官方运行时位置由脚本固定。仍通过已解锁的图形会话和 `run-test-client.ps1` 启动客户端，服务端持有全节点锁。

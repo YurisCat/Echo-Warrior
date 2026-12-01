@@ -103,6 +103,26 @@ public final class EchoBindingSystem {
 		return true;
 	}
 
+	public static boolean tryNaturalHealing(ServerLevel level, UUID summonerId, LivingEntity echo, ItemStack relic) {
+		ItemStack summoner = authoritativeSummoner(level, summonerId);
+		if (summoner.isEmpty() || !echo.isAlive()) return false;
+		float before = echo.getHealth();
+		float requested = Math.min(1.0F, echo.getMaxHealth() - before);
+		if (requested <= 0) return false;
+		double unitCost = SummonerFuel.healCost(relic, TestEchoSummonerItem.accessoryStacks(summoner));
+		if (!SummonerFuel.canConsumeFractional(summoner, requested * unitCost)) return false;
+
+		echo.heal(requested);
+		float restored = echo.getHealth() - before;
+		if (restored <= 0) return false;
+		// A loader heal hook can change the amount. Only commit a recovery the binding can pay for.
+		if (!consumeFractionalFuel(level, summonerId, restored * unitCost)) {
+			echo.setHealth(before);
+			return false;
+		}
+		return true;
+	}
+
 	public static boolean consumeFractionalFuel(ServerLevel level, UUID summonerId, double amount) {
 		EchoBindingSavedData data = EchoBindingSavedData.get(level.getServer());
 		EchoBindingSavedData.Binding binding = data.get(summonerId);

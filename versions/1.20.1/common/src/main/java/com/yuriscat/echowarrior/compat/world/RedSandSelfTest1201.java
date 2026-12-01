@@ -35,7 +35,7 @@ public final class RedSandSelfTest1201 {
             level.setBlock(pos, ModContent1201.SUSPICIOUS_RED_SAND.defaultBlockState(), 3);
             var brushable = (BrushableBlockEntity)level.getBlockEntity(pos);
             require(brushable != null && brushable.getType().isValid(brushable.getBlockState()), "registered vanilla brushable entity");
-            brushable.setLootTable(BattlefieldCulture1201.ROMAN.guaranteedLoot(), 42);
+            brushable.setLootTable(BattlefieldCulture1201.VIKING.guaranteedLoot(), 42);
             var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level,
                     new com.mojang.authlib.GameProfile(UUID.randomUUID(), "RedSandTest"));
             player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(),
@@ -48,7 +48,10 @@ public final class RedSandSelfTest1201 {
             }
             require(level.getBlockState(pos).is(Blocks.RED_SAND) && level.getBlockEntity(pos) == null, "completion restores red sand");
             var drops = level.getEntitiesOfClass(ItemEntity.class, bounds, item -> !previous.contains(item.getUUID()));
-            require(drops.size() == 1 && drops.get(0).getItem().getCount() == 1, "one actual reward");
+            require(drops.size() == 1 && drops.get(0).getItem().getCount() == 1
+                    && drops.get(0).getItem().is(ModContent1201.relic(com.yuriscat.echowarrior.compat.EchoHeroType1201.VIKING_BERSERKER)), "one Viking relic from the guaranteed spot");
+            require(drops.get(0).getItem().is(com.yuriscat.echowarrior.compat.ModTags1201.BATTLEFIELD_RELICS)
+                    && drops.get(0).getItem().is(com.yuriscat.echowarrior.compat.ModTags1201.RECYCLER_RELIC), "Viking archaeological relic can be recycled");
             EchoWarrior1201.LOGGER.info("RED SAND SELFTEST PASSED generation=red brush=10 loot=1 restore=red-sand");
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot exercise red sand generation", error);

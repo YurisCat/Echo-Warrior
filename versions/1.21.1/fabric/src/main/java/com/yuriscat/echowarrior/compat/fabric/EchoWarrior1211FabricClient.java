@@ -15,6 +15,7 @@ import com.yuriscat.echowarrior.compat.client.RecyclerScreen1211;
 import com.yuriscat.echowarrior.compat.client.AztecWarriorRenderer1211;
 import com.yuriscat.echowarrior.compat.client.GuandaoWarriorRenderer1211;
 import com.yuriscat.echowarrior.compat.client.JapaneseSamuraiRenderer1211;
+import com.yuriscat.echowarrior.compat.client.VikingBerserkerRenderer1211;
 import com.yuriscat.echowarrior.compat.client.EgyptianArcherArrowRenderer1211;
 import com.yuriscat.echowarrior.compat.client.EgyptianArcherRenderer1211;
 import com.yuriscat.echowarrior.compat.client.EchoCompassClientProperties1211;
@@ -61,12 +62,20 @@ public final class EchoWarrior1211FabricClient implements ClientModInitializer {
                         RecyclerChestItemRenderer1211.getInstance()
                                 .renderByItem(stack, context, poses, buffers, light, overlay));
         HudRenderCallback.EVENT.register((graphics, tickCounter) -> EchoCompassPulseHud1211.render(graphics));
+        var p = net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry.getInstance();
+        p.register(com.yuriscat.echowarrior.compat.ModParticles1211.VIKING_ANGER, com.yuriscat.echowarrior.compat.client.VikingAngerParticle1211::provider);
+        p.register(com.yuriscat.echowarrior.compat.ModParticles1211.VIKING_HURT_ANGER, com.yuriscat.echowarrior.compat.client.VikingAngerParticle1211::provider);
+        p.register(com.yuriscat.echowarrior.compat.ModParticles1211.VIKING_HOOK_BITE, com.yuriscat.echowarrior.compat.client.VikingFxParticle1211::provider);
+        p.register(com.yuriscat.echowarrior.compat.ModParticles1211.VIKING_RAGE_WAVE, com.yuriscat.echowarrior.compat.client.VikingFxParticle1211::provider);
+        p.register(com.yuriscat.echowarrior.compat.ModParticles1211.VIKING_RAGE_MOTE, com.yuriscat.echowarrior.compat.client.VikingRageMoteParticle1211::provider);
+        p.register(com.yuriscat.echowarrior.compat.ModParticles1211.VIKING_HAMMER_ARC, com.yuriscat.echowarrior.compat.client.VikingHammerArcParticle1211::provider);
         EntityRendererRegistry.register(ModContent1211.ROMAN_LEGIONARY_ECHO, RomanLegionaryRenderer1211::new);
         ClientTickEvents.END_CLIENT_TICK.register(AutomatedTestPauseController1211::tick);
         ClientTickEvents.END_CLIENT_TICK.register(EchoCompassPulseHud1211::tick);
         EntityRendererRegistry.register(ModContent1211.AZTEC_WARRIOR_ECHO, AztecWarriorRenderer1211::new);
         EntityRendererRegistry.register(ModContent1211.GUANDAO_WARRIOR_ECHO, GuandaoWarriorRenderer1211::new);
         EntityRendererRegistry.register(ModContent1211.JAPANESE_SAMURAI_ECHO, JapaneseSamuraiRenderer1211::new);
+        EntityRendererRegistry.register(ModContent1211.VIKING_BERSERKER_ECHO, VikingBerserkerRenderer1211::new);
         EntityRendererRegistry.register(ModContent1211.EGYPTIAN_ARCHER_ECHO, EgyptianArcherRenderer1211::new);
         EntityRendererRegistry.register(ModContent1211.EGYPTIAN_ARCHER_ARROW, EgyptianArcherArrowRenderer1211::new);
         MenuScreens.register(ModContent1211.SUMMONER_MENU, SummonerScreen1211::new);

@@ -69,7 +69,7 @@ public final class BooksClientSelfTest1201 {
                 }
                 case 4 -> {
                     if (client.player.tickCount >= delay) {
-                        if (page == 43) finish(client, null);
+                        if (page == TutorialManualCatalog1201.pageCount() - 1) finish(client, null);
                         else { page++; client.gameMode.handleInventoryButtonClick(client.player.containerMenu.containerId, TutorialManualMenu1201.BUTTON_NEXT); advance(3); }
                     }
                 }
@@ -105,7 +105,7 @@ public final class BooksClientSelfTest1201 {
                 case 99 -> {
                     if (task.isDone()) {
                         task.join();
-                        EchoWarrior1201.LOGGER.info("[Compat1201] BOOKS CLIENT SELFTEST PASSED case={} source=server-snapshot pages={} inventory=restored", CASES[round], manual ? 44 : 2);
+                        EchoWarrior1201.LOGGER.info("[Compat1201] BOOKS CLIENT SELFTEST PASSED case={} source=server-snapshot pages={} inventory=restored", CASES[round], manual ? TutorialManualCatalog1201.pageCount() : 2);
                         fixture = null; round++; phase = 0;
                     }
                 }

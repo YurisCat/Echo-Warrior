@@ -29,7 +29,7 @@ public final class GameplayTestCommands1201 {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("echo_warrior")
+        var root = Commands.literal("echo_warrior")
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("battlefield")
                         .then(Commands.literal("locate")
@@ -49,7 +49,12 @@ public final class GameplayTestCommands1201 {
                                 .then(recyclerEffectCommand("rare", RecyclerChestBlockEntity1201.EffectTier.RARE))
                                 .then(recyclerEffectCommand("super", RecyclerChestBlockEntity1201.EffectTier.SUPER))
                                 .then(recyclerEffectCommand("failure", RecyclerChestBlockEntity1201.EffectTier.FAILURE))))
-                .then(EchoBindingCommands1201.command()));
+                .then(EchoBindingCommands1201.command());
+        if (Boolean.getBoolean("echo_warrior.legacy_upgrade_test")) {
+            root.then(Commands.literal("upgrade_book_test").executes(context ->
+                    com.yuriscat.echowarrior.compat.test.BooksSelfTest1201.upgradeBooks(context.getSource().getServer())));
+        }
+        dispatcher.register(root);
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> recyclerEffectCommand(

@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.client;
 
+import net.minecraft.ChatFormatting;
 import com.yuriscat.echowarrior.EchoWarrior;
 import com.yuriscat.echowarrior.ModEntities;
 import com.yuriscat.echowarrior.ModItems;
@@ -11,6 +12,7 @@ import com.yuriscat.echowarrior.layout.SummonerLayout;
 import com.yuriscat.echowarrior.layout.SummonerLayout.Element;
 import com.yuriscat.echowarrior.menu.SummonerMenu;
 import com.yuriscat.echowarrior.item.SummonerFuel;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -68,6 +70,11 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 			icon("attributes/alert_range.png"),
 			icon("attributes/summon_cost_ratio.png")
 	};
+	private static final String[] VIKING_SKILLS = {"coastal_raider", "hook_axe", "blood_rush", "ullrs_ship", "berserkers_rage"};
+	private static final Identifier[] VIKING_ENRAGED_ICONS = vikingIcons("_enraged");
+	private static Identifier[] vikingIcons(String suffix) {
+		return java.util.Arrays.stream(VIKING_SKILLS).map(name -> icon("skills/viking_berserker/" + name + suffix + ".png")).toArray(Identifier[]::new);
+	}
 	private static final Identifier[][] SKILL_ICONS = {
 			{
 					icon("skills/roman_legionary/soldier_formation.png"),
@@ -99,7 +106,8 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 					icon("skills/japanese_samurai/fumikomi.png"),
 					icon("skills/japanese_samurai/zan.png"),
 					icon("skills/japanese_samurai/stab.png")
-			}
+			},
+			vikingIcons("")
 	};
 	private static final Identifier EGYPTIAN_LEAF_ARROW_ICON = icon("skills/egyptian_archer/leaf_arrow.png");
 	private static final Identifier EGYPTIAN_CONE_ARROW_ICON = icon("skills/egyptian_archer/cone_arrow.png");
@@ -242,6 +250,7 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 
 		boolean relicLoaded = hasRelicLoaded();
 		if (relicLoaded && this.previewEntity != null) {
+			if (previewEntity instanceof com.yuriscat.echowarrior.entity.VikingBerserkerEchoEntity viking) viking.setPreviewEnraged(menu.vikingEnraged());
 			InventoryScreen.extractEntityInInventoryFollowsMouse(
 					graphics,
 					x(Element.MODEL, 8),
@@ -370,6 +379,7 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 		if (this.menu.heroType() == EchoHeroType.EGYPTIAN_ARCHER.ordinal() && icons.length > 1) {
 			icons[1] = this.menu.egyptianArrowMode() == 2 ? EGYPTIAN_CONE_ARROW_ICON : EGYPTIAN_LEAF_ARROW_ICON;
 		}
+		if (this.menu.vikingEnraged() && this.menu.heroType() == EchoHeroType.VIKING_BERSERKER.ordinal()) icons = VIKING_ENRAGED_ICONS;
 		int count = active ? Math.min(this.menu.skillCount(), icons.length) : 0;
 		for (int index = 0; index < 5; index++) {
 			Identifier frame = active && index < count ? SKILL_OCCUPIED : SKILL_EMPTY;
@@ -387,14 +397,14 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 			boolean activeChargeSkill = switch (heroType) {
 				case ROMAN_LEGIONARY -> index == 2;
 				case AZTEC_WARRIOR, EGYPTIAN_ARCHER -> index == 3;
-				case GUANDAO_WARRIOR -> false;
+				case GUANDAO_WARRIOR, VIKING_BERSERKER -> false;
 				case JAPANESE_SAMURAI -> index == 1;
 			};
 			boolean activeCooldownSkill = heroType == EchoHeroType.GUANDAO_WARRIOR && index == 3;
 			int maximumCharges = switch (heroType) {
 				case ROMAN_LEGIONARY -> 3;
 				case AZTEC_WARRIOR, EGYPTIAN_ARCHER -> 2;
-				case GUANDAO_WARRIOR -> 0;
+				case GUANDAO_WARRIOR, VIKING_BERSERKER -> 0;
 				case JAPANESE_SAMURAI -> 3;
 			};
 			if ((activeChargeSkill && this.menu.shieldCharges() < maximumCharges)
@@ -407,6 +417,10 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 			if (heroType == EchoHeroType.JAPANESE_SAMURAI && index == 3 && this.menu.legionCooldownTicks() > 0) {
 				renderRadialCooldown(graphics, iconX, iconY, 1.0F - this.menu.legionCooldownTicks() / 200.0F);
 			}
+			if (heroType == EchoHeroType.VIKING_BERSERKER) {
+				float progress = this.menu.vikingCooldownProgress(index);
+				if (progress < 1F) renderRadialCooldown(graphics, iconX, iconY, progress);
+			}
 			if ((this.menu.enabledSkills() & 1 << index) == 0) {
 				graphics.fill(iconX, iconY, iconX + 16, iconY + 16, 0x99000000);
 				for (int pixel = 1; pixel < 15; pixel++) {
@@ -417,10 +431,21 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 				drawBorder(graphics, iconX - 1, iconY - 1, iconX + 17, iconY + 17, 0xFFD8B55A);
 			}
 			if (activeChargeSkill) {
-				graphics.text(this.font, Integer.toString(this.menu.shieldCharges()),
-						iconX + 10, iconY + 8, 0xFFFFFFFF, true);
+				renderSkillNumber(graphics, this.font, iconX, iconY, this.menu.shieldCharges(), 0xFFFFFFFF);
+			}
+			if (heroType == EchoHeroType.VIKING_BERSERKER && index == 4) {
+				renderVikingRage(graphics, this.font, iconX, iconY, this.menu.vikingRage(), this.menu.vikingEnraged());
 			}
 		}
+	}
+
+	static void renderVikingRage(GuiGraphicsExtractor graphics, Font font, int iconX, int iconY, int rage, boolean enraged) {
+		if (rage > 0) renderSkillNumber(graphics, font, iconX, iconY, rage, enraged ? 0xFFFF5050 : 0xFFFFAA33);
+	}
+
+	private static void renderSkillNumber(GuiGraphicsExtractor graphics, Font font, int iconX, int iconY, int number, int color) {
+		String label = Integer.toString(number);
+		graphics.text(font, label, iconX + 16 - font.width(label), iconY + 8, color, true);
 	}
 
 	private static void renderRadialCooldown(GuiGraphicsExtractor graphics, int left, int top, float progress) {
@@ -774,6 +799,19 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 								(this.menu.enabledSkills() & 1 << index) != 0);
 						return;
 					}
+				}
+			} else if (this.menu.heroType() == EchoHeroType.VIKING_BERSERKER.ordinal()) {
+				for (int index = 0; index < VIKING_SKILLS.length; index++) {
+					if (!isInside(mouseX, mouseY, x(Element.SKILLS, 61 + index * 22), y(Element.SKILLS, 71), 20, 20)) continue;
+					String key = "gui.echo_warrior.summoner.skill.viking." + VIKING_SKILLS[index];
+					List<Component> lines = new java.util.ArrayList<>();
+					lines.add(Component.translatable(key + ".name").withStyle(index == 4 ? ChatFormatting.DARK_RED : ChatFormatting.GOLD));
+					EchoSkillTooltips.append(lines, key, menu.relicLevel(), menu.skillAttackDamage(), menu.spiritMaximumHealth() / 10.0);
+					if (index == 4) lines.add(Component.translatable("gui.echo_warrior.summoner.viking_rage", menu.vikingRage()).withStyle(ChatFormatting.DARK_RED));
+					boolean enabled = (menu.enabledSkills() & 1 << index) != 0;
+					lines.add(Component.translatable(enabled ? "gui.echo_warrior.summoner.skill.enabled" : "gui.echo_warrior.summoner.skill.disabled").withStyle(ChatFormatting.GRAY));
+					graphics.setTooltipForNextFrame(this.font, EchoSkillTooltips.wrap(this.font, lines, this.width), mouseX, mouseY);
+					return;
 				}
 			} else if (samurai) {
 				for (int index = 0; index < Math.min(this.menu.skillCount(), SAMURAI_SKILL_TRANSLATION_KEYS.length); index++) {

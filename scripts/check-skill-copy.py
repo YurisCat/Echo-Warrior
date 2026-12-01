@@ -46,7 +46,7 @@ def check_formula_layout():
     for path in sorted(directory.glob("*.json")):
         entries = json.loads(path.read_text(encoding="utf-8"))
         mirror = ROOT / "versions/1.21.1/common/src/main/resources/assets/echo_warrior/lang" / path.name
-        assert path.read_bytes() == mirror.read_bytes(), f"Locale mirror drifted: {path.name}"
+        assert path.read_text(encoding="utf-8") == mirror.read_text(encoding="utf-8"), f"Locale mirror drifted: {path.name}"
         stars = 0
         for key, raw in entries.items():
             if not key.startswith(base) or not any(mode in key for mode in (".simple.", ".full.")):
