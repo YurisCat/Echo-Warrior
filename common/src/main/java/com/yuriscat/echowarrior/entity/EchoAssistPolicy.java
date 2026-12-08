@@ -10,6 +10,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerLevel;
+
+import java.util.UUID;
 
 /** A safety policy, independent of alert/activity modes and checked again at damage time. */
 public final class EchoAssistPolicy {
@@ -26,7 +30,30 @@ public final class EchoAssistPolicy {
         return target instanceof OwnableEntity ownable && ownable.getOwnerReference() != null;
     }
 
+    private static UUID combatOwner(LivingEntity target) {
+        if (target instanceof Player) return target.getUUID();
+        if (target instanceof EchoWarriorEntity echo) return echo.getOwnerUuid();
+        if (target instanceof OwnableEntity ownable) {
+            var reference = ownable.getOwnerReference();
+            return reference == null ? null : reference.getUUID();
+        }
+        return null;
+    }
+
+    static boolean alliedAtHit(LivingEntity subject, LivingEntity other) {
+        if (other == null || !(subject.level() instanceof ServerLevel)) return false;
+        if (subject.isAlliedTo(other) || other.isAlliedTo(subject)) return true;
+        UUID owner = combatOwner(subject);
+        if (owner == null) return false;
+        UUID otherOwner = combatOwner(other);
+        return owner.equals(otherOwner) || FtbTeamRelations.areAllied(owner, otherOwner);
+    }
+
     public static boolean allowsTarget(EchoWarriorEntity echo, LivingEntity target) {
+        if (target.level() instanceof ServerLevel && FtbTeamRelations.isAvailable()) {
+            UUID targetOwner = combatOwner(target);
+            if (targetOwner != null && FtbTeamRelations.areAllied(echo.getOwnerUuid(), targetOwner)) return false;
+        }
         return echo.assistMode() == EchoRelicState.AssistMode.ALL || !isProtected(target);
     }
 
@@ -41,10 +68,9 @@ public final class EchoAssistPolicy {
                 : com.yuriscat.echowarrior.binding.EchoBindingSystem.controllerId(level, summoner);
         if (controller == null) controller = fallbackOwner;
         if (controller != null) {
-            if (controller.equals(target.getUUID())) return false;
-            if (target instanceof EchoWarriorEntity echo && controller.equals(echo.getOwnerUuid())) return false;
-            if (target instanceof OwnableEntity ownable && ownable.getOwnerReference() != null
-                    && controller.equals(ownable.getOwnerReference().getUUID())) return false;
+            UUID targetOwner = combatOwner(target);
+            if (controller.equals(target.getUUID()) || controller.equals(targetOwner)
+                    || FtbTeamRelations.areAllied(controller, targetOwner)) return false;
             var player = level.getPlayerByUUID(controller);
             if (player != null && player.isAlliedTo(target)) return false;
         }
@@ -59,6 +85,16 @@ public final class EchoAssistPolicy {
     public static boolean allowsDamage(LivingEntity victim, DamageSource source) {
         EchoWarriorEntity echo = source.getDirectEntity() instanceof EchoWarriorEntity direct
                 ? direct : EchoAccessorySystem.resolveAttackingEcho(source);
-        return echo == null || echo.livingEntity() instanceof net.minecraft.world.entity.Mob mob && mob.canAttack(victim);
+        if (echo != null) return echo.livingEntity() instanceof net.minecraft.world.entity.Mob mob && mob.canAttack(victim);
+        if (victim instanceof EchoWarriorEntity companion && source.getEntity() instanceof Player attacker
+                && victim.level() instanceof ServerLevel level) {
+            UUID ownerId = companion.getOwnerUuid();
+            Player owner = ownerId == null ? null : level.getPlayerByUUID(ownerId);
+            if (owner != null && !attacker.canHarmPlayer(owner)
+                    && (owner.isAlliedTo(attacker) || FtbTeamRelations.areAllied(owner.getUUID(), attacker.getUUID()))) {
+                return false;
+            }
+        }
+        return true;
     }
 }

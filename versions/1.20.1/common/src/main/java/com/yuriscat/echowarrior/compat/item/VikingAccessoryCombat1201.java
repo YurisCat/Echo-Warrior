@@ -144,7 +144,7 @@ public final class VikingAccessoryCombat1201 {
     private static LivingEntity nextEnemy(ServerLevel level, Mob attacker, LivingEntity owner, LivingEntity from, Set<UUID> visited) {
         return level.getEntitiesOfClass(LivingEntity.class, from.getBoundingBox().inflate(4), target ->
                 target.isAlive() && !visited.contains(target.getUUID()) && from.distanceToSqr(target) <= 16
-                && (target instanceof Enemy || target == attacker.getTarget() || target == attacker.getLastHurtByMob()
+                && (target instanceof Enemy || target == attacker.getTarget() || target == EchoCombatState1201.lastHostileAttacker(attacker)
                     || target instanceof Mob mob && (mob.getTarget() == attacker || owner != null && mob.getTarget() == owner))
                 && attacker.canAttack(target) && from.hasLineOfSight(target)).stream()
                 .min(Comparator.<LivingEntity>comparingDouble(from::distanceToSqr).thenComparing(Entity::getId)).orElse(null);

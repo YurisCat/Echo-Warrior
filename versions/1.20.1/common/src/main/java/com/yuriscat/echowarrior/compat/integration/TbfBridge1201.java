@@ -32,6 +32,7 @@ public final class TbfBridge1201 {
     private static final Map<UUID, Long> LAST_TOGGLE = new HashMap<>();
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("echo_warrior");
     private static boolean enabled;
+    private static Method trackedPetCheck, combatOwnerLookup;
 
     private TbfBridge1201() {}
     public static void initialize(String version) {
@@ -39,11 +40,34 @@ public final class TbfBridge1201 {
         boolean legacyFabric = api.context().equals("Lcom/whidte/trulybestfriends/network/PacketContext;");
         boolean eligible = TbfCompatibility1201.versionSupported(version, legacyFabric);
         enabled = eligible && api.compatible();
+        if (enabled) {
+            try {
+                var mod = Class.forName(ROOT + "trulybestfriends", false, TbfBridge1201.class.getClassLoader());
+                combatOwnerLookup = mod.getMethod("getCompatOwnerUUID", Entity.class);
+                trackedPetCheck = mod.getMethod("isTrackedPet", UUID.class);
+            } catch (ReflectiveOperationException | LinkageError unsupported) {
+                LOG.warn("[TBF compatibility] tracked pet combat ownership unavailable", unsupported);
+            }
+        }
         if (enabled) LOG.info("[TBF compatibility] enabled for {} after API checks (presence probe: {}, owner-hint restore: {})",
                 version, api.presenceProbe(), api.ownerHintRestore());
         else LOG.warn("[TBF compatibility] adapter disabled for {}: {}", version,
                 eligible ? api.reason() : "version is below 0.2.3 or unparseable");
     }
+    /** Covers TBF-registered companions which do not expose Minecraft's OwnableEntity interface. */
+    public static UUID trackedCombatOwner(LivingEntity target) {
+        if (!enabled || trackedPetCheck == null) return null;
+        try {
+            if (Boolean.TRUE.equals(trackedPetCheck.invoke(null, target.getUUID()))) {
+                return (UUID)combatOwnerLookup.invoke(null, target);
+            }
+        } catch (ReflectiveOperationException failure) {
+            trackedPetCheck = null;
+            LOG.warn("[TBF compatibility] disabled tracked pet combat owner lookup", failure);
+        }
+        return null;
+    }
+
     public static boolean enabled() { return enabled; }
     public static void clear() { LAST_SENT.clear(); LAST_TOGGLE.clear(); SCANNED.clear(); }
 

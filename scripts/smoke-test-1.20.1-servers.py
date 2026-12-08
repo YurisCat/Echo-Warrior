@@ -224,6 +224,24 @@ def stage_mods(loader: str, run_dir: Path, values: dict[str, str]) -> dict[str, 
     return {path.name: sha256(path) for path in sorted(mod_dir.glob("*.jar"))}
 
 
+def prepare_ftb_team_fixture(run_dir: Path, world: str) -> None:
+    if "ftbteams" not in installed_mod_ids(run_dir):
+        return
+    # Test-only IDs are shared with SkillUpdateSelfTest. FTB loads its normal on-disk teams.
+    root = run_dir / world / "ftbteams"
+    owners = [f"00000000-0000-4000-8000-{i:012d}" for i in range(1, 6)]
+    owner, member, ally, invited, party = owners
+    for kind in ("player", "party"):
+        (root / kind).mkdir(parents=True, exist_ok=False)
+    for index, player in enumerate(owners[:4]):
+        (root / "player" / f"{player}.snbt").write_text(json.dumps({
+            "id": player, "player_name": f"EchoTeamTest{index}", "ranks": {player: "owner"},
+        }), encoding="utf-8")
+    (root / "party" / f"{party}.snbt").write_text(json.dumps({
+        "id": party, "owner": owner, "ranks": {owner: "owner", member: "member", ally: "ally", invited: "invited"},
+    }), encoding="utf-8")
+
+
 def joint_test_flags(run_dir: Path | None = None) -> list[str]:
     required = os.environ.get("ECHO_WARRIOR_TBF_JOINT") == "1"
     required |= run_dir is not None and "trulybestfriends" in installed_mod_ids(run_dir)
@@ -283,7 +301,8 @@ def run_once(java: str, arguments: list[str], run_dir: Path, attempt: int, timeo
             if "META-INF/mods.toml" in jar.namelist():
                 metadata = tomllib.loads(jar.read("META-INF/mods.toml").decode("utf-8", errors="replace"))
                 lol_required |= any(entry.get("modId") == "lolmod" for entry in metadata.get("mods", []))
-    flags = joint_test_flags(run_dir) + (["-DechoWarrior.lolRequired=true"] if lol_required else [])
+    ftb_flags = ["-DechoWarrior.ftbTeamFixture=true"] if "ftbteams" in installed_mod_ids(run_dir) else []
+    flags = ftb_flags + joint_test_flags(run_dir) + (["-DechoWarrior.lolRequired=true"] if lol_required else [])
     try:
         with console_log.open("w", encoding="utf-8") as output:
             process = subprocess.Popen(
@@ -401,6 +420,7 @@ def main() -> int:
             )
             results[loader] = {"passed": False, "artifacts": stage_mods(loader, run_dir, values)}
             print(f"Preparing production {loader}: {run_dir}", flush=True)
+            prepare_ftb_team_fixture(run_dir, "bootstrap-test-world")
             arguments = install(loader, run_dir, values, java)
             for attempt in (1, 2):
                 run_once(java, arguments, run_dir, attempt, args.timeout)

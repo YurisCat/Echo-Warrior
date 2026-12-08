@@ -240,6 +240,7 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
     private long recentlyChargedTargetUntil;
     private long legionEnduresUntil;
     private float legionAccumulatedDamage;
+    private final Set<UUID> legionPlayerAttackers = new HashSet<>();
     private boolean shieldAnimationWasRaised;
     private int shieldLowerAnimationUntil = Integer.MIN_VALUE;
     private long nextBlinkAt;
@@ -1412,12 +1413,12 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
     }
 
     private LivingEntity selectProtectiveTarget(ServerLevel level, LivingEntity owner) {
-        LivingEntity selfAttacker = this.getLastHurtByMob();
+        LivingEntity selfAttacker = EchoCombatState1201.lastHostileAttacker(this);
         if (isRecent(this, this.getLastHurtByMobTimestamp()) && canProtectAgainst(selfAttacker)) return selfAttacker;
         if (this.alertMode == ALERT_PEACEFUL) return null;
-        LivingEntity ownerAttacker = owner.getLastHurtByMob();
+        LivingEntity ownerAttacker = EchoCombatState1201.lastHostileAttacker(owner);
         if (isRecent(owner, owner.getLastHurtByMobTimestamp()) && canProtectAgainst(ownerAttacker)) return ownerAttacker;
-        LivingEntity ownerTarget = EchoAssistPolicy1201.followsOwner(this) ? owner.getLastHurtMob() : null;
+        LivingEntity ownerTarget = EchoAssistPolicy1201.followsOwner(this) ? EchoCombatState1201.lastHostileTarget(owner) : null;
         if (isRecent(owner, owner.getLastHurtMobTimestamp()) && canProtectAgainst(ownerTarget)) return ownerTarget;
         LivingEntity current = this.getTarget();
         if (canProtectAgainst(current)) return current;
@@ -1773,7 +1774,7 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         return level.getEntitiesOfClass(Creeper.class, owner.getBoundingBox().inflate(8.0),
                         creeper -> creeper.isAlive() && !isRecentlyCharged(creeper, now)
                                 && this.canAttack(creeper) && (creeper.isIgnited() || creeper.getSwellDir() > 0)
-                                && !(owner.getLastHurtMob() == creeper
+                                && !(EchoCombatState1201.lastHostileTarget(owner) == creeper
                                 && owner.tickCount - owner.getLastHurtMobTimestamp() <= 100))
                 .stream().min(Comparator.comparingDouble(owner::distanceToSqr)).orElse(null);
     }
@@ -1927,7 +1928,9 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         if (this.getHealth() >= this.getMaxHealth() * 0.6F
                 && !isRecent(this, this.getLastHurtByMobTimestamp())
                 && !isRecent(owner, owner.getLastHurtByMobTimestamp())) return false;
-        return level.getEntitiesOfClass(Monster.class, this.getBoundingBox().inflate(6.0), this::canAttack).size() >= 2;
+        if (level.getEntitiesOfClass(Monster.class, this.getBoundingBox().inflate(6.0), this::canAttack).size() < 2) return false;
+        return level.getEntitiesOfClass(RomanLegionaryEchoEntity1201.class, owner.getBoundingBox().inflate(32.0),
+                echo -> echo != this && echo.isLegionEnduresActive() && echo.getOwner() == owner).isEmpty();
     }
 
 
@@ -1944,6 +1947,7 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
     private void startLegionEndures(ServerLevel level, EchoBindingSavedData1201.Binding binding, long now) {
         this.legionEnduresUntil = now + 100L;
         this.legionAccumulatedDamage = 0.0F;
+        this.legionPlayerAttackers.clear();
         EchoBindingSystem1201.setLegionCooldownEnd(level, binding, now + 400L);
         updateLegionArmor(binding.relic());
         addTransientModifier(Attributes.KNOCKBACK_RESISTANCE, LEGION_KNOCKBACK);
@@ -1973,6 +1977,16 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         }
     }
 
+    boolean canReceiveLegionRelease(LivingEntity target) {
+        if (target instanceof Player player && (!this.legionPlayerAttackers.contains(player.getUUID())
+                || !allowsLegionPvp(player))) return false;
+        return this.canAttack(target);
+    }
+
+    private boolean allowsLegionPvp(Player target) {
+        return this.getOwner() instanceof Player owner && owner.canHarmPlayer(target);
+    }
+
     private void finishLegionEndures(ServerLevel level) {
         this.legionEnduresUntil = 0L;
         removeModifier(Attributes.ARMOR, LEGION_ARMOR_ID);
@@ -1981,7 +1995,7 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         float damage = (float)(this.legionAccumulatedDamage * EchoSkillScaling1201.legionRelease(EchoRelicProgress1201.level(activeRelic())));
         double scale = Math.max(1.0, Math.sqrt(Math.max(0.0, this.legionAccumulatedDamage) / 20.0));
         for (LivingEntity enemy : level.getEntitiesOfClass(LivingEntity.class,
-                this.getBoundingBox().inflate(6.0), this::canAttack)) {
+                this.getBoundingBox().inflate(6.0), this::canReceiveLegionRelease)) {
             if (damage > 0.0F) dealTalentDamage(level, enemy, damage);
             double distance = Math.max(0.5, this.distanceTo(enemy));
             enemy.knockback(1.5 * scale * Math.max(0.2, 1.0 - distance / 8.0),
@@ -1992,11 +2006,13 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         level.playSound(null, this.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
                 SoundSource.PLAYERS, 0.9F, 0.9F);
         this.legionAccumulatedDamage = 0.0F;
+        this.legionPlayerAttackers.clear();
     }
 
     private void cancelLegionEndures() {
         this.legionEnduresUntil = 0L;
         this.legionAccumulatedDamage = 0.0F;
+        this.legionPlayerAttackers.clear();
         removeModifier(Attributes.ARMOR, LEGION_ARMOR_ID);
         removeModifier(Attributes.KNOCKBACK_RESISTANCE, LEGION_KNOCKBACK_ID);
         lowerShield();
@@ -2093,8 +2109,14 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
             this.legionAccumulatedDamage += Math.max(0.0F, amount);
         }
         boolean blocked = isBulwarkProtection(source);
+        float absorptionBefore = this.getAbsorptionAmount();
         float before = this.getHealth();
         boolean hurt = super.hurt(source, amount);
+        if (hurt && isLegionEnduresActive() && attacker instanceof Player player
+                && (this.getHealth() < before || this.getAbsorptionAmount() < absorptionBefore)
+                && this.canAttack(player) && allowsLegionPvp(player)) {
+            this.legionPlayerAttackers.add(player.getUUID());
+        }
         if (hurt && this.level() instanceof ServerLevel level) {
             if (blocked && this.getHealth() < before) {
                 Vec3 front = this.position().add(facing(this.yBodyRot).scale(this.getBbWidth() * 0.6)).add(0.0, 1.0, 0.0);

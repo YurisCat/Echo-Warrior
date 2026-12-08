@@ -28,6 +28,7 @@ public final class TbfJointSelfTest1211 {
         player.connection = new Recorder(server, connection, player, outgoing);
 
         try {
+            if (Boolean.getBoolean("echoWarrior.ftbTeamFixture")) testFtbRegisteredPet(server, player);
             Object context = context(player, connection);
             TbfBridge1211.refresh(player, true);
             Path directory = (Path)TbfBridge1211.call("network.PetIOUtil", "getOwnerDir", player);
@@ -240,6 +241,29 @@ public final class TbfJointSelfTest1211 {
                 .newInstance(player, net.minecraft.world.InteractionHand.MAIN_HAND, target);
         TbfBridge1211.call("command.ModCommands", "onEntityInteract", interaction);
     }
+    private static void testFtbRegisteredPet(MinecraftServer server, ServerPlayer observer) throws ReflectiveOperationException {
+        var level = observer.serverLevel();
+        UUID member = UUID.fromString("00000000-0000-4000-8000-000000000002");
+        UUID ally = UUID.fromString("00000000-0000-4000-8000-000000000003");
+        var keeper = new ServerPlayer(server, level, new com.mojang.authlib.GameProfile(member, "EchoTeamTest1"), net.minecraft.server.level.ClientInformation.createDefault());
+        var pet = Objects.requireNonNull(net.minecraft.world.entity.EntityType.COW.create(level));
+        var online = playerLookup(server);
+        var previous = online.put(member, keeper);
+        try {
+            var result = TbfBridge1211.call("trulybestfriends", "tryForceLoadPet", pet, keeper, level);
+            check("OK".equals(((Enum<?>)result).name()), "TBF registered a non-ownable pet");
+            check(!com.yuriscat.echowarrior.compat.entity.EchoAssistPolicy1211.allowsStoredTarget(level, pet, null, ally, 2),
+                    "FTB ally protects a TBF-only pet with its attacking echo unloaded");
+        } finally {
+            try {
+                TbfBridge1211.call("trulybestfriends", "deletePetData", keeper, pet.getUUID());
+            } finally {
+                if (previous == null) online.remove(member); else online.put(member, previous);
+                pet.discard();
+            }
+        }
+    }
+
     private static Map<UUID, ServerPlayer> playerLookup(MinecraftServer server) throws ReflectiveOperationException {
         for (Field field : net.minecraft.server.players.PlayerList.class.getDeclaredFields()) {
             if (field.getGenericType() instanceof ParameterizedType generic && generic.getRawType() == Map.class

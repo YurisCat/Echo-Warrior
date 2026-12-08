@@ -281,6 +281,7 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 	private long recentlyChargedTargetUntil;
 	private final Set<UUID> reflectedProjectiles = new HashSet<>();
 	private float legionAccumulatedDamage;
+	private final Set<UUID> legionPlayerAttackers = new HashSet<>();
 
 	public RomanLegionaryEchoEntity(EntityType<? extends RomanLegionaryEchoEntity> type, Level level) {
 		super(type, level);
@@ -802,7 +803,7 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 		return level.getEntitiesOfClass(Creeper.class, owner.getBoundingBox().inflate(8.0), creeper ->
 				creeper.isAlive() && !isRecentlyChargedTarget(creeper, level.getGameTime())
 						&& this.canAttack(creeper) && (creeper.isIgnited() || creeper.getSwellDir() > 0)
-						&& !(owner.getLastHurtMob() == creeper && isRecentWithin(owner, owner.getLastHurtMobTimestamp(), 100)))
+						&& !(EchoCombatState.lastHostileTarget(owner) == creeper && isRecentWithin(owner, owner.getLastHurtMobTimestamp(), 100)))
 				.stream().min(java.util.Comparator.comparingDouble(owner::distanceToSqr)).orElse(null);
 	}
 
@@ -979,6 +980,7 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
     private void startLegionEndures(ServerLevel level, LivingEntity owner, ItemStack relic, long now) {
 		this.legionEnduresUntil = now + 100L;
 		this.legionAccumulatedDamage = 0.0F;
+		this.legionPlayerAttackers.clear();
 		EchoRelicState.setLegionCooldownEnd(relic, now + 400L);
 		persistCurrentRelic(relic);
 		updateLegionArmor(relic);
@@ -1022,6 +1024,16 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 		level.sendParticles(ParticleTypes.ANGRY_VILLAGER, x, y, z, 1, 0.015, 0.015, 0.015, 0.0);
 	}
 
+	boolean canReceiveLegionRelease(LivingEntity target) {
+		if (target instanceof Player player && (!this.legionPlayerAttackers.contains(player.getUUID())
+				|| !allowsLegionPvp(player))) return false;
+		return this.canAttack(target);
+	}
+
+	private boolean allowsLegionPvp(Player target) {
+		return this.getOwner() instanceof Player owner && owner.canHarmPlayer(target);
+	}
+
 	private void finishLegionEndures(ServerLevel level) {
 		this.legionEnduresUntil = 0L;
 		this.getAttribute(Attributes.ARMOR).removeModifier(LEGION_ARMOR_ID);
@@ -1029,7 +1041,7 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 		lowerShield();
 		float damage = (float)(this.legionAccumulatedDamage * EchoSkillScaling.legionRelease(EchoRelicProgress.level(activeRelic())));
 		double scale = Math.max(1.0, Math.sqrt(Math.max(0.0, this.legionAccumulatedDamage) / 20.0));
-		for (LivingEntity enemy : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(6.0), this::canAttack)) {
+		for (LivingEntity enemy : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(6.0), this::canReceiveLegionRelease)) {
 			if (damage > 0.0F) enemy.hurtServer(level, level.damageSources().mobAttack(this), damage);
 			double distance = Math.max(0.5, this.distanceTo(enemy));
 			double strength = 1.5 * scale * Math.max(0.2, 1.0 - distance / 8.0);
@@ -1038,11 +1050,13 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 		level.sendParticles(ParticleTypes.GUST, this.getX(), this.getY() + 0.8, this.getZ(), 20, 1.8, 0.5, 1.8, 0.12);
 		level.playSound(null, this.blockPosition(), SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 0.9F, 0.9F);
 		this.legionAccumulatedDamage = 0.0F;
+		this.legionPlayerAttackers.clear();
 	}
 
 	private void cancelLegionEndures() {
 		this.legionEnduresUntil = 0L;
 		this.legionAccumulatedDamage = 0.0F;
+		this.legionPlayerAttackers.clear();
 		this.getAttribute(Attributes.ARMOR).removeModifier(LEGION_ARMOR_ID);
 		this.getAttribute(Attributes.KNOCKBACK_RESISTANCE).removeModifier(LEGION_KNOCKBACK_ID);
 		lowerShield();
@@ -2491,7 +2505,7 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 	private @Nullable LivingEntity selectProtectiveTarget(LivingEntity owner) {
 		long now = this.level().getGameTime();
 		this.creeperTargeting.validate(this, now, this::canProtectAgainst);
-		LivingEntity ownAttacker = this.getLastHurtByMob();
+		LivingEntity ownAttacker = EchoCombatState.lastHostileAttacker(this);
 		if (isRecentWithin(this, this.getLastHurtByMobTimestamp(), EchoTargetVisibilityMemory.GRACE_TICKS)
 				&& canProtectAgainst(ownAttacker)) {
 			this.creeperTargeting.authorizeReactive(this, ownAttacker, now);
@@ -2502,7 +2516,7 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 			return null;
 		}
 
-		LivingEntity ownerAttacker = owner.getLastHurtByMob();
+		LivingEntity ownerAttacker = EchoCombatState.lastHostileAttacker(owner);
 		if (isRecentWithin(owner, owner.getLastHurtByMobTimestamp(), EchoTargetVisibilityMemory.GRACE_TICKS)
 				&& canProtectAgainst(ownerAttacker)) {
 			this.creeperTargeting.authorizeReactive(this, ownerAttacker, now);
@@ -2510,7 +2524,7 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 			return ownerAttacker;
 		}
 
-		LivingEntity ownerTarget = EchoAssistPolicy.followsOwner(this) ? owner.getLastHurtMob() : null;
+		LivingEntity ownerTarget = EchoAssistPolicy.followsOwner(this) ? EchoCombatState.lastHostileTarget(owner) : null;
 		if (isRecentWithin(owner, owner.getLastHurtMobTimestamp(), EchoTargetVisibilityMemory.GRACE_TICKS)
 				&& canProtectAgainst(ownerTarget)) {
 			this.creeperTargeting.authorizeReactive(this, ownerTarget, now);
@@ -2645,8 +2659,14 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 			this.legionAccumulatedDamage += Math.max(0.0F, damage);
 		}
 		boolean bulwarkProtected = isLegionaryBulwarkProtection(source);
+		float absorptionBefore = this.getAbsorptionAmount();
 		float previousHealth = this.getHealth();
 		boolean hurt = super.hurtServer(level, source, damage);
+		if (hurt && isLegionEnduresActive() && attacker instanceof Player player
+				&& (this.getHealth() < previousHealth || this.getAbsorptionAmount() < absorptionBefore)
+				&& this.canAttack(player) && allowsLegionPvp(player)) {
+			this.legionPlayerAttackers.add(player.getUUID());
+		}
 		if (hurt) {
 			if (bulwarkProtected && this.getHealth() < previousHealth) {
 				Vec3 front = this.position().add(facing(this.yBodyRot).scale(this.getBbWidth() * 0.6)).add(0.0, 1.0, 0.0);

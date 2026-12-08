@@ -76,6 +76,7 @@ def install(loader: str, run_dir: Path, values: dict[str, str], java: str) -> li
 
 
 def run_once(java: str, arguments: list[str], run_dir: Path, timeout: int, attempt: int = 1) -> dict:
+    ftb_flags = ["-DechoWarrior.ftbTeamFixture=true"] if "ftbteams" in helpers.installed_mod_ids(run_dir) else []
     log = run_dir / f"console-{attempt}.log"
     process = None
     started = time.monotonic()
@@ -88,7 +89,7 @@ def run_once(java: str, arguments: list[str], run_dir: Path, timeout: int, attem
             # tests persisted collars in the same world; it must not reuse that fresh-world fixture.
             process = subprocess.Popen([java, "-Xms512M", "-Xmx2G",
                                         *(["-Decho_warrior.battlefield_generation_test=true"] if attempt == 1 else []),
-                                        *helpers.joint_test_flags(run_dir), *arguments], cwd=run_dir,
+                                        *ftb_flags, *helpers.joint_test_flags(run_dir), *arguments], cwd=run_dir,
                                        stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT,
                                        text=True, encoding="utf-8", creationflags=helpers.NO_WINDOW)
             while time.monotonic() - started < timeout:
@@ -207,6 +208,7 @@ def main() -> int:
                 encoding="utf-8",
             )
             results[loader] = {"passed": False, "artifacts": helpers.stage_mods(loader, run_dir, values)}
+            helpers.prepare_ftb_team_fixture(run_dir, "performance-test-world")
             print(f"Preparing production {loader}: {run_dir}", flush=True)
             arguments = install(loader, run_dir, values, java)
             boots = 2 if helpers.installed_pet_mods(run_dir) else 1

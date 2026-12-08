@@ -1058,7 +1058,7 @@ public final class EgyptianArcherEchoEntity1211 extends PathfinderMob implements
 
 	private LivingEntity selectImmediateMeleeThreat(ServerLevel level, LivingEntity currentTarget) {
 		LivingEntity owner = this.getOwner();
-		LivingEntity recentAttacker = this.getLastHurtByMob();
+		LivingEntity recentAttacker = EchoCombatState1211.lastHostileAttacker(this);
 		boolean recentDamage = isRecentWithin(this, this.getLastHurtByMobTimestamp(), 20);
 		long now = level.getGameTime();
 		return level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(3.0), candidate ->
@@ -1087,7 +1087,7 @@ public final class EgyptianArcherEchoEntity1211 extends PathfinderMob implements
 								&& this.distanceToSqr(candidate) <= MELEE_ESCAPE_RELEASE_RANGE * MELEE_ESCAPE_RELEASE_RANGE
 								&& this.hasLineOfSight(candidate)
 								&& (candidate instanceof Enemy || candidate == this.getTarget()
-										|| candidate == this.getLastHurtByMob()))
+										|| candidate == EchoCombatState1211.lastHostileAttacker(this)))
 				.stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
 	}
 
@@ -1420,7 +1420,7 @@ public final class EgyptianArcherEchoEntity1211 extends PathfinderMob implements
 	}
 
 	private List<LivingEntity> meleeRetreatThreats(ServerLevel level, LivingEntity primaryTarget) {
-		LivingEntity recentAttacker = this.getLastHurtByMob();
+		LivingEntity recentAttacker = EchoCombatState1211.lastHostileAttacker(this);
 		boolean recentDamage = isRecentWithin(this, this.getLastHurtByMobTimestamp(), 40);
 		List<LivingEntity> threats = new ArrayList<>(level.getEntitiesOfClass(LivingEntity.class,
 				this.getBoundingBox().inflate(CLOSE_THREAT_TRIGGER_RANGE), candidate ->
@@ -1532,7 +1532,7 @@ public final class EgyptianArcherEchoEntity1211 extends PathfinderMob implements
 
 	private Vec3 rawRetreatDirection(List<LivingEntity> threats) {
 		Vec3 away = Vec3.ZERO;
-		LivingEntity recentAttacker = this.getLastHurtByMob();
+		LivingEntity recentAttacker = EchoCombatState1211.lastHostileAttacker(this);
 		boolean recentDamage = isRecentWithin(this, this.getLastHurtByMobTimestamp(), 40);
 		for (LivingEntity threat : threats) {
 			Vec3 delta = this.position().subtract(threat.position()).multiply(1.0, 0.0, 1.0);
@@ -3352,14 +3352,14 @@ public final class EgyptianArcherEchoEntity1211 extends PathfinderMob implements
 			}
 			return current;
 		}
-		LivingEntity ownAttacker = this.getLastHurtByMob();
+		LivingEntity ownAttacker = EchoCombatState1211.lastHostileAttacker(this);
 		if (isRecentWithin(this, this.getLastHurtByMobTimestamp(), EchoTargetVisibilityMemory1211.GRACE_TICKS)
 				&& canProtectAgainst(ownAttacker)) return ownAttacker;
 		if (this.alertMode == EchoRelicState1211.AlertMode.PEACEFUL) return null;
-		LivingEntity ownerAttacker = owner.getLastHurtByMob();
+		LivingEntity ownerAttacker = EchoCombatState1211.lastHostileAttacker(owner);
 		if (isRecentWithin(owner, owner.getLastHurtByMobTimestamp(), EchoTargetVisibilityMemory1211.GRACE_TICKS)
 				&& canProtectAgainst(ownerAttacker)) return ownerAttacker;
-		LivingEntity ownerTarget = EchoAssistPolicy1211.followsOwner(this) ? owner.getLastHurtMob() : null;
+		LivingEntity ownerTarget = EchoAssistPolicy1211.followsOwner(this) ? EchoCombatState1211.lastHostileTarget(owner) : null;
 		if (isRecentWithin(owner, owner.getLastHurtMobTimestamp(), EchoTargetVisibilityMemory1211.GRACE_TICKS)
 				&& canProtectAgainst(ownerTarget)) return ownerTarget;
 		if (this.alertMode != EchoRelicState1211.AlertMode.AGGRESSIVE) return null;
@@ -3374,20 +3374,20 @@ public final class EgyptianArcherEchoEntity1211 extends PathfinderMob implements
 
 	private LivingEntity selectVisibleCombatReplacement(LivingEntity owner, LivingEntity hiddenCurrent) {
 		long now = this.level().getGameTime();
-		LivingEntity ownAttacker = this.getLastHurtByMob();
+		LivingEntity ownAttacker = EchoCombatState1211.lastHostileAttacker(this);
 		if (ownAttacker != hiddenCurrent && isRecent(this, this.getLastHurtByMobTimestamp())
 				&& canAcquireCombatTarget(ownAttacker)) {
 			this.creeperTargeting.authorizeReactive(this, ownAttacker, now);
 			return ownAttacker;
 		}
 		if (this.alertMode == EchoRelicState1211.AlertMode.PEACEFUL) return null;
-		LivingEntity ownerAttacker = owner.getLastHurtByMob();
+		LivingEntity ownerAttacker = EchoCombatState1211.lastHostileAttacker(owner);
 		if (ownerAttacker != hiddenCurrent && isRecent(owner, owner.getLastHurtByMobTimestamp())
 				&& canAcquireCombatTarget(ownerAttacker)) {
 			this.creeperTargeting.authorizeReactive(this, ownerAttacker, now);
 			return ownerAttacker;
 		}
-		LivingEntity ownerTarget = EchoAssistPolicy1211.followsOwner(this) ? owner.getLastHurtMob() : null;
+		LivingEntity ownerTarget = EchoAssistPolicy1211.followsOwner(this) ? EchoCombatState1211.lastHostileTarget(owner) : null;
 		if (ownerTarget != hiddenCurrent && isRecent(owner, owner.getLastHurtMobTimestamp())
 				&& canAcquireCombatTarget(ownerTarget)) {
 			this.creeperTargeting.authorizeReactive(this, ownerTarget, now);
@@ -3423,8 +3423,8 @@ public final class EgyptianArcherEchoEntity1211 extends PathfinderMob implements
 
 	private Monster selectBoundaryIndependentSelfDefenseTarget(LivingEntity owner,
 			LivingEntity current, LivingEntity retainedSelfDefense) {
-		LivingEntity ownAttacker = this.getLastHurtByMob();
-		LivingEntity ownerAttacker = owner.getLastHurtByMob();
+		LivingEntity ownAttacker = EchoCombatState1211.lastHostileAttacker(this);
+		LivingEntity ownerAttacker = EchoCombatState1211.lastHostileAttacker(owner);
 		boolean ownDamageRecent = isRecent(this, this.getLastHurtByMobTimestamp());
 		boolean ownerDamageRecent = isRecent(owner, owner.getLastHurtByMobTimestamp());
 		List<Monster> candidates = this.level().getEntitiesOfClass(Monster.class,
@@ -3461,8 +3461,8 @@ public final class EgyptianArcherEchoEntity1211 extends PathfinderMob implements
 			boolean allowLingeringThreat) {
 		boolean alreadyInCombat = canContinueCombatAgainst(current)
 				|| this.alertMode == EchoRelicState1211.AlertMode.AGGRESSIVE;
-		LivingEntity ownAttacker = this.getLastHurtByMob();
-		LivingEntity ownerAttacker = owner.getLastHurtByMob();
+		LivingEntity ownAttacker = EchoCombatState1211.lastHostileAttacker(this);
+		LivingEntity ownerAttacker = EchoCombatState1211.lastHostileAttacker(owner);
 		boolean ownDamageRecent = isRecent(this, this.getLastHurtByMobTimestamp());
 		boolean ownerDamageRecent = isRecent(owner, owner.getLastHurtByMobTimestamp());
 		List<Monster> candidates = new ArrayList<>(this.level().getEntitiesOfClass(Monster.class,
@@ -3528,18 +3528,18 @@ public final class EgyptianArcherEchoEntity1211 extends PathfinderMob implements
 	}
 
 	private void refreshReactiveCreeperPermission(LivingEntity owner, long now) {
-		LivingEntity ownAttacker = this.getLastHurtByMob();
+		LivingEntity ownAttacker = EchoCombatState1211.lastHostileAttacker(this);
 		if (isRecentWithin(this, this.getLastHurtByMobTimestamp(), EchoTargetVisibilityMemory1211.GRACE_TICKS)
 				&& canDefendAgainst(ownAttacker)) {
 			this.creeperTargeting.authorizeReactive(this, ownAttacker, now);
 		}
 		if (this.alertMode == EchoRelicState1211.AlertMode.PEACEFUL) return;
-		LivingEntity ownerAttacker = owner.getLastHurtByMob();
+		LivingEntity ownerAttacker = EchoCombatState1211.lastHostileAttacker(owner);
 		if (isRecentWithin(owner, owner.getLastHurtByMobTimestamp(), EchoTargetVisibilityMemory1211.GRACE_TICKS)
 				&& canDefendAgainst(ownerAttacker)) {
 			this.creeperTargeting.authorizeReactive(this, ownerAttacker, now);
 		}
-		LivingEntity ownerTarget = EchoAssistPolicy1211.followsOwner(this) ? owner.getLastHurtMob() : null;
+		LivingEntity ownerTarget = EchoAssistPolicy1211.followsOwner(this) ? EchoCombatState1211.lastHostileTarget(owner) : null;
 		if (isRecentWithin(owner, owner.getLastHurtMobTimestamp(), EchoTargetVisibilityMemory1211.GRACE_TICKS)
 				&& canDefendAgainst(ownerTarget)) {
 			this.creeperTargeting.authorizeReactive(this, ownerTarget, now);

@@ -1983,7 +1983,7 @@ public final class AztecWarriorEchoEntity1201 extends PathfinderMob
 	private LivingEntity selectProtectiveTarget(LivingEntity owner) {
 		long now = this.level().getGameTime();
 		this.creeperTargeting.validate(this, now, this::canProtectAgainst);
-		LivingEntity ownAttacker = this.getLastHurtByMob();
+		LivingEntity ownAttacker = EchoCombatState1201.lastHostileAttacker(this);
 		if (isRecentWithin(this, this.getLastHurtByMobTimestamp(), EchoTargetVisibilityMemory1201.GRACE_TICKS)
 				&& canProtectAgainst(ownAttacker)) {
 			this.creeperTargeting.authorizeReactive(this, ownAttacker, now);
@@ -1991,14 +1991,14 @@ public final class AztecWarriorEchoEntity1201 extends PathfinderMob
 			return ownAttacker;
 		}
 		if (this.alertMode == EchoRelicState1201.AlertMode.PEACEFUL) return null;
-		LivingEntity ownerAttacker = owner.getLastHurtByMob();
+		LivingEntity ownerAttacker = EchoCombatState1201.lastHostileAttacker(owner);
 		if (isRecentWithin(owner, owner.getLastHurtByMobTimestamp(), EchoTargetVisibilityMemory1201.GRACE_TICKS)
 				&& canProtectAgainst(ownerAttacker)) {
 			this.creeperTargeting.authorizeReactive(this, ownerAttacker, now);
 			this.targetVisibility.observe(this, ownerAttacker, now);
 			return ownerAttacker;
 		}
-		LivingEntity ownerTarget = EchoAssistPolicy1201.followsOwner(this) ? owner.getLastHurtMob() : null;
+		LivingEntity ownerTarget = EchoAssistPolicy1201.followsOwner(this) ? EchoCombatState1201.lastHostileTarget(owner) : null;
 		if (isRecentWithin(owner, owner.getLastHurtMobTimestamp(), EchoTargetVisibilityMemory1201.GRACE_TICKS)
 				&& canProtectAgainst(ownerTarget)) {
 			this.creeperTargeting.authorizeReactive(this, ownerTarget, now);

@@ -1196,7 +1196,7 @@ public final class JapaneseSamuraiEchoEntity1201 extends PathfinderMob
 	private LivingEntity selectProtectiveTarget(LivingEntity owner) {
 		long now = this.level().getGameTime();
 		this.creeperTargeting.validate(this, now, this::canProtectAgainst);
-		LivingEntity ownAttacker = this.getLastHurtByMob();
+		LivingEntity ownAttacker = EchoCombatState1201.lastHostileAttacker(this);
 		if (isRecentWithin(this, this.getLastHurtByMobTimestamp(), EchoTargetVisibilityMemory1201.GRACE_TICKS)
 				&& canProtectAgainst(ownAttacker)) {
 			this.creeperTargeting.authorizeReactive(this, ownAttacker, now);
@@ -1204,14 +1204,14 @@ public final class JapaneseSamuraiEchoEntity1201 extends PathfinderMob
 			return ownAttacker;
 		}
 		if (this.alertMode == EchoRelicState1201.AlertMode.PEACEFUL) return null;
-		LivingEntity ownerAttacker = owner.getLastHurtByMob();
+		LivingEntity ownerAttacker = EchoCombatState1201.lastHostileAttacker(owner);
 		if (isRecentWithin(owner, owner.getLastHurtByMobTimestamp(), EchoTargetVisibilityMemory1201.GRACE_TICKS)
 				&& canProtectAgainst(ownerAttacker)) {
 			this.creeperTargeting.authorizeReactive(this, ownerAttacker, now);
 			this.targetVisibility.observe(this, ownerAttacker, now);
 			return ownerAttacker;
 		}
-		LivingEntity ownerTarget = EchoAssistPolicy1201.followsOwner(this) ? owner.getLastHurtMob() : null;
+		LivingEntity ownerTarget = EchoAssistPolicy1201.followsOwner(this) ? EchoCombatState1201.lastHostileTarget(owner) : null;
 		if (isRecentWithin(owner, owner.getLastHurtMobTimestamp(), EchoTargetVisibilityMemory1201.GRACE_TICKS)
 				&& canProtectAgainst(ownerTarget)) {
 			this.creeperTargeting.authorizeReactive(this, ownerTarget, now);
@@ -1268,11 +1268,11 @@ public final class JapaneseSamuraiEchoEntity1201 extends PathfinderMob
 	private boolean isValidCombatEnemy(LivingEntity target) {
 		if (!this.canAttack(target)) return false;
 		if (target == this.getTarget() || target instanceof Monster) return true;
-		if (target == this.getLastHurtByMob() && isRecent(this, this.getLastHurtByMobTimestamp())) return true;
+		if (target == EchoCombatState1201.lastHostileAttacker(this) && isRecent(this, this.getLastHurtByMobTimestamp())) return true;
 		LivingEntity owner = this.getOwner();
 		return owner != null && (
-				target == owner.getLastHurtByMob() && isRecent(owner, owner.getLastHurtByMobTimestamp())
-						|| EchoAssistPolicy1201.followsOwner(this) && target == owner.getLastHurtMob() && isRecent(owner, owner.getLastHurtMobTimestamp())
+				target == EchoCombatState1201.lastHostileAttacker(owner) && isRecent(owner, owner.getLastHurtByMobTimestamp())
+						|| EchoAssistPolicy1201.followsOwner(this) && target == EchoCombatState1201.lastHostileTarget(owner) && isRecent(owner, owner.getLastHurtMobTimestamp())
 		);
 	}
 

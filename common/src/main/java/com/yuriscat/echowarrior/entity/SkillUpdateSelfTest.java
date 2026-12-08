@@ -97,6 +97,8 @@ public final class SkillUpdateSelfTest {
             testFormation(level, fixtures);
             testGuandaoTooltipSnapshot(level, fixtures);
             testLiveLegionArmor(level, fixtures);
+            testLegionPlayerRelease(level, owner, fixtures);
+            testFriendlyCombatMemory(level, owner, fixtures);
             testCurse(level, fixtures);
             testReach(level, zombie, cow);
             testArrows(level, fixtures, villager);
@@ -655,6 +657,138 @@ public final class SkillUpdateSelfTest {
         check(close(attack.getValue(), 18), "formation removes cleanly");
     }
 
+
+    private static void testFriendlyCombatMemory(ServerLevel level, ServerPlayer owner, List<LivingEntity> fixtures)
+            throws ReflectiveOperationException {
+        var other = create(level, "minecraft:cow", fixtures);
+        var board = level.getScoreboard();
+        var team = board.addPlayerTeam("ew" + UUID.randomUUID().toString().substring(0, 10));
+        var oldPosition = owner.position();
+        int oldTicks = owner.tickCount;
+        other.setPos(17, 220, 16);
+        level.getChunkAt(other.blockPosition());
+        check(level.addFreshEntity(other), "place combat memory control");
+        try {
+            owner.setPos(16, 220, 16);
+            owner.tickCount = 12;
+            board.addPlayerToTeam(owner.getScoreboardName(), team);
+            for (String id : List.of("roman_legionary", "aztec_warrior", "egyptian_archer", "guandao_warrior",
+                    "japanese_samurai", "viking_berserker")) {
+                var hero = create(level, "echo_warrior:" + id + "_echo", fixtures);
+                hero.setPos(owner.position());
+                ((EchoWarriorEntity)hero).bindTo(owner, UUID.randomUUID());
+                hero.tickCount = 12;
+                board.addPlayerToTeam(hero.getScoreboardName(), team);
+                var select = hero.getClass().getDeclaredMethod("selectProtectiveTarget", LivingEntity.class);
+                Object[] args = {owner};
+                select.setAccessible(true);
+                for (int channel = 0; channel < 3; channel++) {
+                    hero.setLastHurtByMob(null);
+                    owner.setLastHurtByMob(null);
+                    owner.setLastHurtMob(null);
+                    board.addPlayerToTeam(other.getScoreboardName(), team);
+                    rememberHit(channel, hero, owner, other);
+                    board.removePlayerFromTeam(other.getScoreboardName(), team);
+                    check(select.invoke(hero, args) != other, id + " ignored a formerly friendly hit, channel " + channel);
+                    rememberHit(channel, hero, owner, other);
+                    check(select.invoke(hero, args) == other, id + " accepted a new hostile hit, channel " + channel);
+                }
+            }
+        } finally {
+            board.removePlayerTeam(team);
+            owner.setLastHurtByMob(null);
+            owner.setLastHurtMob(null);
+            owner.setPos(oldPosition);
+            owner.tickCount = oldTicks;
+        }
+    }
+
+    private static void rememberHit(int channel, LivingEntity hero, ServerPlayer owner, LivingEntity other) {
+        switch (channel) {
+            case 0 -> hero.setLastHurtByMob(other);
+            case 1 -> owner.setLastHurtByMob(other);
+            case 2 -> owner.setLastHurtMob(other);
+            default -> throw new AssertionError(channel);
+        }
+    }
+
+    private static void testLegionPlayerRelease(ServerLevel level, ServerPlayer owner, List<LivingEntity> fixtures)
+            throws ReflectiveOperationException {
+        var roman = (RomanLegionaryEchoEntity)create(level, "echo_warrior:roman_legionary_echo", fixtures);
+        var monster = create(level, "minecraft:husk", fixtures);
+        var attacker = new ServerPlayer(level.getServer(), level,
+                    new com.mojang.authlib.GameProfile(UUID.randomUUID(), "LegionAttacker"),
+                    net.minecraft.server.level.ClientInformation.createDefault());
+        var charge = roman.getClass().getDeclaredField("legionEnduresUntil");
+        charge.setAccessible(true);
+        var cancel = roman.getClass().getDeclaredMethod("cancelLegionEndures");
+        cancel.setAccessible(true);
+        var finish = roman.getClass().getDeclaredMethod("finishLegionEndures", ServerLevel.class);
+        finish.setAccessible(true);
+        var scoreboard = level.getScoreboard();
+        var team = scoreboard.addPlayerTeam("ew" + UUID.randomUUID().toString().substring(0, 10));
+        ItemStack summoner = new ItemStack(com.yuriscat.echowarrior.ModItems.TEST_ECHO_SUMMONER);
+        UUID summonerId = com.yuriscat.echowarrior.item.TestEchoSummonerItem.getOrCreateSummonerId(summoner);
+        var data = com.yuriscat.echowarrior.binding.EchoBindingSavedData.get(level.getServer());
+        var entries = data.getClass().getDeclaredField("bindings");
+        entries.setAccessible(true);
+        var bindings = (java.util.Map<?, ?>)entries.get(data);
+        level.players().add(owner);
+        try {
+            roman.bindTo(owner, summonerId);
+            roman.setBindingGeneration(com.yuriscat.echowarrior.binding.EchoBindingSystem.activate(level, summoner, owner, roman));
+            check(owner.getUUID().equals(roman.getOwnerUuid()), "fixture has an authoritative controller");
+            roman.setPos(16, 220, 16);
+            monster.setPos(17, 220, 16);
+            level.getChunkAt(monster.blockPosition());
+            check(level.addFreshEntity(monster), "place Legion release control");
+            charge.setLong(roman, level.getGameTime() + 100);
+            check(!roman.canReceiveLegionRelease(attacker) && roman.canReceiveLegionRelease(monster),
+                    "bystander excluded from damage and knockback, monster remains eligible");
+            roman.setInvulnerable(true);
+            roman.hurtServer(level, level.damageSources().playerAttack(attacker), 3);
+            check(!roman.canReceiveLegionRelease(attacker), "rejected damage never enrolls a player");
+            roman.setInvulnerable(false);
+            roman.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200, 0));
+            roman.setAbsorptionAmount(4);
+            roman.invulnerableTime = 0;
+            float health = roman.getHealth();
+            roman.hurtServer(level, level.damageSources().playerAttack(attacker), 3);
+            check(roman.getHealth() == health && roman.getAbsorptionAmount() < 4, "attacker consumed absorption");
+            check(roman.canReceiveLegionRelease(attacker) == owner.canHarmPlayer(attacker), "effective hit respects PvP");
+            scoreboard.addPlayerToTeam(owner.getScoreboardName(), team);
+            scoreboard.addPlayerToTeam(attacker.getScoreboardName(), team);
+            check(!roman.canReceiveLegionRelease(attacker), "joining the owner's team before release protects the attacker");
+            team.setAllowFriendlyFire(false);
+            roman.invulnerableTime = 0;
+            float protectedHealth = roman.getHealth(), protectedAbsorption = roman.getAbsorptionAmount();
+            roman.hurtServer(level, level.damageSources().playerAttack(attacker), 3);
+            check(roman.getHealth() == protectedHealth && roman.getAbsorptionAmount() == protectedAbsorption,
+                    "friendly player hit preserves both health and absorption with friendly fire off");
+            check(!EchoAssistPolicy.allowsDamage(roman, level.damageSources().playerAttack(attacker)),
+                    "server team friendly-fire rule protects its companion");
+            team.setAllowFriendlyFire(true);
+            check(EchoAssistPolicy.allowsDamage(roman, level.damageSources().playerAttack(attacker)) == attacker.canHarmPlayer(owner),
+                    "server PvP permission controls incoming friendly damage");
+            scoreboard.removePlayerFromTeam(attacker.getScoreboardName(), team);
+            float before = monster.getHealth();
+            finish.invoke(roman, level);
+            check(monster.getHealth() < before && monster.getDeltaMovement().horizontalDistanceSqr() > 0,
+                    "Legion still damages and knocks back a monster that never hit it");
+            charge.setLong(roman, level.getGameTime() + 100);
+            check(!roman.canReceiveLegionRelease(attacker), "previous charge cannot authorize a player");
+            roman.invulnerableTime = 0;
+            roman.hurtServer(level, level.damageSources().playerAttack(attacker), 3);
+            check(roman.canReceiveLegionRelease(attacker) == owner.canHarmPlayer(attacker), "second charge enrolls independently");
+            cancel.invoke(roman);
+            check(!roman.canReceiveLegionRelease(attacker), "cancel clears current attackers");
+        } finally {
+            bindings.remove(summonerId);
+            data.setDirty();
+            level.players().remove(owner);
+            scoreboard.removePlayerTeam(team);
+        }
+    }
 
     private static void testLiveLegionArmor(ServerLevel level, List<LivingEntity> fixtures) throws ReflectiveOperationException {
         var roman = (RomanLegionaryEchoEntity)create(level, "echo_warrior:roman_legionary_echo", fixtures);

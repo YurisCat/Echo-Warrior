@@ -1,6 +1,7 @@
 package com.yuriscat.echowarrior.compat.entity;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.LivingEntity;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -19,6 +20,28 @@ public final class EchoCombatState1211 {
     private long nextObsidianTick;
     private long restrictedUntil;
 
+    // Only the echo's combat AI filters these events. Vanilla keeps its original attacker and victim.
+    private UUID lastFriendlyAttacker;
+    private UUID lastFriendlyTarget;
+
+    public void recordAttacker(LivingEntity subject, LivingEntity attacker) {
+        lastFriendlyAttacker = EchoAssistPolicy1211.alliedAtHit(subject, attacker) ? attacker.getUUID() : null;
+    }
+
+    public void recordTarget(LivingEntity subject, LivingEntity target) {
+        lastFriendlyTarget = EchoAssistPolicy1211.alliedAtHit(subject, target) ? target.getUUID() : null;
+    }
+
+    public static LivingEntity lastHostileAttacker(LivingEntity subject) {
+        LivingEntity attacker = subject.getLastHurtByMob();
+        return attacker != null && attacker.getUUID().equals(of(subject).lastFriendlyAttacker) ? null : attacker;
+    }
+
+    public static LivingEntity lastHostileTarget(LivingEntity subject) {
+        LivingEntity target = subject.getLastHurtMob();
+        return target != null && target.getUUID().equals(of(subject).lastFriendlyTarget) ? null : target;
+    }
+
     private UUID lastDirectTarget;
 
     public void rememberDirectTarget(UUID target) { lastDirectTarget = target; }
@@ -34,7 +57,7 @@ public final class EchoCombatState1211 {
         vikingPlunderers.add(relic);
     }
 
-    public static EchoCombatState1211 of(net.minecraft.world.entity.LivingEntity entity) {
+    public static EchoCombatState1211 of(LivingEntity entity) {
         return ((Holder)entity).echoWarrior$combatState();
     }
 
