@@ -1,7 +1,7 @@
 {
   "accepted": {
     "es_ar": {
-      "accepted_on": "2026-11-30",
+      "accepted_on": "2026-12-08",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -183,7 +183,7 @@
         "gui.echo_warrior.summoner.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.summoner.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.summoner.skill.roman.endures.full.1": "b211c80d1b024d1a74d1a42346d394cbec0e443342511e9dd834862edede149e",
-        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "475c7e5521c4f6a5519d3d23974c2147feeb05cde0179207c853d81ebb34d1ce",
+        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "6d71e7245dde19eb510e7e905dee8e8ca8a86f399b2b572fe7403f9709583aa4",
         "gui.echo_warrior.summoner.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.summoner.skill.roman.endures.simple.1": "9ab85a2be1b84c5edcc75cbbe5f9f5ce70e2449995e69f4710cd3beee67db54d",
         "gui.echo_warrior.summoner.skill.roman.formation.full.1": "5f25bb268163830769b2dad39d091653c436811bb59fe62864bad85c74a88b2b",
@@ -376,7 +376,7 @@
         "gui.echo_warrior.tutorial.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.tutorial.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.tutorial.skill.roman.endures.description.1": "f63bb37a4f78b24babf6b3b6aab43a49238b781e0b99f07322dad766ed5daf93",
-        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "e14ba6e3ac4ee43402a510007d7f21ffbb9e557aafc012a44563d685d7490570",
+        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "8d46035f8e7121996698b444112bcd28ba751d67bcba1769f3c9ab6db9c2c335",
         "gui.echo_warrior.tutorial.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.1": "fcda1a182fdaf424d94896a567410e1ef6451ee2e2fc6cad0827deb8c838ebae",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.2": "8ac47128162bac57a4603285681a61d6f3d65126d7259d70dec0686014236248",
@@ -749,7 +749,7 @@
       }
     },
     "es_cl": {
-      "accepted_on": "2026-11-30",
+      "accepted_on": "2026-12-08",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -931,7 +931,7 @@
         "gui.echo_warrior.summoner.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.summoner.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.summoner.skill.roman.endures.full.1": "b211c80d1b024d1a74d1a42346d394cbec0e443342511e9dd834862edede149e",
-        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "475c7e5521c4f6a5519d3d23974c2147feeb05cde0179207c853d81ebb34d1ce",
+        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "6d71e7245dde19eb510e7e905dee8e8ca8a86f399b2b572fe7403f9709583aa4",
         "gui.echo_warrior.summoner.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.summoner.skill.roman.endures.simple.1": "9ab85a2be1b84c5edcc75cbbe5f9f5ce70e2449995e69f4710cd3beee67db54d",
         "gui.echo_warrior.summoner.skill.roman.formation.full.1": "5f25bb268163830769b2dad39d091653c436811bb59fe62864bad85c74a88b2b",
@@ -1124,7 +1124,7 @@
         "gui.echo_warrior.tutorial.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.tutorial.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.tutorial.skill.roman.endures.description.1": "f63bb37a4f78b24babf6b3b6aab43a49238b781e0b99f07322dad766ed5daf93",
-        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "e14ba6e3ac4ee43402a510007d7f21ffbb9e557aafc012a44563d685d7490570",
+        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "8d46035f8e7121996698b444112bcd28ba751d67bcba1769f3c9ab6db9c2c335",
         "gui.echo_warrior.tutorial.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.1": "fcda1a182fdaf424d94896a567410e1ef6451ee2e2fc6cad0827deb8c838ebae",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.2": "8ac47128162bac57a4603285681a61d6f3d65126d7259d70dec0686014236248",
@@ -1497,7 +1497,7 @@
       }
     },
     "es_ec": {
-      "accepted_on": "2026-11-30",
+      "accepted_on": "2026-12-08",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -1679,7 +1679,7 @@
         "gui.echo_warrior.summoner.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.summoner.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.summoner.skill.roman.endures.full.1": "b211c80d1b024d1a74d1a42346d394cbec0e443342511e9dd834862edede149e",
-        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "475c7e5521c4f6a5519d3d23974c2147feeb05cde0179207c853d81ebb34d1ce",
+        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "6d71e7245dde19eb510e7e905dee8e8ca8a86f399b2b572fe7403f9709583aa4",
         "gui.echo_warrior.summoner.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.summoner.skill.roman.endures.simple.1": "9ab85a2be1b84c5edcc75cbbe5f9f5ce70e2449995e69f4710cd3beee67db54d",
         "gui.echo_warrior.summoner.skill.roman.formation.full.1": "5f25bb268163830769b2dad39d091653c436811bb59fe62864bad85c74a88b2b",
@@ -1872,7 +1872,7 @@
         "gui.echo_warrior.tutorial.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.tutorial.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.tutorial.skill.roman.endures.description.1": "f63bb37a4f78b24babf6b3b6aab43a49238b781e0b99f07322dad766ed5daf93",
-        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "e14ba6e3ac4ee43402a510007d7f21ffbb9e557aafc012a44563d685d7490570",
+        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "8d46035f8e7121996698b444112bcd28ba751d67bcba1769f3c9ab6db9c2c335",
         "gui.echo_warrior.tutorial.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.1": "fcda1a182fdaf424d94896a567410e1ef6451ee2e2fc6cad0827deb8c838ebae",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.2": "8ac47128162bac57a4603285681a61d6f3d65126d7259d70dec0686014236248",
@@ -2245,7 +2245,7 @@
       }
     },
     "es_es": {
-      "accepted_on": "2026-11-30",
+      "accepted_on": "2026-12-08",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -2427,7 +2427,7 @@
         "gui.echo_warrior.summoner.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.summoner.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.summoner.skill.roman.endures.full.1": "b211c80d1b024d1a74d1a42346d394cbec0e443342511e9dd834862edede149e",
-        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "475c7e5521c4f6a5519d3d23974c2147feeb05cde0179207c853d81ebb34d1ce",
+        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "6d71e7245dde19eb510e7e905dee8e8ca8a86f399b2b572fe7403f9709583aa4",
         "gui.echo_warrior.summoner.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.summoner.skill.roman.endures.simple.1": "9ab85a2be1b84c5edcc75cbbe5f9f5ce70e2449995e69f4710cd3beee67db54d",
         "gui.echo_warrior.summoner.skill.roman.formation.full.1": "5f25bb268163830769b2dad39d091653c436811bb59fe62864bad85c74a88b2b",
@@ -2620,7 +2620,7 @@
         "gui.echo_warrior.tutorial.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.tutorial.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.tutorial.skill.roman.endures.description.1": "f63bb37a4f78b24babf6b3b6aab43a49238b781e0b99f07322dad766ed5daf93",
-        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "e14ba6e3ac4ee43402a510007d7f21ffbb9e557aafc012a44563d685d7490570",
+        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "8d46035f8e7121996698b444112bcd28ba751d67bcba1769f3c9ab6db9c2c335",
         "gui.echo_warrior.tutorial.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.1": "fcda1a182fdaf424d94896a567410e1ef6451ee2e2fc6cad0827deb8c838ebae",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.2": "8ac47128162bac57a4603285681a61d6f3d65126d7259d70dec0686014236248",
@@ -2993,7 +2993,7 @@
       }
     },
     "es_mx": {
-      "accepted_on": "2026-11-30",
+      "accepted_on": "2026-12-08",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -3175,7 +3175,7 @@
         "gui.echo_warrior.summoner.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.summoner.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.summoner.skill.roman.endures.full.1": "b211c80d1b024d1a74d1a42346d394cbec0e443342511e9dd834862edede149e",
-        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "475c7e5521c4f6a5519d3d23974c2147feeb05cde0179207c853d81ebb34d1ce",
+        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "6d71e7245dde19eb510e7e905dee8e8ca8a86f399b2b572fe7403f9709583aa4",
         "gui.echo_warrior.summoner.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.summoner.skill.roman.endures.simple.1": "9ab85a2be1b84c5edcc75cbbe5f9f5ce70e2449995e69f4710cd3beee67db54d",
         "gui.echo_warrior.summoner.skill.roman.formation.full.1": "5f25bb268163830769b2dad39d091653c436811bb59fe62864bad85c74a88b2b",
@@ -3368,7 +3368,7 @@
         "gui.echo_warrior.tutorial.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.tutorial.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.tutorial.skill.roman.endures.description.1": "f63bb37a4f78b24babf6b3b6aab43a49238b781e0b99f07322dad766ed5daf93",
-        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "e14ba6e3ac4ee43402a510007d7f21ffbb9e557aafc012a44563d685d7490570",
+        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "8d46035f8e7121996698b444112bcd28ba751d67bcba1769f3c9ab6db9c2c335",
         "gui.echo_warrior.tutorial.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.1": "fcda1a182fdaf424d94896a567410e1ef6451ee2e2fc6cad0827deb8c838ebae",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.2": "8ac47128162bac57a4603285681a61d6f3d65126d7259d70dec0686014236248",
@@ -3741,7 +3741,7 @@
       }
     },
     "es_uy": {
-      "accepted_on": "2026-11-30",
+      "accepted_on": "2026-12-08",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -3923,7 +3923,7 @@
         "gui.echo_warrior.summoner.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.summoner.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.summoner.skill.roman.endures.full.1": "b211c80d1b024d1a74d1a42346d394cbec0e443342511e9dd834862edede149e",
-        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "475c7e5521c4f6a5519d3d23974c2147feeb05cde0179207c853d81ebb34d1ce",
+        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "6d71e7245dde19eb510e7e905dee8e8ca8a86f399b2b572fe7403f9709583aa4",
         "gui.echo_warrior.summoner.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.summoner.skill.roman.endures.simple.1": "9ab85a2be1b84c5edcc75cbbe5f9f5ce70e2449995e69f4710cd3beee67db54d",
         "gui.echo_warrior.summoner.skill.roman.formation.full.1": "5f25bb268163830769b2dad39d091653c436811bb59fe62864bad85c74a88b2b",
@@ -4116,7 +4116,7 @@
         "gui.echo_warrior.tutorial.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.tutorial.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.tutorial.skill.roman.endures.description.1": "f63bb37a4f78b24babf6b3b6aab43a49238b781e0b99f07322dad766ed5daf93",
-        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "e14ba6e3ac4ee43402a510007d7f21ffbb9e557aafc012a44563d685d7490570",
+        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "8d46035f8e7121996698b444112bcd28ba751d67bcba1769f3c9ab6db9c2c335",
         "gui.echo_warrior.tutorial.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.1": "fcda1a182fdaf424d94896a567410e1ef6451ee2e2fc6cad0827deb8c838ebae",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.2": "8ac47128162bac57a4603285681a61d6f3d65126d7259d70dec0686014236248",
@@ -4489,7 +4489,7 @@
       }
     },
     "es_ve": {
-      "accepted_on": "2026-11-30",
+      "accepted_on": "2026-12-08",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -4671,7 +4671,7 @@
         "gui.echo_warrior.summoner.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.summoner.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.summoner.skill.roman.endures.full.1": "b211c80d1b024d1a74d1a42346d394cbec0e443342511e9dd834862edede149e",
-        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "475c7e5521c4f6a5519d3d23974c2147feeb05cde0179207c853d81ebb34d1ce",
+        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "6d71e7245dde19eb510e7e905dee8e8ca8a86f399b2b572fe7403f9709583aa4",
         "gui.echo_warrior.summoner.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.summoner.skill.roman.endures.simple.1": "9ab85a2be1b84c5edcc75cbbe5f9f5ce70e2449995e69f4710cd3beee67db54d",
         "gui.echo_warrior.summoner.skill.roman.formation.full.1": "5f25bb268163830769b2dad39d091653c436811bb59fe62864bad85c74a88b2b",
@@ -4864,7 +4864,7 @@
         "gui.echo_warrior.tutorial.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.tutorial.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.tutorial.skill.roman.endures.description.1": "f63bb37a4f78b24babf6b3b6aab43a49238b781e0b99f07322dad766ed5daf93",
-        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "e14ba6e3ac4ee43402a510007d7f21ffbb9e557aafc012a44563d685d7490570",
+        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "8d46035f8e7121996698b444112bcd28ba751d67bcba1769f3c9ab6db9c2c335",
         "gui.echo_warrior.tutorial.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.1": "fcda1a182fdaf424d94896a567410e1ef6451ee2e2fc6cad0827deb8c838ebae",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.2": "8ac47128162bac57a4603285681a61d6f3d65126d7259d70dec0686014236248",
@@ -5237,7 +5237,7 @@
       }
     },
     "ja_jp": {
-      "accepted_on": "2026-11-30",
+      "accepted_on": "2026-12-08",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -5419,7 +5419,7 @@
         "gui.echo_warrior.summoner.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.summoner.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.summoner.skill.roman.endures.full.1": "b211c80d1b024d1a74d1a42346d394cbec0e443342511e9dd834862edede149e",
-        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "475c7e5521c4f6a5519d3d23974c2147feeb05cde0179207c853d81ebb34d1ce",
+        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "6d71e7245dde19eb510e7e905dee8e8ca8a86f399b2b572fe7403f9709583aa4",
         "gui.echo_warrior.summoner.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.summoner.skill.roman.endures.simple.1": "9ab85a2be1b84c5edcc75cbbe5f9f5ce70e2449995e69f4710cd3beee67db54d",
         "gui.echo_warrior.summoner.skill.roman.formation.full.1": "5f25bb268163830769b2dad39d091653c436811bb59fe62864bad85c74a88b2b",
@@ -5612,7 +5612,7 @@
         "gui.echo_warrior.tutorial.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.tutorial.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.tutorial.skill.roman.endures.description.1": "f63bb37a4f78b24babf6b3b6aab43a49238b781e0b99f07322dad766ed5daf93",
-        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "e14ba6e3ac4ee43402a510007d7f21ffbb9e557aafc012a44563d685d7490570",
+        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "8d46035f8e7121996698b444112bcd28ba751d67bcba1769f3c9ab6db9c2c335",
         "gui.echo_warrior.tutorial.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.1": "fcda1a182fdaf424d94896a567410e1ef6451ee2e2fc6cad0827deb8c838ebae",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.2": "8ac47128162bac57a4603285681a61d6f3d65126d7259d70dec0686014236248",
@@ -5985,7 +5985,7 @@
       }
     },
     "pt_br": {
-      "accepted_on": "2026-11-30",
+      "accepted_on": "2026-12-08",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -6167,7 +6167,7 @@
         "gui.echo_warrior.summoner.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.summoner.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.summoner.skill.roman.endures.full.1": "b211c80d1b024d1a74d1a42346d394cbec0e443342511e9dd834862edede149e",
-        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "475c7e5521c4f6a5519d3d23974c2147feeb05cde0179207c853d81ebb34d1ce",
+        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "6d71e7245dde19eb510e7e905dee8e8ca8a86f399b2b572fe7403f9709583aa4",
         "gui.echo_warrior.summoner.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.summoner.skill.roman.endures.simple.1": "9ab85a2be1b84c5edcc75cbbe5f9f5ce70e2449995e69f4710cd3beee67db54d",
         "gui.echo_warrior.summoner.skill.roman.formation.full.1": "5f25bb268163830769b2dad39d091653c436811bb59fe62864bad85c74a88b2b",
@@ -6360,7 +6360,7 @@
         "gui.echo_warrior.tutorial.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.tutorial.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.tutorial.skill.roman.endures.description.1": "f63bb37a4f78b24babf6b3b6aab43a49238b781e0b99f07322dad766ed5daf93",
-        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "e14ba6e3ac4ee43402a510007d7f21ffbb9e557aafc012a44563d685d7490570",
+        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "8d46035f8e7121996698b444112bcd28ba751d67bcba1769f3c9ab6db9c2c335",
         "gui.echo_warrior.tutorial.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.1": "fcda1a182fdaf424d94896a567410e1ef6451ee2e2fc6cad0827deb8c838ebae",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.2": "8ac47128162bac57a4603285681a61d6f3d65126d7259d70dec0686014236248",
@@ -6733,7 +6733,7 @@
       }
     },
     "ru_ru": {
-      "accepted_on": "2026-11-30",
+      "accepted_on": "2026-12-08",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -6915,7 +6915,7 @@
         "gui.echo_warrior.summoner.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.summoner.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.summoner.skill.roman.endures.full.1": "b211c80d1b024d1a74d1a42346d394cbec0e443342511e9dd834862edede149e",
-        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "475c7e5521c4f6a5519d3d23974c2147feeb05cde0179207c853d81ebb34d1ce",
+        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "6d71e7245dde19eb510e7e905dee8e8ca8a86f399b2b572fe7403f9709583aa4",
         "gui.echo_warrior.summoner.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.summoner.skill.roman.endures.simple.1": "9ab85a2be1b84c5edcc75cbbe5f9f5ce70e2449995e69f4710cd3beee67db54d",
         "gui.echo_warrior.summoner.skill.roman.formation.full.1": "5f25bb268163830769b2dad39d091653c436811bb59fe62864bad85c74a88b2b",
@@ -7108,7 +7108,7 @@
         "gui.echo_warrior.tutorial.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.tutorial.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.tutorial.skill.roman.endures.description.1": "f63bb37a4f78b24babf6b3b6aab43a49238b781e0b99f07322dad766ed5daf93",
-        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "e14ba6e3ac4ee43402a510007d7f21ffbb9e557aafc012a44563d685d7490570",
+        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "8d46035f8e7121996698b444112bcd28ba751d67bcba1769f3c9ab6db9c2c335",
         "gui.echo_warrior.tutorial.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.1": "fcda1a182fdaf424d94896a567410e1ef6451ee2e2fc6cad0827deb8c838ebae",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.2": "8ac47128162bac57a4603285681a61d6f3d65126d7259d70dec0686014236248",
@@ -7481,7 +7481,7 @@
       }
     },
     "zh_hk": {
-      "accepted_on": "2026-11-30",
+      "accepted_on": "2026-12-08",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -7663,7 +7663,7 @@
         "gui.echo_warrior.summoner.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.summoner.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.summoner.skill.roman.endures.full.1": "b211c80d1b024d1a74d1a42346d394cbec0e443342511e9dd834862edede149e",
-        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "475c7e5521c4f6a5519d3d23974c2147feeb05cde0179207c853d81ebb34d1ce",
+        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "6d71e7245dde19eb510e7e905dee8e8ca8a86f399b2b572fe7403f9709583aa4",
         "gui.echo_warrior.summoner.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.summoner.skill.roman.endures.simple.1": "9ab85a2be1b84c5edcc75cbbe5f9f5ce70e2449995e69f4710cd3beee67db54d",
         "gui.echo_warrior.summoner.skill.roman.formation.full.1": "5f25bb268163830769b2dad39d091653c436811bb59fe62864bad85c74a88b2b",
@@ -7856,7 +7856,7 @@
         "gui.echo_warrior.tutorial.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.tutorial.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.tutorial.skill.roman.endures.description.1": "f63bb37a4f78b24babf6b3b6aab43a49238b781e0b99f07322dad766ed5daf93",
-        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "e14ba6e3ac4ee43402a510007d7f21ffbb9e557aafc012a44563d685d7490570",
+        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "8d46035f8e7121996698b444112bcd28ba751d67bcba1769f3c9ab6db9c2c335",
         "gui.echo_warrior.tutorial.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.1": "fcda1a182fdaf424d94896a567410e1ef6451ee2e2fc6cad0827deb8c838ebae",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.2": "8ac47128162bac57a4603285681a61d6f3d65126d7259d70dec0686014236248",
@@ -8229,7 +8229,7 @@
       }
     },
     "zh_tw": {
-      "accepted_on": "2026-11-30",
+      "accepted_on": "2026-12-08",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -8411,7 +8411,7 @@
         "gui.echo_warrior.summoner.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.summoner.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.summoner.skill.roman.endures.full.1": "b211c80d1b024d1a74d1a42346d394cbec0e443342511e9dd834862edede149e",
-        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "475c7e5521c4f6a5519d3d23974c2147feeb05cde0179207c853d81ebb34d1ce",
+        "gui.echo_warrior.summoner.skill.roman.endures.full.2": "6d71e7245dde19eb510e7e905dee8e8ca8a86f399b2b572fe7403f9709583aa4",
         "gui.echo_warrior.summoner.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.summoner.skill.roman.endures.simple.1": "9ab85a2be1b84c5edcc75cbbe5f9f5ce70e2449995e69f4710cd3beee67db54d",
         "gui.echo_warrior.summoner.skill.roman.formation.full.1": "5f25bb268163830769b2dad39d091653c436811bb59fe62864bad85c74a88b2b",
@@ -8604,7 +8604,7 @@
         "gui.echo_warrior.tutorial.skill.roman.charge.description.2": "40e069f0f35c5d9939d6aec6934606870640c8919312adc7b1951f308e677d16",
         "gui.echo_warrior.tutorial.skill.roman.charge.name": "7beefe64bf6faf10b6564faf098cbdc7eb5c2703e92d5b66ddfc8f371eddcae9",
         "gui.echo_warrior.tutorial.skill.roman.endures.description.1": "f63bb37a4f78b24babf6b3b6aab43a49238b781e0b99f07322dad766ed5daf93",
-        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "e14ba6e3ac4ee43402a510007d7f21ffbb9e557aafc012a44563d685d7490570",
+        "gui.echo_warrior.tutorial.skill.roman.endures.description.2": "8d46035f8e7121996698b444112bcd28ba751d67bcba1769f3c9ab6db9c2c335",
         "gui.echo_warrior.tutorial.skill.roman.endures.name": "2582912fa06a1c616c69e0891477b974b26404a1174dd8343520d907e3a0ec57",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.1": "fcda1a182fdaf424d94896a567410e1ef6451ee2e2fc6cad0827deb8c838ebae",
         "gui.echo_warrior.tutorial.skill.roman.formation.description.2": "8ac47128162bac57a4603285681a61d6f3d65126d7259d70dec0686014236248",

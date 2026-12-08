@@ -4,6 +4,15 @@ All notable development changes to Echo Warrior are recorded here.
 
 ## Unreleased
 
+## 0.4.1 - 2026-12-08
+
+### Fixed
+
+- Echoes now respect FTB Teams membership and alliances when choosing targets. An accidental hit from a teammate no longer triggers retaliation if that player leaves the team immediately afterward.
+- Legion Endures now damages and knocks back a player only if they damaged that Roman Legionary during the current shield stance and are still a valid enemy when it ends. Bystanders and allies are safe from the counterattack.
+- On Minecraft 1.20.1 and 1.21.1, Roman Legionaries near the same owner now take turns using Legion Endures. Each legionary's cooldown starts when it raises its own shield.
+- On Minecraft 1.20.1 Forge with Enchant With Mob 11.17.1, enchantments applied to an Echo with an ordinary mob enchantment book now stay with its relic when recalled and resummoned, including through Truly Best Friends. Temporary caster effects expire normally. The book enchantments are cleared when the Echo dies or is disenchanted. Servers can turn off book preservation with `preserveEnchantWithMobBooks` in `config/echo_warrior-bindings.json`.
+
 ## 0.4.0 - 2026-12-01
 
 ### Added
