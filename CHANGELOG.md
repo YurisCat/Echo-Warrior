@@ -8,7 +8,8 @@ All notable development changes to Echo Warrior are recorded here.
 
 ### Fixed
 
-- **Minecraft 1.20.1 Forge with Enchant With Mob 11.17.1.** When an Echo falls in battle, its ordinary mob book enchantments now stay on its relic. Summoning it again with the same relic restores those enchantments and their effects. A disenchanting book still removes them. Enchantments already lost to a death in 0.4.1 cannot be recovered by updating.
+- Fixed a 0.4.1 issue on **Minecraft 1.20.1 Forge with Enchant With Mob 11.17.1**. If an Echo falls in battle, enchantments applied with a mob enchantment book now stay on its relic. Summon it again with the same relic, through either the Echo Summoner or Truly Best Friends, and Protection IV still reduces damage.
+- A disenchanting book still removes the enchantments. Destroying the relic also loses them. Temporary caster effects expire normally. Updating preserves book enchantments still on your relic, but cannot restore any already lost on death in 0.4.1.
 
 ## 0.4.1 - 2026-12-08
 

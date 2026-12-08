@@ -15,7 +15,7 @@ on:
         default: false
         type: boolean
       publish:
-        description: Upload all eight files to CurseForge (leave off for a dry run)
+        description: Upload the release files to CurseForge (leave off for a dry run)
         required: true
         default: false
         type: boolean
@@ -30,7 +30,8 @@ on:
         default: false
         type: boolean
   push:
-    tags: ["v*"]
+    # The Forge-only 0.4.2 hotfix is dispatched after its tested GitHub asset is public.
+    tags: ["v*", "!v0.4.2"]
 
 permissions:
   contents: read
@@ -41,22 +42,35 @@ concurrency:
 
 jobs:
   build-and-publish:
-    name: Build and publish the eight-file matrix
+    name: Validate and publish the release files
     runs-on: ubuntu-latest
     env:
       PUBLISH_CURSEFORGE: ${{ github.event_name == 'push' || inputs.publish }}
       PUBLISH_MODRINTH: ${{ (github.event_name == 'push' && vars.MODRINTH_PROJECT_ID != '') || inputs.publish_modrinth }}
       MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+      FORGE_042: ${{ github.ref == 'refs/tags/v0.4.2' }}
     steps:
       - uses: actions/checkout@v6
 
+      - name: Retrieve the tested 0.4.2 Forge release asset
+        if: env.FORGE_042 == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          target=versions/1.20.1/forge/build/libs
+          file=echo-warrior-forge-1.20.1-0.4.2.jar
+          gh release download v0.4.2 --pattern "$file" --dir "$target"
+          echo "81b49edd98d61bcf3ba146a835c732ec71508c3fb91b5d06c13579f449ac1a3b  $target/$file" | sha256sum --check
+
       - name: Install Java 17 toolchain for Minecraft 1.20.1
+        if: env.FORGE_042 != 'true'
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Java 21 for legacy builds and Minecraft 1.21.1
+        if: env.FORGE_042 != 'true'
         uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -64,6 +78,7 @@ jobs:
           cache: gradle
 
       - name: Build and audit Minecraft 1.20.1 Fabric and Forge
+        if: env.FORGE_042 != 'true'
         run: |
           chmod +x ./gradlew
           ./gradlew -p versions/1.20.1 clean dualBuild --no-daemon --stacktrace
@@ -72,13 +87,16 @@ jobs:
           python3 scripts/check-1.20.1-content-parity.py
 
       - name: Build Minecraft 1.21.1 Fabric and NeoForge
+        if: env.FORGE_042 != 'true'
         run: ./gradlew -p versions/1.21.1 clean dualBuild --no-daemon --stacktrace
 
       - name: Audit Minecraft 1.21.1
+        if: env.FORGE_042 != 'true'
         shell: pwsh
         run: ./scripts/check-1.21.1-baseline.ps1 -SkipBuild
 
       - name: Set up Java 25 for Minecraft 26.1.2
+        if: env.FORGE_042 != 'true'
         uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -86,9 +104,11 @@ jobs:
           cache: gradle
 
       - name: Build Minecraft 26.1.2 Fabric and NeoForge
+        if: env.FORGE_042 != 'true'
         run: ./gradlew clean dualBuild --no-daemon --stacktrace
 
       - name: Build and audit Minecraft 26.3 Fabric and NeoForge
+        if: env.FORGE_042 != 'true'
         run: |
           chmod +x versions/26.3/gradlew
           versions/26.3/gradlew -p versions/26.3 clean dualBuild --no-daemon --stacktrace
@@ -99,7 +119,11 @@ jobs:
           python3 scripts/test_acceptance_nbt.py
           python3 scripts/test_acceptance_control_io.py
 
-      - name: Prepare and validate all eight CurseForge uploads
+      - name: Audit pet collar artifacts across the full matrix
+        if: env.FORGE_042 != 'true'
+        run: python3 scripts/check-pet-collar-artifacts.py
+
+      - name: Prepare and validate the release uploads
         id: release
         env:
           RELEASE_TYPE: ${{ github.event_name == 'workflow_dispatch' && inputs.release_type || 'release' }}
@@ -107,7 +131,6 @@ jobs:
           ALLOW_PENDING_LOCALIZATION: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_pending_localization || false }}
           EXPECTED_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
-          python3 scripts/check-pet-collar-artifacts.py
           python3 scripts/test_curseforge_release.py
           python3 scripts/test_modrinth_release.py
           localization_args=()
@@ -123,7 +146,7 @@ jobs:
       - name: Archive verified JARs and metadata
         uses: actions/upload-artifact@v7
         with:
-          name: echo-warrior-${{ steps.release.outputs.version }}-eight-file-matrix
+          name: echo-warrior-${{ steps.release.outputs.version }}-${{ env.FORGE_042 == 'true' && 'forge-hotfix' || 'eight-file-matrix' }}
           path: |
             ${{ steps.release.outputs.main_fabric_jar_path }}
             ${{ steps.release.outputs.main_neoforge_jar_path }}
@@ -176,7 +199,7 @@ jobs:
             exit 1
           fi
           mkdir -p build/curseforge/responses
-          echo "## Echo Warrior uploads (verify all eight before merging)" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Echo Warrior uploads" >> "$GITHUB_STEP_SUMMARY"
           python3 -c 'import json; m=json.load(open("build/curseforge/release-manifest.json")); [print(a["target"], a["jar_path"], a["metadata_path"], a["sha256"], sep="\t") for a in m["artifacts"]]' > build/curseforge/uploads.tsv
           while IFS=$'\t' read -r target jar_path metadata_path expected_sha; do
             actual_sha="$(sha256sum "$jar_path" | cut -d ' ' -f 1)"
@@ -199,7 +222,7 @@ jobs:
             echo "Uploaded $target: $file_id"
             echo "- $target: https://www.curseforge.com/minecraft/mc-mods/echo-warrior/files/$file_id" >> "$GITHUB_STEP_SUMMARY"
           done < build/curseforge/uploads.tsv
-          echo "All eight uploads accepted by CurseForge." >> "$GITHUB_STEP_SUMMARY"
+          echo "All planned uploads accepted by CurseForge." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload missing Modrinth versions once and verify every accepted file
         if: env.PUBLISH_MODRINTH == 'true'
@@ -233,4 +256,4 @@ jobs:
 
       - name: Record dry run
         if: github.event_name == 'workflow_dispatch' && !inputs.publish && !inputs.publish_modrinth
-        run: echo "Eight release JARs and both platforms' metadata verified. Dry run only; nothing uploaded." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "Release JARs and both platforms' metadata verified. Dry run only; nothing uploaded." >> "$GITHUB_STEP_SUMMARY"

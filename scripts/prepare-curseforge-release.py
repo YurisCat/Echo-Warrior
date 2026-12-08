@@ -50,6 +50,14 @@ RELEASE_MATRIX = (
     ("compat_1211", "versions/1.21.1", "compat_properties", "1.21.1", ("fabric", "neoforge")),
     ("compat_1201", "versions/1.20.1", "legacy_properties", "1.20.1", ("fabric", "forge")),
 )
+
+
+def release_matrix(tag: str):
+    if tag == "v0.4.2":
+        return (("compat_1201", "versions/1.20.1", "legacy_properties", "1.20.1", ("forge",)),)
+    return RELEASE_MATRIX
+
+
 REQUIRED_LICENSE_ENTRIES = {
     "META-INF/LICENSE_ECHO_WARRIOR",
     "META-INF/LICENSE-CODE_ECHO_WARRIOR",
@@ -273,7 +281,7 @@ def main() -> int:
 
     try:
         parsed_lines = []
-        for line_key, project_root, argument, expected_minecraft, loaders in RELEASE_MATRIX:
+        for line_key, project_root, argument, expected_minecraft, loaders in release_matrix(args.expected_tag.strip()):
             properties = read_gradle_properties(getattr(args, argument))
             if require_property(properties, "minecraft_version") != expected_minecraft:
                 raise ValueError(f"{line_key} must target Minecraft {expected_minecraft}")
@@ -307,6 +315,8 @@ def main() -> int:
         manual_release = parse_boolean(args.manual_release)
         expected_tag = args.expected_tag.strip()
         release_tag = f"v{version}"
+        if release_matrix(release_tag) != release_matrix(expected_tag):
+            raise ValueError(f"Select --expected-tag {release_tag} for this scoped release.")
         if expected_tag and expected_tag != release_tag:
             raise ValueError(
                 f"Git tag '{expected_tag}' does not match mod_version {version}; "
