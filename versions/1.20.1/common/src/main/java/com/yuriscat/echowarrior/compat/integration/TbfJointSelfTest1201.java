@@ -17,16 +17,25 @@ import java.util.concurrent.CompletableFuture;
 /** Runs the installed TBF handlers and transformed classes, with a recording server connection. */
 public final class TbfJointSelfTest1201 {
     private static final String ROOT = "com.whidte.trulybestfriends.";
-    public static void run(MinecraftServer server, ServerPlayer player, EchoBindingSavedData1201.Binding binding, UUID id) {
+    public static void run(MinecraftServer server, ServerPlayer player, EchoBindingSavedData1201.Binding binding, UUID id,
+                           net.minecraft.world.item.ItemStack summoner) {
         if (!TbfBridge1201.enabled()) {
             if (Boolean.getBoolean("echoWarrior.tbfRequired"))
                 throw new IllegalStateException("TBF joint test required, but adapter did not enable");
-            return;
+            if (!MobEnchantRelic1201.enabled()) return;
         }
         List<Packet<?>> outgoing = new ArrayList<>();
         Connection connection = new RecordingConnection(outgoing);
         player.connection = new Recorder(server, connection, player, outgoing);
 
+        if (!TbfBridge1201.enabled()) {
+            try {
+                MobEnchantRecallSelfTest1201.run(player, binding, summoner,
+                        () -> check(EchoBindingSystem1201.dismiss(player.serverLevel(), summoner), "ordinary dismiss"),
+                        () -> check(EchoBindingSystem1201.summonNew(player.serverLevel(), player, summoner).succeeded(), "ordinary summon"));
+            } catch (ReflectiveOperationException ex) { throw new IllegalStateException("Mob enchant fixture failed", ex); }
+            return;
+        }
         try {
             if (Boolean.getBoolean("echoWarrior.ftbTeamFixture")) testFtbRegisteredPet(server, player);
             Object context = context(player, connection);
@@ -34,6 +43,8 @@ public final class TbfJointSelfTest1201 {
             Path directory = (Path)TbfBridge1201.call("network.PetIOUtil", "getOwnerDir", player);
             Path file = directory.resolve(id + ".nbt");
             check(Files.isRegularFile(file), "stable display entry created");
+            MobEnchantRecallSelfTest1201.run(player, binding, summoner, () -> packet("AreaRecallPacket", context, 16),
+                    () -> packet("SummonPetPacket", context, id));
             int beforeList = outgoing.size();
             packet("RequestPetDataPacket", context, 0, null);
             check(outgoing.size()>beforeList,"actual full-list request sends client snapshot");

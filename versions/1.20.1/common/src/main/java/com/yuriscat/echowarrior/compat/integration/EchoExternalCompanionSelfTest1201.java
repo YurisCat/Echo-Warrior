@@ -113,7 +113,7 @@ public final class EchoExternalCompanionSelfTest1201 {
             check(!missingUuid.equals(binding.spiritId()) && binding.fuel()==recallFuel
                     && EchoBindingSystem1201.findLoaded(server,binding.spiritId()).livingEntity().getHealth()==7,
                     "reconstruction changes incarnation, preserves fuel and life");
-            TbfJointSelfTest1201.run(server,player,binding,id);
+            TbfJointSelfTest1201.run(server,player,binding,id,chest.getItem(0));
             ServerPlayer intruder = new ServerPlayer(server, level, new GameProfile(UUID.randomUUID(), "EchoBridgeTest"));
             check(!EchoExternalCompanion1201.summon(intruder,id).succeeded(), "foreign controller denied");
             EchoExternalCompanion1201.dismiss(player,id);

@@ -10,6 +10,8 @@ import net.minecraftforge.registries.RegisterEvent;
 @Mod(EchoWarrior1201.MOD_ID)
 public final class EchoWarrior1201Forge {
     public EchoWarrior1201Forge() {
+        if (com.yuriscat.echowarrior.compat.forge.integration.MobEnchantMixinPlugin.supported())
+            com.yuriscat.echowarrior.compat.integration.MobEnchantRelic1201.enable();
         FMLJavaModLoadingContext.get().getModEventBus().addListener(this::setupGameplay);
         net.minecraftforge.fml.ModList.get().getModContainerById("trulybestfriends").ifPresent(mod ->
                 com.yuriscat.echowarrior.compat.integration.TbfBridge1201.initialize(mod.getModInfo().getVersion().toString()));

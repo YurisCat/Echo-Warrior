@@ -15,6 +15,8 @@
 | 上传暂存 | `D:\Download-Terminal\Incoming\EchoWarrior` |
 | 主机取回证据 | 仓库 `build/foxy-tests/<RunId>/evidence` |
 
+2026-12-08 实测节点管理脚本的另一个固定 LAN 地址 `192.168.31.233` 可用。可以向 `run-foxy-tests.ps1` 的 Run、Status 和 Collect 传入同一个 `-HostAddress`。脚本沿用固定主机公钥及原有机器身份核验。
+
 首次环境配置从主机已有 JDK 的完整目录制作 ZIP，保留 `legal`、`release`、`jmods` 等文件。经固定公钥 SCP 上传，比较整个 ZIP SHA-256 后解压到全新专用目录，分别检查 `java -version` 与 `javac -version`。不要覆盖别的工具或修改全局 PATH/JAVA_HOME。Java 17 用于 1.20.1 游戏运行，Java 21 用于其 Gradle 和 1.21.1，Java 25 用于主线 26.1.2。新快照的 `.toolchains/jdk-<版本>` 通过目录联接复用这些工具，兼容既有启动脚本。当前副机已有 Python 3.14、PowerShell 7、Git 和 7-Zip。
 
 ## 派发与取回

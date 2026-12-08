@@ -247,15 +247,16 @@ def joint_test_flags(run_dir: Path | None = None) -> list[str]:
     required |= run_dir is not None and "trulybestfriends" in installed_mod_ids(run_dir)
     return ["-DechoWarrior.tbfRequired=true"] if required else []
 
-def installed_mod_ids(run_dir: Path) -> set[str]:
+def installed_mod_ids(run_dir: Path, version: str | None = None) -> set[str]:
     """Read actual installed metadata; filenames alone are not compatibility evidence."""
     result: set[str] = set()
     for path in (run_dir / "mods").glob("*.jar"):
         with zipfile.ZipFile(path) as jar:
             names = jar.namelist()
             if "fabric.mod.json" in names:
-                mod_id = json.loads(jar.read("fabric.mod.json")).get("id")
-                if isinstance(mod_id, str):
+                metadata = json.loads(jar.read("fabric.mod.json"))
+                mod_id = metadata.get("id")
+                if isinstance(mod_id, str) and (version is None or metadata.get("version") == version):
                     result.add(mod_id)
             for name in ("META-INF/mods.toml", "META-INF/neoforge.mods.toml"):
                 if name in names:
@@ -263,7 +264,7 @@ def installed_mod_ids(run_dir: Path) -> set[str]:
                     # remain ASCII. Match the existing production metadata reader.
                     metadata = tomllib.loads(jar.read(name).decode("utf-8", errors="replace"))
                     result.update(entry["modId"] for entry in metadata.get("mods", [])
-                                  if isinstance(entry.get("modId"), str))
+                                  if isinstance(entry.get("modId"), str) and (version is None or entry.get("version") == version))
     return result
 
 
@@ -359,6 +360,12 @@ def run_once(java: str, arguments: list[str], run_dir: Path, attempt: int, timeo
                         raise RuntimeError(f"Installed LOL growth compatibility acceptance missing: {console_log}")
                     if joint_test_flags(run_dir) and "[TbfJointSelfTest] PASS" not in final:
                         raise RuntimeError(f"Installed TBF joint-test acceptance missing: {console_log}")
+                    if "enchantwithmob" in installed_mod_ids(run_dir, "1.20.1-11.17.1"):
+                        disk_mode = "written" if attempt == 1 else "reloaded"
+                        if ("[MobEnchantRecall] PASS" not in final
+                                or "[MobEnchantRecall] casterExpired=true protectionAfterRecall=4" not in final
+                                or f"[MobEnchantRecall] disk={disk_mode}" not in final):
+                            raise RuntimeError(f"Enchanted relic recall/restart evidence missing: {console_log}")
                     if "Stopping server" not in final or "All dimensions are saved" not in final:
                         raise RuntimeError(f"Normal save/shutdown markers missing: {console_log}")
                     if ("Failed: " in final or "Exception in server tick loop" in final

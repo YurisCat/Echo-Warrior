@@ -17,6 +17,7 @@ public final class EchoBindingConfig1201 {
 
     /** Zero means unlimited. */
     public int maxLivingEchoesPerController = 0;
+    public boolean preserveEnchantWithMobBooks = true;
 
     private EchoBindingConfig1201() {
     }
@@ -48,4 +49,6 @@ public final class EchoBindingConfig1201 {
     public static int maxLivingEchoesPerController() {
         return instance.maxLivingEchoesPerController;
     }
+
+    public static boolean keepMobEnchantBooks() { return instance.preserveEnchantWithMobBooks; }
 }

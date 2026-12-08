@@ -10,6 +10,7 @@ param(
     [string]$ExtraModsDirectory,
     [switch]$ExtraModsOnly,
     [string]$ArtifactRoot,
+    [ValidateSet('100.121.97.8','192.168.31.233','192.168.31.250')][string]$HostAddress = '100.121.97.8',
     [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string]$JointForgeVersion,
     [string]$ControllerWorkspace = 'D:\AI-Workshop\60_Infrastructure\desktop-ms-xamanfjjoqzl'
 )
@@ -20,7 +21,7 @@ $verify = Join-Path $ControllerWorkspace 'scripts\test-desktop-connection.ps1'
 if (-not (Test-Path -LiteralPath $connect)) { throw "Pinned SSH controller is unavailable: $connect" }
 
 function Invoke-Node([string]$Command) {
-    & $connect -PowerShellCommand ('$ErrorActionPreference = ''Stop''; ' + $Command)
+    & $connect -HostAddress $HostAddress -PowerShellCommand ('$ErrorActionPreference = ''Stop''; ' + $Command)
 }
 function Copy-Node([string]$Source, [string]$Destination) {
     $identity = Join-Path $env:USERPROFILE '.ssh\desktop-ms-xamanfjjoqzl_ed25519\codex_desktop_ed25519'
@@ -32,7 +33,7 @@ function Copy-Node([string]$Source, [string]$Destination) {
     if ($LASTEXITCODE -ne 0) { throw "Pinned SCP failed with exit code $LASTEXITCODE" }
 }
 
-& $verify
+& $verify -HostAddress $HostAddress
 if ($Action -eq 'Run') {
     if ($RunId) { throw 'RunId is generated for a new job; supply it only for Status/Collect.' }
     if ($ArtifactRoot -and -not $SkipBuild) { throw 'ArtifactRoot requires -SkipBuild; explicit release artifacts must not be replaced by a rebuild.' }
@@ -78,7 +79,7 @@ foreach ($version in @(17,21,25)) {
 }
 New-Item -ItemType Directory -Path 'D:\Download-Terminal\Incoming\EchoWarrior' -Force | Out-Null
 '@
-    Copy-Node $package "foxy@100.121.97.8:D:/Download-Terminal/Incoming/EchoWarrior/$RunId.zip"
+    Copy-Node $package "foxy@${HostAddress}:D:/Download-Terminal/Incoming/EchoWarrior/$RunId.zip"
     Invoke-Node @"
 if ((Get-FileHash -LiteralPath '$incoming' -Algorithm SHA256).Hash.ToLowerInvariant() -ne '$hash') { throw 'Source archive transfer hash mismatch' }
 if (Test-Path -LiteralPath '$remoteSource') { throw 'A fresh source directory is required' }
@@ -111,7 +112,7 @@ else {
     $metadata = ($receipt -join "`n") | ConvertFrom-Json
     New-Item -ItemType Directory -Path $local -Force | Out-Null
     $archive = Join-Path $local 'evidence.zip'
-    Copy-Node "foxy@100.121.97.8:D:/Artifacts-Terminal/Reports/EchoWarrior/$RunId/evidence.zip" $archive
+    Copy-Node "foxy@${HostAddress}:D:/Artifacts-Terminal/Reports/EchoWarrior/$RunId/evidence.zip" $archive
     if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $metadata.sha256) { throw 'Evidence transfer hash mismatch' }
     $destination = Join-Path $local 'evidence'
     if (Test-Path -LiteralPath $destination) { throw "Evidence already extracted: $destination" }

@@ -1,6 +1,7 @@
 package com.yuriscat.echowarrior.compat.binding;
 
 import com.yuriscat.echowarrior.compat.integration.PetCollarCompat1201;
+import com.yuriscat.echowarrior.compat.integration.MobEnchantRelic1201;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -57,6 +58,8 @@ public final class EchoBindingSystem1201 {
         echo.bindTo(controller, binding.summonerId(), nextGeneration);
         echo.applyBindingState(binding, true);
         if (!PetCollarCompat1201.restore(living, binding.relic()))
+            return SpawnAttempt.failed(SpawnFailure.CREATE_FAILED);
+        if (!MobEnchantRelic1201.restore(living, binding.relic()))
             return SpawnAttempt.failed(SpawnFailure.CREATE_FAILED);
         var saved = binding.snapshot();
         living.setHealth(restore && saved.health() > 0 ? Math.min(saved.health(), living.getMaxHealth()) : living.getMaxHealth());
@@ -291,6 +294,7 @@ public final class EchoBindingSystem1201 {
         if (binding != null) binding.track(echo.livingEntity().getUUID(), echo.getBindingGeneration(), snapshot(echo));
     }
     public static void deactivate(EchoWarriorEntity1201 echo) {
+        MobEnchantRelic1201.clear(echo.livingEntity());
         PetCollarCompat1201.capture(echo.livingEntity());
         if (!(echo.livingEntity().level() instanceof ServerLevel level)) return;
         var binding = EchoBindingSavedData1201.get(level.getServer()).get(echo.getSummonerId());
