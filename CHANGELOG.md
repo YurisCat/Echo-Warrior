@@ -4,6 +4,12 @@ All notable development changes to Echo Warrior are recorded here.
 
 ## Unreleased
 
+## 0.4.2 - 2026-12-08
+
+### Fixed
+
+- **Minecraft 1.20.1 Forge with Enchant With Mob 11.17.1.** When an Echo falls in battle, its ordinary mob book enchantments now stay on its relic. Summoning it again with the same relic restores those enchantments and their effects. A disenchanting book still removes them. Enchantments already lost to a death in 0.4.1 cannot be recovered by updating.
+
 ## 0.4.1 - 2026-12-08
 
 ### Fixed

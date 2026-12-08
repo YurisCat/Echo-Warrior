@@ -364,6 +364,7 @@ def run_once(java: str, arguments: list[str], run_dir: Path, attempt: int, timeo
                         disk_mode = "written" if attempt == 1 else "reloaded"
                         if ("[MobEnchantRecall] PASS" not in final
                                 or "[MobEnchantRecall] casterExpired=true protectionAfterRecall=4" not in final
+                                or "[MobEnchantRecall] protectionAfterDeath=4 damage=" not in final
                                 or f"[MobEnchantRecall] disk={disk_mode}" not in final):
                             raise RuntimeError(f"Enchanted relic recall/restart evidence missing: {console_log}")
                     if "Stopping server" not in final or "All dimensions are saved" not in final:

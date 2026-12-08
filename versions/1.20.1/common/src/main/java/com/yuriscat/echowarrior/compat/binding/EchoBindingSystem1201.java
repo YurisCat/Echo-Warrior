@@ -294,7 +294,6 @@ public final class EchoBindingSystem1201 {
         if (binding != null) binding.track(echo.livingEntity().getUUID(), echo.getBindingGeneration(), snapshot(echo));
     }
     public static void deactivate(EchoWarriorEntity1201 echo) {
-        MobEnchantRelic1201.clear(echo.livingEntity());
         PetCollarCompat1201.capture(echo.livingEntity());
         if (!(echo.livingEntity().level() instanceof ServerLevel level)) return;
         var binding = EchoBindingSavedData1201.get(level.getServer()).get(echo.getSummonerId());

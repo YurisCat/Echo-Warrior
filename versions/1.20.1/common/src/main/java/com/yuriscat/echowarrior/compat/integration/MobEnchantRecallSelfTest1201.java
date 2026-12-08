@@ -107,7 +107,11 @@ final class MobEnchantRecallSelfTest1201 {
             binding.setFuel(300);
             summon.run();
             live = EchoBindingSystem1201.findLoaded(player.server, binding.spiritId()).livingEntity();
-            if (protection(live) != 0) throw new IllegalStateException("Death returned a consumed enchantment");
+            float afterDeath = damage(live);
+            if (protection(live) != 4 || Math.abs(afterDeath - enchanted) > 0.001F)
+                throw new IllegalStateException("Death lost the same relic's Protection IV or its damage reduction");
+            org.slf4j.LoggerFactory.getLogger("echo_warrior").info(
+                    "[MobEnchantRecall] protectionAfterDeath=4 damage={} plainDamage={}", afterDeath, plain);
             org.slf4j.LoggerFactory.getLogger("echo_warrior").info("[MobEnchantRecall] PASS removal, death, temporary effects, stale entity and both recall routes");
         } finally {
             player.setItemInHand(InteractionHand.MAIN_HAND, previous);
