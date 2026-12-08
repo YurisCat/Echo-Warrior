@@ -6,6 +6,10 @@ All notable development changes to Echo Warrior are recorded here.
 
 ## 0.4.2 - 2026-12-08
 
+### Supported versions
+
+- Version 0.4.2 is available for Minecraft 1.20.1 (Forge and Fabric), 1.21.1, 26.1.2, and 26.3 (Fabric and NeoForge). The enchantment fix below applies to Forge 1.20.1. The other seven builds bring modpacks up to the same version and retain the gameplay of 0.4.1.
+
 ### Fixed
 
 - Fixed a 0.4.1 issue on **Minecraft 1.20.1 Forge with Enchant With Mob 11.17.1**. If an Echo falls in battle, enchantments applied with a mob enchantment book now stay on its relic. Summon it again with the same relic, through either the Echo Summoner or Truly Best Friends, and Protection IV still reduces damage.

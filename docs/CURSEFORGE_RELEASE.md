@@ -67,7 +67,7 @@ python scripts/check-localization.py --release-gate
 
 推荐先推发布分支并跑一次不上传的工作流，再在同一提交创建发布标签。CI 先安装 Java 17 工具链，再切 Java 21 构建两条兼容线，最后 Java 25 构建主线。依赖版本冻结，不顺便升级。
 
-`v0.4.2` 是 1.20.1 Forge 单包热修。先用 `--expected-tag v0.4.2 --require-jars` 校验狐狸节点验收的原包并发布 GitHub Release，再以 `v0.4.2` 为 ref 手动演练和发布。工作流读取 GitHub Release 的同一份 JAR，核对固定 SHA-256 后，将这一份文件同步至 CurseForge 和 Modrinth。
+0.4.2 首批已公开 1.20.1 Forge。其余七包从同版补发分支 `codex/release-0.4.2-all` 构建，手动运行演练与上传，再向现有 GitHub Release 添加附件。补发清单只包含七个缺失组合，原 Forge 文件保留原 ID 和校验值。后续正式版本默认一次发布八包。
 
 上传前必须通过：
 

@@ -54,7 +54,9 @@ RELEASE_MATRIX = (
 
 def release_matrix(tag: str):
     if tag == "v0.4.2":
-        return (("compat_1201", "versions/1.20.1", "legacy_properties", "1.20.1", ("forge",)),)
+        # Forge 1.20.1 is already public on all three platforms.
+        return tuple((key, root, props, mc, tuple(loader for loader in loaders if loader != "forge"))
+                     for key, root, props, mc, loaders in RELEASE_MATRIX)
     return RELEASE_MATRIX
 
 
@@ -281,7 +283,8 @@ def main() -> int:
 
     try:
         parsed_lines = []
-        for line_key, project_root, argument, expected_minecraft, loaders in release_matrix(args.expected_tag.strip()):
+        version_from_root = require_property(read_gradle_properties(args.properties), "mod_version")
+        for line_key, project_root, argument, expected_minecraft, loaders in release_matrix(f"v{version_from_root}"):
             properties = read_gradle_properties(getattr(args, argument))
             if require_property(properties, "minecraft_version") != expected_minecraft:
                 raise ValueError(f"{line_key} must target Minecraft {expected_minecraft}")
@@ -315,8 +318,6 @@ def main() -> int:
         manual_release = parse_boolean(args.manual_release)
         expected_tag = args.expected_tag.strip()
         release_tag = f"v{version}"
-        if release_matrix(release_tag) != release_matrix(expected_tag):
-            raise ValueError(f"Select --expected-tag {release_tag} for this scoped release.")
         if expected_tag and expected_tag != release_tag:
             raise ValueError(
                 f"Git tag '{expected_tag}' does not match mod_version {version}; "

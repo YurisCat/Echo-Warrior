@@ -132,13 +132,15 @@ class ModrinthTests(unittest.TestCase):
             self.publish()
         self.assertEqual(self.api.gets, [])
 
-    def test_042_rejects_any_target_beyond_1201_forge(self):
+    def test_042_supplement_rejects_the_already_published_forge(self):
         source = RELEASE.read_json(self.source_manifest)
         source["version"] = "0.4.2"
         RELEASE.write_json(self.source_manifest, source)
-        with self.assertRaisesRegex(ValueError, "exactly 1 release targets"):
+        with self.assertRaisesRegex(ValueError, "exactly 7 release targets"):
             self.prepare()
-        self.assertEqual([row[0] for row in RELEASE.expected_targets("0.4.2")], ["compat_1201_forge"])
+        targets = {row[0] for row in RELEASE.expected_targets("0.4.2")}
+        self.assertEqual(len(targets), 7)
+        self.assertNotIn("compat_1201_forge", targets)
 
     def test_duplicate_or_missing_source_target_rejected(self):
         source = RELEASE.read_json(self.source_manifest)

@@ -45,9 +45,10 @@ class ReleaseTests(unittest.TestCase):
             ("1.20.1", "fabric"), ("1.20.1", "forge"),
         })
 
-    def test_042_hotfix_scope_is_specific_to_its_tag(self):
-        self.assertEqual(RELEASE.release_matrix("v0.4.2"), (
-            ("compat_1201", "versions/1.20.1", "legacy_properties", "1.20.1", ("forge",)),))
+    def test_042_supplement_preserves_published_forge(self):
+        targets = lambda matrix: {(row[3], loader) for row in matrix for loader in row[4]}
+        self.assertEqual(targets(RELEASE.release_matrix("v0.4.2")),
+                         targets(RELEASE.RELEASE_MATRIX) - {("1.20.1", "forge")})
         for tag in ("", "v0.4.1", "v0.4.3"):
             self.assertEqual(RELEASE.release_matrix(tag), RELEASE.RELEASE_MATRIX)
 

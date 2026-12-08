@@ -18,7 +18,7 @@
 
 ## 2. 当前设计
 
-0.4.2 为 Minecraft 1.20.1 Forge 的单包热修，其余七种组合沿用 0.4.1。三站分发狐狸节点验收过的同一份文件。[发布流程](docs/CURSEFORGE_RELEASE.md)
+正式更新在 GitHub Releases、CurseForge 和 Modrinth 同步覆盖四条 Minecraft 版本线、八个安装包。即使修复只涉及一个加载器，其余组合也同步版本号。0.4.2 的附魔阵亡修复适用于 1.20.1 Forge，其余七包沿用 0.4.1 的玩法。[发布流程](docs/CURSEFORGE_RELEASE.md)
 
 - 1.20.1 Forge 兼容 Enchant With Mob `1.20.1-11.17.1` 的普通生物附魔书。书词条随当前遗物保存，召唤器或真正的永恒伙伴收回重召、英灵阵亡后用同一遗物重召，均恢复原有词条及其效果。主动洗除会清掉已存词条，遗物被销毁时词条随之失去。临时施法者强化仅在原实体上生效。服务端 `config/echo_warrior-bindings.json` 的 `preserveEnchantWithMobBooks` 默认为 `true`，修改后重启。停用恢复会保留遗物已有的记录。
 
