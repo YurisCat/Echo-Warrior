@@ -496,6 +496,8 @@ PORT-015 的 1.20.1 手持书本补充：独立菜单物品槽同步不会自动
 
 自动守卫为两条现代线的 `EchoFollowSafetySelfTest.checkChunkSave`，它经由 `Entity.save` 对六种英雄的等待／闲逛做往返，并刻意让实体位置偏离锚点。磁盘回归还需 `test-no-sbl-combat-edges.py --persistence` 和真实客户端 `test-no-sbl-player-reconnect.py`；派发前核对输入指纹。验收时比较原区块自然重载、离线重启、跨维度和旧世界首次升级；同时核对跟随只重建一只、箭矢不重复命中、自动恢复不扣燃料。
 
+测试离线主人时分别核对两个来源。序列化自测将读回实体的 `getOwnerReference().getUUID()` 与夹具预先指定的主人 UUID 比较；服务端 `getOwnerUuid()` 会查询权威绑定，未登记绑定的模拟玩家会得到空值。发行包磁盘测试 `scripts/test-no-sbl-chunk-upgrade.py` 同时检查真实账本里的控制者、实体 UUID 和代次，并给已恢复实体加一枚账本没有的原版标签。重载后仍能读到该标签，才能证明实体来自区块存档。
+
 ### PORT-021 Mixin 成功编译不代表接口或加载器补丁后的调用点可注入
 
 - 症状：旧 Mixin 无法向 Merchant 接口注入；Fabric 能开服，Forge 因幸运天赋的掉落 Redirect 找不到调用点而崩溃。

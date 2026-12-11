@@ -100,26 +100,31 @@ def checksum(path):
 
 
 def prepare(folder, variant, saved_world=None, *, loader="fabric", rows=None):
-    folder.mkdir()
     if loader == "fabric":
         runtime, hashes = RUNTIME, HASHES
         sources = {name: next((runtime / "mods").glob(name + "-*.jar")) for name in ("fabric-api", "geckolib")}
         sources[variant] = CANDIDATE if variant == "candidate" else next((runtime / "mods").glob("echo-warrior-*.jar"))
-        shutil.copytree(runtime / "versions", folder / "versions")
-        for name in ("fabric-server-launch.jar", "fabric-server-launcher.properties", "server.jar"):
-            shutil.copy2(runtime / name, folder / name)
     elif loader == "neoforge":
         runtime, hashes = NEO_RUNTIME, NEO_HASHES
         sources = {"geckolib": next((runtime / "mods").glob("geckolib-*.jar")),
                    variant: runtime / "mods/echo-warrior-under-test.jar" if variant == "candidate" else NEO_RELEASE}
     else:
         raise ValueError(loader)
+    if variant == "control":
+        sources["smartbrainlib"] = next((runtime / "mods").glob("smartbrainlib-*.jar"))
+    return prepare_instance(folder, loader, runtime, sources, hashes, saved_world, rows, RUNTIME / "acceptance-world")
+
+
+def prepare_instance(folder, loader, runtime, sources, hashes, saved_world, rows, version_world):
+    folder.mkdir()
+    if loader == "fabric":
+        shutil.copytree(runtime / "versions", folder / "versions")
+        for name in ("fabric-server-launch.jar", "fabric-server-launcher.properties", "server.jar"):
+            shutil.copy2(runtime / name, folder / name)
     shutil.copytree(runtime / "libraries", folder / "libraries")
     shutil.copy2(runtime / "eula.txt", folder / "eula.txt")
     mods = folder / "mods"
     mods.mkdir()
-    if variant == "control":
-        sources["smartbrainlib"] = next((runtime / "mods").glob("smartbrainlib-*.jar"))
     artifacts = {}
     for key, src in sources.items():
         dest = mods / src.name
@@ -141,7 +146,7 @@ def prepare(folder, variant, saved_world=None, *, loader="fabric", rows=None):
         return artifacts
     dest = folder / "world" / LEDGER
     dest.parent.mkdir(parents=True)
-    version = read_nbt(RUNTIME / "acceptance-world" / LEDGER)["DataVersion"]
+    version = read_nbt(version_world / LEDGER)["DataVersion"]
     if rows is None:
         rows = [binding(i) for i in range(20)]
     data = {"DataVersion": version, "data": {"schema_version": 1, "bindings": rows}}
@@ -152,8 +157,9 @@ def prepare(folder, variant, saved_world=None, *, loader="fabric", rows=None):
 
 
 class Console:
-    def __init__(self, folder, log, deadline):
+    def __init__(self, folder, log, deadline, minecraft="26.1.2"):
         self.folder, self.log, self.deadline = folder, log, deadline
+        self.minecraft = minecraft
         self.seq = 0
         self.tick_log_lines = 0
 
@@ -260,7 +266,7 @@ class Console:
             text = self.log.read_text(encoding="utf-8", errors="replace")
             if self.proc.returncode or re.search(r"/(?:ERROR|FATAL)\]|Can't keep up!", text):
                 raise RuntimeError(f"Server exit/log gate failed: {self.log}")
-            require_normal_save(text, self.folder / "world", "26.1.2", self.started)
+            require_normal_save(text, self.folder / "world", self.minecraft, self.started)
 
 
 def expect(observed, expected, label):

@@ -38,7 +38,7 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def prepare_client(root, role, suffix=""):
+def prepare_client(root, role, candidate, artifacts, suffix=""):
     source = GAMES / TEMPLATE / f"restart-fabric-{role}"
     target = root / f"{PREFIX}-{role}{suffix}"
     target.mkdir()
@@ -55,15 +55,15 @@ def prepare_client(root, role, suffix=""):
     queue = target / "acceptance-queue"
     queue.mkdir()
     (target / "mods").mkdir()
-    for name, wanted in MODS.items():
+    for name, wanted in artifacts.items():
         copy = target / "mods" / name
-        shutil.copy2(source / "mods" / name, copy)
+        shutil.copy2(candidate if name == JAR else source / "mods" / name, copy)
         if digest(copy) != wanted:
             raise ValueError(f"Client mod changed: {name}")
     shutil.copy2(source / "options.txt", target / "options.txt")
     argfile = target / "client-arguments.txt"
     argfile.write_text(args, encoding="utf-8")
-    desc.update(argument_file=str(argfile), argument_sha256=digest(argfile),
+    desc.update(artifacts=artifacts, argument_file=str(argfile), argument_sha256=digest(argfile),
                 run_directory=str(target), acceptance_queue=str(queue))
     out = target / "launch.json"
     atomic(out, desc)
@@ -245,12 +245,17 @@ def online_travel(case, before, status, phase):
     status["state"] = "passed" if all(checks.values()) else "gameplay-failed"
 
 
-def run(run_id, travel=False):
+def run(run_id, travel=False, candidate=None, sha256=None):
+    candidate = candidate or GAMES / TEMPLATE / "restart-fabric-owner/mods" / JAR
+    artifacts = dict(MODS)
+    artifacts[JAR] = sha256 or MODS[JAR]
+    if candidate.name != JAR or digest(candidate) != artifacts[JAR]:
+        raise ValueError("Unexpected candidate name or SHA-256")
     root, report = GAMES / run_id, REPORTS / run_id
     root.mkdir()
     report.mkdir()
     started = time.monotonic()
-    status = {"state": "running", "run": run_id, "artifacts": MODS}
+    status = {"state": "running", "run": run_id, "artifacts": artifacts}
 
     def phase(name):
         status["phase"] = name
@@ -264,9 +269,8 @@ def run(run_id, travel=False):
                                       target_minecraft="26.1.2"))
     try:
         phase("prepare")
-        owner = prepare_client(root, "owner")
-        guest = prepare_client(root, "guest")  # Launcher validates both descriptors; only owner starts.
-        candidate = GAMES / TEMPLATE / "restart-fabric-owner/mods" / JAR
+        owner = prepare_client(root, "owner", candidate, artifacts)
+        guest = prepare_client(root, "guest", candidate, artifacts)  # Only owner starts.
         with (report / "server-worker.log").open("w", encoding="utf-8") as stream:
             worker = subprocess.Popen([sys.executable, str(SOURCES / TEMPLATE / "scripts/pet-acceptance-server.py"),
                                        "--source-runtime", str(RUNTIME), "--root", str(case.server_root),
@@ -278,7 +282,7 @@ def run(run_id, travel=False):
             if worker.poll() is not None or time.monotonic() > until:
                 raise RuntimeError("Server not ready")
             time.sleep(.3)
-        if case.server_state()["artifacts"] != MODS:
+        if case.server_state()["artifacts"] != artifacts:
             raise ValueError("Wrong server artifact set")
         phase("first-login")
         client = start_owner(root, owner, guest, report / "first-launch.log")
@@ -304,7 +308,7 @@ def run(run_id, travel=False):
                 raise TimeoutError("Player's arena was never unloaded")
             time.sleep(.4)
         phase("second-login")
-        owner = prepare_client(root, "owner", "-second")
+        owner = prepare_client(root, "owner", candidate, artifacts, "-second")
         client = start_owner(root, owner, guest, report / "second-launch.log")
         second = join(case, client)
         status["returning_player"] = second["uuid"]
@@ -322,7 +326,8 @@ def run(run_id, travel=False):
         after = status["bindings_after"] = ledger(case)
         for mode, kind in enumerate(HEROES):
             key = f"echo_warrior:{kind}_relic"
-            for field in ("binding", "relic", "mode", "controller", "active"):
+            fields = ("binding", "relic", "mode", "controller", "active", "fuel", "trait_mask")
+            for field in (fields + ("entity", "generation") if mode else fields):
                 if before[key][field] != after[key][field]:
                     raise AssertionError(f"{key}: changed {field}")
             if after[key]["mode"] != mode or after[key]["controller"] != player_uuid(OWNER) or not after[key]["active"]:
@@ -358,8 +363,12 @@ def run(run_id, travel=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_id")
+    parser.add_argument("--candidate-jar", type=Path)
+    parser.add_argument("--sha256", help="expected SHA-256 of the candidate JAR")
     parser.add_argument("--online-travel", action="store_true", help="test dimension travel and original summoner recovery in one login")
     args = parser.parse_args()
+    if bool(args.candidate_jar) != bool(args.sha256):
+        parser.error("--candidate-jar and --sha256 must be supplied together")
     if os.environ.get("COMPUTERNAME") != "FOXY-NODE" or not re.fullmatch(r"rejoin-\d{8}T\d{6}Z", args.run_id):
         raise SystemExit("Requires FOXY-NODE and a fresh rejoin-YYYYMMDDTHHMMSSZ ID")
-    sys.exit(0 if run(args.run_id, args.online_travel) else 1)
+    sys.exit(0 if run(args.run_id, args.online_travel, args.candidate_jar, args.sha256) else 1)

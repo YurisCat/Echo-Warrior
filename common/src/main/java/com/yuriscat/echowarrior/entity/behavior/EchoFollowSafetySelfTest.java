@@ -109,7 +109,7 @@ public final class EchoFollowSafetySelfTest {
                     check(!echo.shouldFollowOwner(), hero + " respects " + mode);
                     follow.run();
                     check(mob.position().equals(before), hero + " no teleport in " + mode);
-                    checkChunkSave(level, hero, mode, mob, fixtures);
+                    checkChunkSave(level, hero, mode, mob, owner.getUUID(), fixtures);
                 }
             }
             check(!com.yuriscat.echowarrior.ModEntities.EGYPTIAN_ARCHER_ARROW.canSerialize(),
@@ -139,7 +139,7 @@ public final class EchoFollowSafetySelfTest {
     }
 
     private static void checkChunkSave(ServerLevel level, String hero, EchoRelicState.ActivityMode mode,
-            PathfinderMob mob, List<PathfinderMob> fixtures) {
+            PathfinderMob mob, UUID expectedOwner, List<PathfinderMob> fixtures) {
         EchoWarriorEntity echo = (EchoWarriorEntity)mob;
         echo.setBindingGeneration(17);
         var anchor = mob.position();
@@ -151,7 +151,8 @@ public final class EchoFollowSafetySelfTest {
         var copy = create(level, hero, fixtures);
         copy.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
         var restored = (EchoWarriorEntity)copy;
-        check(copy.getUUID().equals(mob.getUUID()) && echo.getOwnerUuid().equals(restored.getOwnerUuid())
+        var restoredOwner = restored.getOwnerReference();
+        check(copy.getUUID().equals(mob.getUUID()) && restoredOwner != null && expectedOwner.equals(restoredOwner.getUUID())
                 && echo.getSummonerUuid().equals(restored.getSummonerUuid()) && restored.getBindingGeneration() == 17,
                 hero + " lost binding identity on reload");
         var second = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
