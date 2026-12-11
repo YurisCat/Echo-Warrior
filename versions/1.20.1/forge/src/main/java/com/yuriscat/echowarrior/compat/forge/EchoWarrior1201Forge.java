@@ -2,14 +2,23 @@ package com.yuriscat.echowarrior.compat.forge;
 
 import com.yuriscat.echowarrior.compat.EchoWarrior1201;
 import com.yuriscat.echowarrior.compat.ModContent1201;
+import java.util.Set;
 import net.minecraft.core.registries.Registries;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.MissingMappingsEvent;
 import net.minecraftforge.registries.RegisterEvent;
 
 @Mod(EchoWarrior1201.MOD_ID)
 public final class EchoWarrior1201Forge {
+    private static final Set<String> LEGACY_TRANSIENT_MEMORIES = Set.of(
+            "incoming_projectiles", "target_unreachable", "special_attack_cooldown", "nearby_blocks", "nearby_items");
+
     public EchoWarrior1201Forge() {
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, this::missingTransientMemories);
         if (com.yuriscat.echowarrior.compat.forge.integration.MobEnchantMixinPlugin.supported())
             com.yuriscat.echowarrior.compat.integration.MobEnchantRelic1201.enable();
         FMLJavaModLoadingContext.get().getModEventBus().addListener(this::setupGameplay);
@@ -34,6 +43,14 @@ public final class EchoWarrior1201Forge {
         event.enqueueWork(() -> com.yuriscat.echowarrior.compat.entity.VikingPlunder1201.installTableDecoder((id, json) ->
                 net.minecraftforge.common.ForgeHooks.loadLootTable(
                         net.minecraft.world.level.storage.loot.LootDataType.TABLE.parser(), id, json, true)));
+    }
+
+    private void missingTransientMemories(MissingMappingsEvent event) {
+        if (ModList.get().isLoaded("smartbrainlib")) return;
+        // SBL 1.15 registered these five without codecs. The old save contains registry IDs only.
+        for (var mapping : event.getMappings(Registries.MEMORY_MODULE_TYPE, "smartbrainlib")) {
+            if (LEGACY_TRANSIENT_MEMORIES.contains(mapping.getKey().getPath())) mapping.ignore();
+        }
     }
 
     private void register(RegisterEvent event) {

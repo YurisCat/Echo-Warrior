@@ -51,7 +51,11 @@ def boot(case, java, args, world, mc, label):
                     proc.stdin.flush()
                     if proc.wait(timeout=90) != 0:
                         raise RuntimeError(f"Server exited abnormally: {path}")
-                    require_normal_save(path.read_text(encoding="utf-8", errors="replace"), world, mc, started)
+                    final = path.read_text(encoding="utf-8", errors="replace")
+                    require_normal_save(final, world, mc, started)
+                    if label != "released-with-sbl" and ("Unidentified mapping from registry" in final
+                                                         or "unidentified mappings in this world" in final):
+                        raise RuntimeError(f"Unresolved registry migration: {path}")
                     return
                 time.sleep(0.5)
             raise RuntimeError(f"Server did not finish startup: {path}")
