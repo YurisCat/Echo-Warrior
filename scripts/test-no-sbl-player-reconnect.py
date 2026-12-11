@@ -14,6 +14,7 @@ import traceback
 from types import SimpleNamespace
 
 from acceptance_263 import Acceptance, atomic, next_sequence, player_uuid
+from acceptance_nbt import read_nbt
 
 
 GAMES = Path("D:/Games-Terminal/EchoWarrior")
@@ -117,7 +118,9 @@ def ledger(case):
         relic = next(e["item"] for e in row["summoner_state"]["components"]["minecraft:container"] if e["slot"] == 7)
         tag = relic["components"]["minecraft:custom_data"]
         out[relic["id"]] = {"binding": row["summoner_id"], "controller": row["controller_id"],
-                            "active": row["active"], "mode": tag["EchoWarriorActivityMode"],
+                            "active": bool(row.get("active", False)), "mode": tag["EchoWarriorActivityMode"],
+                            "fuel": row["summoner_state"]["components"]["minecraft:custom_data"]["EchoWarriorFuel"],
+                            "trait_mask": tag["EchoWarriorTraitMask"],
                             "relic": tag["EchoWarriorRelicId"], "generation": row["generation"],
                             "entity": row.get("entity_id")}
     if len(rows) != 3 or len(out) != 3:
@@ -153,7 +156,96 @@ def setup(case):
     return before
 
 
-def run(run_id):
+def server_marker(case, condition, seconds=25):
+    until = time.monotonic() + seconds
+    while "EW_TRAVEL_READY" not in case.server([f"{condition} run say EW_TRAVEL_READY"]):
+        if time.monotonic() >= until:
+            raise TimeoutError(condition)
+        time.sleep(.3)
+
+
+def travel_counts(case):
+    counts = {}
+    for mode, kind in enumerate(HEROES):
+        selector = f"@e[type=echo_warrior:{kind}_echo"
+        commands = [f"execute store result score total ew_rejoin if entity {selector}]"]
+        for key, dim, pos in (("home", "overworld", "1032 64 40"), ("away", "the_nether", "40 64 40")):
+            commands.append(f"execute in minecraft:{dim} positioned {pos} store result score {key} ew_rejoin "
+                            f"if entity {selector},distance=..32,nbt={{ActivityMode:{mode}}}]")
+        keys = ("total", "home", "away")
+        text = case.server(commands + [f"scoreboard players get {key} ew_rejoin" for key in keys])
+        counts[kind] = [int(re.search(rf"{key} has (\d+) \[ew_rejoin\]", text)[1]) for key in keys]
+    return counts
+
+
+def recovery(case, kind, slot, before):
+    key = f"echo_warrior:{kind}_relic"
+    stages = []
+    for _ in range(2):
+        case.menu_slot(slot)
+        case.press(0)
+        case.close()
+        case.client_barrier("owner")
+        row = ledger(case)[key]
+        inventory = read_nbt(case.world / "players/data" / (player_uuid(OWNER) + ".dat"))["Inventory"]
+        stack = next(item for item in inventory if item.get("Slot") == slot)
+        physical = stack["components"]["minecraft:custom_data"]
+        stages.append({"ledger": row, "count": travel_counts(case)[kind],
+                       "physical_id": physical["EchoWarriorSummonerId"], "physical_fuel": physical["EchoWarriorFuel"]})
+    released, summoned = stages
+    cost = 85 if before["trait_mask"] & 2 else 100
+    stable = all(s["physical_id"] == before["binding"] and s["physical_fuel"] == s["ledger"]["fuel"]
+                 and all(s["ledger"][k] == before[k] for k in ("binding", "controller", "relic", "mode", "trait_mask"))
+                 for s in stages)
+    passed = (stable and not released["ledger"]["active"] and released["ledger"]["entity"] is None
+              and released["count"] == [0, 0, 0] and released["ledger"]["fuel"] == before["fuel"]
+              and summoned["ledger"]["active"] and summoned["ledger"]["entity"] not in (None, before["entity"])
+              and summoned["count"] == [1, 1, 0] and summoned["ledger"]["fuel"] == before["fuel"] - cost)
+    return {"passed": passed, "expected_summon_cost": cost, "dismiss": released, "summon": summoned}
+
+
+def online_travel(case, before, status, phase):
+    phase("online-cross-dimension")
+    case.server(["execute in minecraft:the_nether run forceload add 16 16 63 63"])
+    server_marker(case, "execute in minecraft:the_nether if loaded 40 64 40")
+    case.server(["execute in minecraft:the_nether run fill 24 63 24 56 63 56 stone",
+                 "execute in minecraft:the_nether run fill 24 64 24 56 72 56 air",
+                 f"execute in minecraft:the_nether run tp {OWNER} 40.5 64 40.5"])
+    case.wait(lambda snap: "minecraft:the_nether]" in snap.get("dimension", ""))
+    time.sleep(2)
+    away = status["owner_in_nether_home_still_loaded"] = travel_counts(case)
+    phase("unload-with-owner-in-nether")
+    case.server(["forceload remove 1008 16 1055 63"])
+    server_marker(case, "execute in minecraft:overworld unless loaded 1032 64 40", seconds=35)
+    case.server([f"execute in minecraft:overworld run tp {OWNER} 1032.5 64 40.5"])
+    case.wait(lambda snap: "minecraft:overworld]" in snap.get("dimension", ""))
+    server_marker(case, "execute in minecraft:overworld positioned 1032 64 40 if entity @e[type=armor_stand,tag=ew_rejoin_marker,distance=..5]")
+    returns = []
+    for _ in range(3):
+        time.sleep(1)
+        returns.append(travel_counts(case))
+    status["owner_returned"] = returns
+    status["counts_order"] = ["all_loaded_dimensions", "near_overworld_anchor_in_mode", "near_nether_arrival_in_mode"]
+    after = status["bindings_after_travel"] = ledger(case)
+    checks = status["checks"] = {}
+    for i, kind in enumerate(HEROES):
+        key = f"echo_warrior:{kind}_relic"
+        checks[f"{kind}_while_away"] = away[kind] == ([1, 0, 1] if i == 0 else [1, 1, 0])
+        checks[f"{kind}_return"] = all(s[kind] == [1, 1, 0] for s in returns)
+        checks[f"{kind}_binding_and_fuel"] = all(before[key][k] == after[key][k] for k in
+                                                ("active", "controller", "mode", "fuel", "trait_mask", "binding", "relic"))
+    phase("original-summoner-recovery")
+    status["menu_recovery"] = {}
+    for i, kind in enumerate(HEROES[1:], 1):
+        result = recovery(case, kind, i, after[f"echo_warrior:{kind}_relic"])
+        status["menu_recovery"][kind] = result
+        checks[f"{kind}_menu"] = result["passed"]
+    status["final_counts"] = travel_counts(case)
+    checks["final_no_duplicates"] = all(row == [1, 1, 0] for row in status["final_counts"].values())
+    status["state"] = "passed" if all(checks.values()) else "gameplay-failed"
+
+
+def run(run_id, travel=False):
     root, report = GAMES / run_id, REPORTS / run_id
     root.mkdir()
     report.mkdir()
@@ -192,8 +284,11 @@ def run(run_id):
         client = start_owner(root, owner, guest, report / "first-launch.log")
         join(case, client)
         phase("summoner-menus")
-        status["before_logout"] = setup(case)
+        status["before_travel" if travel else "before_logout"] = setup(case)
         before = status["bindings_before"] = ledger(case)
+        if travel:
+            online_travel(case, before, status, phase)
+            return status["state"] == "passed"
         phase("logout")
         case.client("owner", {"action": "stop"})
         if client.wait(timeout=50) != 0:
@@ -255,13 +350,16 @@ def run(run_id):
             if case.console.is_file():
                 shutil.copy2(case.console, report / "server-console.log")
             phase("finished")
+            if status["state"] in ("passed", "gameplay-failed") and not status.get("normal_server_save"):
+                raise RuntimeError("Missing normal server shutdown evidence")
     return status["state"] == "passed" and status.get("normal_server_save")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_id")
+    parser.add_argument("--online-travel", action="store_true", help="test dimension travel and original summoner recovery in one login")
     args = parser.parse_args()
     if os.environ.get("COMPUTERNAME") != "FOXY-NODE" or not re.fullmatch(r"rejoin-\d{8}T\d{6}Z", args.run_id):
         raise SystemExit("Requires FOXY-NODE and a fresh rejoin-YYYYMMDDTHHMMSSZ ID")
-    sys.exit(0 if run(args.run_id) else 1)
+    sys.exit(0 if run(args.run_id, args.online_travel) else 1)
