@@ -29,7 +29,6 @@ LICENSE_ID = "LicenseRef-Echo-Warrior-Mixed"
 LICENSE_URL = "https://github.com/YurisCat/Echo-Warrior/blob/main/LICENSE"
 DEPENDENCIES = {
     "geckolib": "8BmcQJ2H",
-    "smartbrainlib": "PuyPazRT",
     "fabric-api": "P7dR8mSH",
 }
 VERSION_FIELDS = (
@@ -107,7 +106,7 @@ def prepare_plan(
             raise ValueError(f"{target}: invalid release type or empty changelog.")
         if metadata["displayName"] != f"Echo Warrior {version} ({CF.LOADERS[loader]['display_name']} {minecraft})":
             raise ValueError(f"{target}: incorrect display name.")
-        required = ["geckolib", "smartbrainlib"] + (["fabric-api"] if loader == "fabric" else [])
+        required = ["geckolib"] + (["fabric-api"] if loader == "fabric" else [])
         payload = {
             "project_id": destination,
             "name": metadata["displayName"],
@@ -157,7 +156,7 @@ def verify_local_plan(plan: dict, root: Path = Path(".")) -> None:
                 or hashlib.sha512(contents).hexdigest() != artifact["sha512"]):
             raise ValueError(f"{target}: release JAR changed after preparation.")
         payload = artifact["metadata"]
-        required = ["geckolib", "smartbrainlib"] + (["fabric-api"] if loader == "fabric" else [])
+        required = ["geckolib"] + (["fabric-api"] if loader == "fabric" else [])
         wanted_dependencies = [{"project_id": DEPENDENCIES[slug], "dependency_type": "required"} for slug in required]
         if (payload["project_id"] != plan["project_id"] or payload["game_versions"] != [minecraft]
                 or payload["loaders"] != [loader] or payload.get("environment") != "client_and_server"

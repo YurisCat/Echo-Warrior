@@ -60,6 +60,11 @@ def audit_jar(jar, loader, values):
         expected.update({p.relative_to(directory).as_posix(): p for p in directory.rglob("*") if p.is_file()})
     with zipfile.ZipFile(jar) as archive:
         names = set(archive.namelist())
+        shared_ai = ROOT / "common/src/ai/java"
+        for source in shared_ai.rglob("*.java"):
+            compiled = source.relative_to(shared_ai).with_suffix(".class").as_posix()
+            if compiled not in names:
+                raise ValueError(f"{loader}: missing shared AI class {compiled}")
         for name, source in expected.items():
             # NeoForge consumes this rule while constructing its transformed game;
             # keeping the source rule in both JARs is harmless and auditable.
@@ -93,8 +98,7 @@ def audit_jar(jar, loader, values):
             required = {"minecraft": "~26.3", "java": ">=25",
                         "fabricloader": ">=" + values["loader_version"],
                         "fabric-api": ">=" + values["fabric_api_version"],
-                        "geckolib": ">=" + values["geckolib_version"],
-                        "smartbrainlib": ">=" + values["smartbrainlib_version"]}
+                        "geckolib": ">=" + values["geckolib_version"]}
             if data["depends"] != required:
                 raise ValueError("Fabric dependency pins differ")
         else:
@@ -102,8 +106,7 @@ def audit_jar(jar, loader, values):
             dependencies = {d["modId"]: d for d in data["dependencies"]["echo_warrior"]}
             required = {"minecraft": values["minecraft_version_range"],
                         "neoforge": f"[{values['neoforge_version']},)",
-                        "geckolib": f"[{values['geckolib_version']},)",
-                        "smartbrainlib": f"[{values['smartbrainlib_version']},)"}
+                        "geckolib": f"[{values['geckolib_version']},)"}
             if ({k: v["versionRange"] for k, v in dependencies.items()} != required
                     or any(d["type"] != "required" or d["side"] != "BOTH" for d in dependencies.values())):
                 raise ValueError("NeoForge dependency pins differ")
@@ -116,8 +119,10 @@ def main():
     args = parser.parse_args()
     values = properties()
     for module in ("common", "fabric", "neoforge"):
-        upstream = {p.relative_to(ROOT / module / "src").as_posix()
-                    for p in (ROOT / module / "src").rglob("*.java")}
+        source_root = ROOT / module / "src"
+        shared_or_legacy = {"ai", "legacyAi"} if module == "common" else set()
+        upstream = {p.relative_to(source_root).as_posix() for p in source_root.rglob("*.java")
+                    if p.relative_to(source_root).parts[0] not in shared_or_legacy}
         target = {p.relative_to(LINE / module / "src").as_posix()
                   for p in (LINE / module / "src").rglob("*.java")}
         missing = upstream - target

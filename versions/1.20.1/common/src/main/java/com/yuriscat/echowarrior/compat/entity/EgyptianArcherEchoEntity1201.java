@@ -3780,7 +3780,6 @@ public final class EgyptianArcherEchoEntity1201 extends PathfinderMob implements
         if (this.assistMode != EchoRelicState1201.assistMode(relic)) {
             this.assistMode = EchoRelicState1201.assistMode(relic);
             this.setTarget(null);
-            net.tslat.smartbrainlib.util.BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
         }
 
 		if (relic.isEmpty()) return;

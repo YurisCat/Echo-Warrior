@@ -199,10 +199,6 @@ def stage_mods(loader: str, run_dir: Path, values: dict[str, str]) -> dict[str, 
         f"{values['archives_base_name']}-{loader}-{mc}-{values['mod_version']}.jar")
     shutil.copy2(artifact, mod_dir / artifact.name)
     dependencies = [
-        (f"https://dl.cloudsmith.io/public/tslat/sbl/maven/net/tslat/smartbrainlib/"
-         f"SmartBrainLib-{loader}-{mc}/{values['smartbrainlib_version']}/"
-         f"SmartBrainLib-{loader}-{mc}-{values['smartbrainlib_version']}.jar",
-         f"SmartBrainLib-{loader}-{mc}-{values['smartbrainlib_version']}.jar"),
         (f"https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/software/bernie/geckolib/"
          f"geckolib-{loader}-{mc}/{values['geckolib_version']}/"
          f"geckolib-{loader}-{mc}-{values['geckolib_version']}.jar",

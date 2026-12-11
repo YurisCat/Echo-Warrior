@@ -7,7 +7,6 @@ import com.yuriscat.echowarrior.compat.test.BindingAuthoritySelfTest1201;
 import com.yuriscat.echowarrior.compat.test.NetworkTransactionSelfTest1201;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.tslat.smartbrainlib.api.SmartBrainOwner;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -63,7 +62,7 @@ public final class EchoWarrior1201 {
         require(restored.getOrCreateTag().getLong("StateRevision") == 42L, "revision round trip");
         restored.getOrCreateTag().putLong("StateRevision", 43L);
         require(data.getLong("StateRevision") == 42L, "NBT snapshots do not alias");
-        require(SmartBrainOwner.class.isInterface() && GeoEntity.class.isInterface(), "dependency linkage");
+        require(GeoEntity.class.isInterface(), "dependency linkage");
         LOGGER.info("[Compat1201] BOOTSTRAP SELFTEST PASSED loader={} checks=5", loader);
     }
 

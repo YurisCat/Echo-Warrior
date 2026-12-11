@@ -6,12 +6,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
-import net.tslat.smartbrainlib.util.BrainUtils;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -19,7 +17,7 @@ import java.util.WeakHashMap;
 /**
  * Shared idle movement controller for terrestrial echoes.
  *
- * <p>Following and combat retain ownership of SBL's walk-target memory. This
+ * <p>Following and combat use their own navigation goals. This
  * controller owns direct navigation only while an echo is waiting or wandering,
  * and releases it immediately when combat, special movement, visual interaction,
  * or water recovery takes priority.</p>
@@ -43,7 +41,6 @@ public final class EchoActivityMovement1211 {
 	public static void reset(PathfinderMob echo) {
 		MOVEMENT_STATES.remove(echo);
 		echo.getNavigation().stop();
-		BrainUtils.clearMemory(echo, MemoryModuleType.WALK_TARGET);
 	}
 
 	public static void tick(ServerLevel level, PathfinderMob echo, EchoRelicState1211.ActivityMode mode,
@@ -55,7 +52,6 @@ public final class EchoActivityMovement1211 {
 			if (state.ownsNavigation && !higherPriorityMovement) {
 				echo.getNavigation().stop();
 			}
-			BrainUtils.clearMemory(echo, MemoryModuleType.WALK_TARGET);
 			state.enter(mode, echo.position(), initialPause(echo), now);
 		}
 
@@ -76,7 +72,6 @@ public final class EchoActivityMovement1211 {
 		if (state.higherPriorityActive) {
 			state.higherPriorityActive = false;
 			echo.getNavigation().stop();
-			BrainUtils.clearMemory(echo, MemoryModuleType.WALK_TARGET);
 			state.release(echo.position(), now, 40);
 			return;
 		}
@@ -220,7 +215,6 @@ public final class EchoActivityMovement1211 {
 
 	private static boolean startPath(PathfinderMob echo, Vec3 target, double speed,
 			MovementPhase phase, MovementState state, long now) {
-		BrainUtils.clearMemory(echo, MemoryModuleType.WALK_TARGET);
 		Path path = echo.getNavigation().createPath(BlockPos.containing(target), 0);
 		if (path == null || !path.canReach() || !echo.getNavigation().moveTo(path, speed)) {
 			return false;

@@ -1,6 +1,7 @@
 package com.yuriscat.echowarrior.compat.entity;
 
-import com.mojang.serialization.Dynamic;
+import com.yuriscat.echowarrior.ai.EchoPursuitGoal;
+import com.yuriscat.echowarrior.ai.EchoMeleeGoal;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -15,7 +16,6 @@ import com.yuriscat.echowarrior.compat.ModContent1211;
 import com.yuriscat.echowarrior.compat.ModTags1211;
 import com.yuriscat.echowarrior.compat.binding.EchoBindingSystem1211;
 import com.yuriscat.echowarrior.compat.entity.behavior.EchoActivityMovement1211;
-import com.yuriscat.echowarrior.compat.entity.behavior.EchoAnimatableMeleeAttack1211;
 import com.yuriscat.echowarrior.compat.entity.behavior.EchoFollowOwner1211;
 import com.yuriscat.echowarrior.compat.entity.behavior.EchoSafeTeleport1211;
 import com.yuriscat.echowarrior.compat.entity.behavior.EchoWaterSafety1211;
@@ -52,7 +52,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -67,15 +66,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.tslat.smartbrainlib.api.SmartBrainOwner;
-import net.tslat.smartbrainlib.api.core.BrainActivityGroup;
-import net.tslat.smartbrainlib.api.core.SmartBrainProvider;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.move.MoveToWalkTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.path.SetWalkTargetToAttackTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.target.InvalidateAttackTarget;
-import net.tslat.smartbrainlib.api.core.sensor.ExtendedSensor;
-import net.tslat.smartbrainlib.api.core.sensor.vanilla.NearbyLivingEntitySensor;
-import net.tslat.smartbrainlib.util.BrainUtils;
 
 import java.util.Comparator;
 import java.util.HashMap;
@@ -87,7 +77,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class AztecWarriorEchoEntity1211 extends PathfinderMob
-		implements EchoWarriorEntity1211, SmartBrainOwner<AztecWarriorEchoEntity1211>, GeoEntity {
+		implements EchoWarriorEntity1211, GeoEntity {
     private EchoRelicState1211.AssistMode assistMode = EchoRelicState1211.AssistMode.SAFE;
 	public static final byte VISUAL_NORMAL = 0;
 	public static final byte VISUAL_ALERT = 1;
@@ -283,52 +273,15 @@ public final class AztecWarriorEchoEntity1211 extends PathfinderMob
 	@Override
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
-	}
-
-	@Override
-	protected Brain.Provider<?> brainProvider() {
-		return new SmartBrainProvider<>(this);
-	}
-
-	@Override
-	protected Brain<?> makeBrain(Dynamic<?> dynamic) {
-		return this.brainProvider().makeBrain(dynamic);
-	}
-
-	@Override
-	protected void customServerAiStep() {
-		tickBrain(this);
-	}
-
-	@Override
-	public List<? extends ExtendedSensor<? extends AztecWarriorEchoEntity1211>> getSensors() {
-		return List.of(new NearbyLivingEntitySensor<>());
-	}
-
-	@Override
-	public BrainActivityGroup<? extends AztecWarriorEchoEntity1211> getCoreTasks() {
-		return BrainActivityGroup.coreTasks(new MoveToWalkTarget<>());
-	}
-
-	@Override
-	public BrainActivityGroup<? extends AztecWarriorEchoEntity1211> getIdleTasks() {
-		return BrainActivityGroup.idleTasks(new EchoFollowOwner1211<AztecWarriorEchoEntity1211>());
-	}
-
-	@Override
-	public BrainActivityGroup<? extends AztecWarriorEchoEntity1211> getFightTasks() {
-		return BrainActivityGroup.fightTasks(
-				new InvalidateAttackTarget<AztecWarriorEchoEntity1211>(),
-				new SetWalkTargetToAttackTarget<AztecWarriorEchoEntity1211>().speedMod(1.05F)
-						.closeEnoughDist((entity, target) -> 1),
-				new EchoAnimatableMeleeAttack1211<AztecWarriorEchoEntity1211>(14)
-						.canAttack((entity, target) -> entity.canPerformMeleeHit(target))
-						.attackInterval(AztecWarriorEchoEntity1211::meleeAttackInterval)
-						.whenStarting(AztecWarriorEchoEntity1211::startMeleeAttackAnimation)
-		);
+		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.05, 1, () -> !isFollowMovementSuppressed() && !isPursuing()));
+		this.goalSelector.addGoal(3, new EchoFollowOwner1211<>(this));
+		this.goalSelector.addGoal(1, new EchoMeleeGoal(this, 14, this::meleeAttackInterval,
+				target -> canPerformMeleeHit(target) && isWithinMeleeAttackRange(target), target -> canAttack(target) && getSensing().hasLineOfSight(target) && isWithinMeleeAttackRange(target),
+				this::startMeleeAttackAnimation, this::doHurtTarget));
 	}
 
 	private void startMeleeAttackAnimation() {
+		this.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
 		this.attackAnimationUntil = this.level().getGameTime() + ATTACK_ANIMATION_TICKS;
 		this.triggerAnim(ACTION_CONTROLLER, ATTACK_TRIGGER);
 	}
@@ -2024,12 +1977,11 @@ public final class AztecWarriorEchoEntity1211 extends PathfinderMob
 
 	private void applySelectedCombatTarget(LivingEntity target) {
 		if (target != null) {
-			BrainUtils.setTargetOfEntity(this, target);
+			this.setTarget(target);
 			return;
 		}
 		this.setTarget(null);
 		this.targetVisibility.clear();
-		BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 	}
 
 	private static boolean isRecent(LivingEntity source, int timestamp) {
@@ -2115,7 +2067,6 @@ public final class AztecWarriorEchoEntity1211 extends PathfinderMob
 		double giveUp = this.activityMode == EchoRelicState1211.ActivityMode.WAIT ? 8.0
 				: this.activityMode == EchoRelicState1211.ActivityMode.WANDER ? 24.0 : 32.0;
 		if (target != null && target.position().distanceToSqr(center) > giveUp * giveUp) {
-			BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 			this.setTarget(null);
 			target = null;
 		}
@@ -2143,7 +2094,6 @@ public final class AztecWarriorEchoEntity1211 extends PathfinderMob
         if (this.assistMode != EchoRelicState1211.assistMode(relic)) {
             this.assistMode = EchoRelicState1211.assistMode(relic);
             this.setTarget(null);
-            net.tslat.smartbrainlib.util.BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
         }
 
 		if (relic.isEmpty()) return;
@@ -2155,7 +2105,6 @@ public final class AztecWarriorEchoEntity1211 extends PathfinderMob
 		if (previousActivity != this.activityMode || previousAlert != this.alertMode || resetAnchor) {
 			this.setTarget(null);
 			this.targetVisibility.clear();
-			BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 		}
 		if (previousActivity != this.activityMode || resetAnchor) {
 			EchoActivityMovement1211.reset(this);

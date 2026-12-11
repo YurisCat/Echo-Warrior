@@ -1,6 +1,7 @@
 package com.yuriscat.echowarrior.compat.entity;
 
-import com.mojang.serialization.Dynamic;
+import com.yuriscat.echowarrior.ai.EchoPursuitGoal;
+import com.yuriscat.echowarrior.ai.EchoMeleeGoal;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -13,7 +14,6 @@ import com.yuriscat.echowarrior.compat.EchoWarrior1201;
 import com.yuriscat.echowarrior.compat.ModContent1201;
 import com.yuriscat.echowarrior.compat.binding.EchoBindingSystem1201;
 import com.yuriscat.echowarrior.compat.entity.behavior.EchoActivityMovement1201;
-import com.yuriscat.echowarrior.compat.entity.behavior.EchoAnimatableMeleeAttack1201;
 import com.yuriscat.echowarrior.compat.entity.behavior.EchoFollowOwner1201;
 import com.yuriscat.echowarrior.compat.entity.behavior.EchoSafeTeleport1201;
 import com.yuriscat.echowarrior.compat.entity.behavior.EchoWaterSafety1201;
@@ -46,7 +46,6 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -57,24 +56,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.tslat.smartbrainlib.api.SmartBrainOwner;
-import net.tslat.smartbrainlib.api.core.BrainActivityGroup;
-import net.tslat.smartbrainlib.api.core.SmartBrainProvider;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.move.MoveToWalkTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.path.SetWalkTargetToAttackTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.target.InvalidateAttackTarget;
-import net.tslat.smartbrainlib.api.core.sensor.ExtendedSensor;
-import net.tslat.smartbrainlib.api.core.sensor.vanilla.NearbyLivingEntitySensor;
-import net.tslat.smartbrainlib.util.BrainUtils;
 
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 public final class GuandaoWarriorEchoEntity1201 extends PathfinderMob
-		implements EchoWarriorEntity1201, SmartBrainOwner<GuandaoWarriorEchoEntity1201>, GeoEntity,
+		implements EchoWarriorEntity1201, GeoEntity,
 		GuandaoVisualBehavior1201.Host {
     private static final double COMBO_FLOAT_VERTICAL_SPEED = 0.22;
     private EchoRelicState1201.AssistMode assistMode = EchoRelicState1201.AssistMode.SAFE;
@@ -261,52 +250,15 @@ public final class GuandaoWarriorEchoEntity1201 extends PathfinderMob
 	@Override
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
-	}
-
-	@Override
-	protected Brain.Provider<?> brainProvider() {
-		return new SmartBrainProvider<>(this);
-	}
-
-	@Override
-	protected Brain<?> makeBrain(Dynamic<?> dynamic) {
-		return this.brainProvider().makeBrain(dynamic);
-	}
-
-	@Override
-	protected void customServerAiStep() {
-		tickBrain(this);
-	}
-
-	@Override
-	public List<? extends ExtendedSensor<? extends GuandaoWarriorEchoEntity1201>> getSensors() {
-		return List.of(new NearbyLivingEntitySensor<>());
-	}
-
-	@Override
-	public BrainActivityGroup<? extends GuandaoWarriorEchoEntity1201> getCoreTasks() {
-		return BrainActivityGroup.coreTasks(new MoveToWalkTarget<>());
-	}
-
-	@Override
-	public BrainActivityGroup<? extends GuandaoWarriorEchoEntity1201> getIdleTasks() {
-		return BrainActivityGroup.idleTasks(new EchoFollowOwner1201<GuandaoWarriorEchoEntity1201>());
-	}
-
-	@Override
-	public BrainActivityGroup<? extends GuandaoWarriorEchoEntity1201> getFightTasks() {
-		return BrainActivityGroup.fightTasks(
-				new InvalidateAttackTarget<GuandaoWarriorEchoEntity1201>(),
-				new SetWalkTargetToAttackTarget<GuandaoWarriorEchoEntity1201>().speedMod(1.0F)
-						.closeEnoughDist((entity, target) -> 2),
-				new EchoAnimatableMeleeAttack1201<GuandaoWarriorEchoEntity1201>(9)
-						.canAttack((entity, target) -> entity.canPerformMeleeHit(target))
-						.attackInterval(GuandaoWarriorEchoEntity1201::meleeAttackInterval)
-						.whenStarting(GuandaoWarriorEchoEntity1201::startMeleeAttackAnimation)
-		);
+		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.0, 2, () -> !isFollowMovementSuppressed()));
+		this.goalSelector.addGoal(3, new EchoFollowOwner1201<>(this));
+		this.goalSelector.addGoal(1, new EchoMeleeGoal(this, 9, this::meleeAttackInterval,
+				this::canPerformMeleeHit, this::canPerformMeleeHit,
+				this::startMeleeAttackAnimation, this::doHurtTarget));
 	}
 
 	private void startMeleeAttackAnimation() {
+		this.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
 		if (this.isDeadOrDying()) return;
 		long now = this.level().getGameTime();
 		LivingEntity target = this.getTarget();
@@ -460,7 +412,6 @@ public final class GuandaoWarriorEchoEntity1201 extends PathfinderMob
 		setComboStepHeight(true);
 		lockComboFacing();
 		this.getNavigation().stop();
-		BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
 		this.triggerAnim(ACTION_CONTROLLER, COMBO_TRIGGER);
 		logAnimationEvent("start", ANIMATION_ACTION_COMBO, previousAction, target,
 				"budget=" + COMBO_ANIMATION_TICKS + " triggerDistance=" + horizontalDistance(this, target));
@@ -477,7 +428,6 @@ public final class GuandaoWarriorEchoEntity1201 extends PathfinderMob
 			return;
 		}
 		this.getNavigation().stop();
-		BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
 		this.setDeltaMovement(0.0, this.getDeltaMovement().y, 0.0);
 		if (elapsed == 30 || elapsed == 48 || elapsed == 65) retargetBetweenComboStrikes();
 		trackOpeningTarget(elapsed);
@@ -639,7 +589,7 @@ public final class GuandaoWarriorEchoEntity1201 extends PathfinderMob
 						&& this.hasLineOfSight(candidate)
 		).stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
 		if (best == null) return;
-		BrainUtils.setTargetOfEntity(this, best);
+		this.setTarget(best);
 		float desired = yawToward(this.getX(), this.getZ(), best.getX(), best.getZ());
 		this.comboYaw += Mth.clamp(Mth.wrapDegrees(desired - this.comboYaw), -40.0F, 40.0F);
 	}
@@ -695,7 +645,6 @@ public final class GuandaoWarriorEchoEntity1201 extends PathfinderMob
 		this.comboOpeningCorrectionBlockedLogged = false;
 		setComboStepHeight(false);
 		this.getNavigation().stop();
-		BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
 		logAnimationEvent("cancel", ANIMATION_ACTION_NONE, previousAction, this.getTarget(), "reason=" + reason);
 	}
 
@@ -753,9 +702,8 @@ public final class GuandaoWarriorEchoEntity1201 extends PathfinderMob
 		LivingEntity target = resolveLivingEntity(level, this.pendingRetaliationTargetUuid);
 		this.pendingRetaliationTargetUuid = null;
 		if (!canProtectAgainst(target)) return;
-		BrainUtils.setTargetOfEntity(this, target);
+		this.setTarget(target);
 		this.getNavigation().stop();
-		BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
 		logAnimationEvent("retaliation_promoted", ANIMATION_ACTION_NONE,
 				getAnimationActionStateForDiagnostics(), target,
 				"yawDifference=" + Math.abs(Mth.wrapDegrees(
@@ -1029,12 +977,11 @@ public final class GuandaoWarriorEchoEntity1201 extends PathfinderMob
 
 	private void applySelectedCombatTarget(LivingEntity target) {
 		if (target != null) {
-			BrainUtils.setTargetOfEntity(this, target);
+			this.setTarget(target);
 			return;
 		}
 		this.setTarget(null);
 		this.targetVisibility.clear();
-		BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 	}
 
 	private static boolean isRecent(LivingEntity source, int timestamp) {
@@ -1069,7 +1016,6 @@ public final class GuandaoWarriorEchoEntity1201 extends PathfinderMob
 		double giveUp = this.activityMode == EchoRelicState1201.ActivityMode.WAIT ? 8.0
 				: this.activityMode == EchoRelicState1201.ActivityMode.WANDER ? 24.0 : 32.0;
 		if (target != null && target.position().distanceToSqr(center) > giveUp * giveUp) {
-			BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 			this.setTarget(null);
 		}
 	}
@@ -1133,7 +1079,7 @@ public final class GuandaoWarriorEchoEntity1201 extends PathfinderMob
 					<= Math.pow(NORMAL_RADIUS + livingAttacker.getBbWidth() * 0.5, 2.0);
 
 			if (legalRetaliation && committedAction) queuePendingRetaliation(livingAttacker, now);
-			else if (legalRetaliation) BrainUtils.setTargetOfEntity(this, livingAttacker);
+			else if (legalRetaliation) this.setTarget(livingAttacker);
 			if (immediateRetaliation) {
 				byte previousAction = getAnimationActionStateForDiagnostics();
 				this.stopTriggeredAnimation(ACTION_CONTROLLER, HURT_TRIGGER);
@@ -1162,7 +1108,6 @@ public final class GuandaoWarriorEchoEntity1201 extends PathfinderMob
 	private void faceImmediateRetaliation(LivingEntity attacker) {
 		turnNormalAttackBodyToward(attacker, NORMAL_ATTACK_TURN_DEGREES_PER_TICK);
 		this.getNavigation().stop();
-		BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
 	}
 
 	@Override
@@ -1289,7 +1234,6 @@ public final class GuandaoWarriorEchoEntity1201 extends PathfinderMob
         if (this.assistMode != EchoRelicState1201.assistMode(relic)) {
             this.assistMode = EchoRelicState1201.assistMode(relic);
             this.setTarget(null);
-            net.tslat.smartbrainlib.util.BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
         }
 
 		if (relic.isEmpty()) return;
@@ -1308,7 +1252,6 @@ public final class GuandaoWarriorEchoEntity1201 extends PathfinderMob
 		if (previousActivity != this.activityMode || previousAlert != this.alertMode || resetAnchor) {
 			this.setTarget(null);
 			this.targetVisibility.clear();
-			BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 		}
 		if (previousActivity != this.activityMode || resetAnchor) EchoActivityMovement1201.reset(this);
 		if (resetAnchor || this.activityAnchor == Vec3.ZERO) this.activityAnchor = this.position();

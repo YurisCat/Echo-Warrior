@@ -110,7 +110,7 @@ class ReleaseTests(unittest.TestCase):
     def test_required_dependencies(self):
         for loader, config in RELEASE.LOADERS.items():
             projects = {dep["projectID"] for dep in config["dependencies"]}
-            self.assertEqual(projects, {661293, 388172, 306612} if loader == "fabric" else {661293, 388172})
+            self.assertEqual(projects, {388172, 306612} if loader == "fabric" else {388172})
 
 
 if __name__ == "__main__":

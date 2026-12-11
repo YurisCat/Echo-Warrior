@@ -6,14 +6,15 @@ param(
     [ValidateSet('both', 'fabric', 'neoforge')][string]$Loader = 'both',
     [switch]$Baseline,
     [switch]$SkillUpdate,
+    [ValidateSet('100.121.97.8','192.168.31.233','192.168.31.250')][string]$HostAddress = '100.121.97.8',
     [string]$ControllerWorkspace = 'D:\AI-Workshop\60_Infrastructure\desktop-ms-xamanfjjoqzl'
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $connect = Join-Path $ControllerWorkspace 'scripts\connect-desktop.ps1'
-& (Join-Path $ControllerWorkspace 'scripts\test-desktop-connection.ps1')
+& (Join-Path $ControllerWorkspace 'scripts\test-desktop-connection.ps1') -HostAddress $HostAddress
 function Invoke-Node([string]$Command) {
-    & $connect -PowerShellCommand ('$ErrorActionPreference = ''Stop''; ' + $Command)
+    & $connect -HostAddress $HostAddress -PowerShellCommand ('$ErrorActionPreference = ''Stop''; ' + $Command)
 }
 function Copy-Node([string]$Source, [string]$Destination) {
     $identity = Join-Path $env:USERPROFILE '.ssh\desktop-ms-xamanfjjoqzl_ed25519\codex_desktop_ed25519'
@@ -48,7 +49,7 @@ if ($Action -eq 'Run') {
 if (Test-Path -LiteralPath 'D:\Workspace-Terminal\EchoWarrior\active-test.lock') { throw 'Another test owns the node.' }
 if (Test-Path -LiteralPath '$remoteSource') { throw 'Fresh test snapshot required.' }
 "@
-    Copy-Node $package "foxy@100.121.97.8:D:/Download-Terminal/Incoming/EchoWarrior/$RunId.zip"
+    Copy-Node $package "foxy@${HostAddress}:D:/Download-Terminal/Incoming/EchoWarrior/$RunId.zip"
     Invoke-Node @"
 if ((Get-FileHash -LiteralPath '$incoming' -Algorithm SHA256).Hash.ToLowerInvariant() -ne '$hash') { throw 'Transfer hash mismatch.' }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -71,7 +72,7 @@ else {
     if ($hash -notmatch '^[a-f0-9]{64}$') { throw 'Completed evidence hash unavailable.' }
     New-Item -ItemType Directory -Path $local -Force | Out-Null
     $archive = Join-Path $local 'evidence.zip'
-    Copy-Node "foxy@100.121.97.8:D:/Artifacts-Terminal/Reports/EchoWarrior/$RunId/evidence.zip" $archive
+    Copy-Node "foxy@${HostAddress}:D:/Artifacts-Terminal/Reports/EchoWarrior/$RunId/evidence.zip" $archive
     if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $hash) { throw 'Evidence hash mismatch.' }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory($archive, (Join-Path $local 'evidence'))

@@ -15,8 +15,10 @@ dependencies {
 	// NeoForm compiles the shared source in Mojang's official namespace. Use
 	// the NeoForge dependency variants here so a fresh common compilation does
 	// not mix intermediary-named Fabric bytecode into the official namespace.
-	compileOnly("net.tslat.smartbrainlib:SmartBrainLib-neoforge-${minecraft_version}:${smartbrainlib_version}")
 	compileOnly("software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}")
 }
 
 sourceSets.main.java.srcDirs += 'src/client/java'
+
+sourceSets.main.java.srcDir rootProject.file('../../common/src/ai/java')
+sourceSets.main.java.srcDir rootProject.file('../../common/src/legacyAi/java')

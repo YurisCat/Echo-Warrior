@@ -39,7 +39,6 @@
     "minecraft": "~26.1.2",
     "java": ">=25",
     "fabric-api": ">=0.155.2+26.1.2",
-    "smartbrainlib": ">=2.0.0",
     "geckolib": ">=5.5.2"
   }
 }

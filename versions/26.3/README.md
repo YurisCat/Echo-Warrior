@@ -8,7 +8,7 @@ Fabric／NeoForge 维护线，玩法以根目录 26.1.2 主线为准。`0.4.0` �
 | Gradle Wrapper | 9.6.0（此目录独立 Wrapper） |
 | Fabric Loader / API | 0.20.1 / 0.166.2+26.3 |
 | NeoForge | 26.3.0.103 |
-| SmartBrainLib / GeckoLib | 2.0.3 / 5.5.7 |
+| GeckoLib | 5.5.7 |
 | Loom / ModDev | 1.17.21 / 2.0.148 |
 
 从仓库根执行：

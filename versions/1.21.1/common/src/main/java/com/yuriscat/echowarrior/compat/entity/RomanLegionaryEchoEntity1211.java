@@ -1,6 +1,7 @@
 package com.yuriscat.echowarrior.compat.entity;
 
-import com.mojang.serialization.Dynamic;
+import com.yuriscat.echowarrior.ai.EchoPursuitGoal;
+import com.yuriscat.echowarrior.ai.EchoWanderGoal;
 import com.yuriscat.echowarrior.compat.EchoHeroType1211;
 import com.yuriscat.echowarrior.compat.ModContent1211;
 import com.yuriscat.echowarrior.compat.ModDamageTypes1211;
@@ -35,14 +36,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -57,19 +56,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.tslat.smartbrainlib.api.SmartBrainOwner;
-import net.tslat.smartbrainlib.api.core.BrainActivityGroup;
-import net.tslat.smartbrainlib.api.core.SmartBrainProvider;
-import net.tslat.smartbrainlib.api.core.behaviour.OneRandomBehaviour;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.misc.Idle;
 import com.yuriscat.echowarrior.compat.entity.behavior.EchoFollowOwner1211;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.move.MoveToWalkTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.path.SetRandomWalkTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.path.SetWalkTargetToAttackTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.target.InvalidateAttackTarget;
-import net.tslat.smartbrainlib.api.core.sensor.ExtendedSensor;
-import net.tslat.smartbrainlib.api.core.sensor.vanilla.NearbyLivingEntitySensor;
-import net.tslat.smartbrainlib.util.BrainUtils;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -81,14 +68,13 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 public final class RomanLegionaryEchoEntity1211 extends TamableAnimal
-        implements GeoEntity, SmartBrainOwner<RomanLegionaryEchoEntity1211>, EchoWarriorEntity1211 {
+        implements GeoEntity, EchoWarriorEntity1211 {
     private EchoRelicState1211.AssistMode assistMode = EchoRelicState1211.AssistMode.SAFE;
     public static final byte VISUAL_NORMAL = 0;
     public static final byte VISUAL_ALERT = 1;
@@ -335,56 +321,10 @@ public final class RomanLegionaryEchoEntity1211 extends TamableAnimal
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-    }
-
-    @Override
-    protected Brain.Provider<?> brainProvider() {
-        return new SmartBrainProvider<>(this);
-    }
-
-    @Override
-    protected Brain<?> makeBrain(Dynamic<?> dynamic) {
-        return this.brainProvider().makeBrain(dynamic);
-    }
-
-    @Override
-    protected void customServerAiStep() {
-        tickBrain(this);
-    }
-
-    @Override
-    public List<? extends ExtendedSensor<? extends RomanLegionaryEchoEntity1211>> getSensors() {
-        return List.of(new NearbyLivingEntitySensor<>());
-    }
-
-    @Override
-    public BrainActivityGroup<? extends RomanLegionaryEchoEntity1211> getCoreTasks() {
-        return BrainActivityGroup.coreTasks(new MoveToWalkTarget<>());
-    }
-
-    @Override
-    public BrainActivityGroup<? extends RomanLegionaryEchoEntity1211> getIdleTasks() {
-        return BrainActivityGroup.idleTasks(
-                new EchoFollowOwner1211<RomanLegionaryEchoEntity1211>(),
-                new OneRandomBehaviour<RomanLegionaryEchoEntity1211>(
-                        new SetRandomWalkTarget<RomanLegionaryEchoEntity1211>()
-                                .speedModifier(0.8F)
-                                .startCondition(entity -> entity.activityMode == ACTIVITY_WANDER && entity.canAct()
-                                        && !entity.isSocialMovementOwned()),
-                        new Idle<RomanLegionaryEchoEntity1211>().runFor(entity -> entity.getRandom().nextInt(30, 61)))
-        );
-    }
-
-    @Override
-    public BrainActivityGroup<? extends RomanLegionaryEchoEntity1211> getFightTasks() {
-        return BrainActivityGroup.fightTasks(
-                new InvalidateAttackTarget<RomanLegionaryEchoEntity1211>()
-                        .invalidateIf((entity, target) -> !entity.canRetainCombatTarget(target)),
-                new SetWalkTargetToAttackTarget<RomanLegionaryEchoEntity1211>()
-                        .speedMod(1.15F)
-                        .closeEnoughDist((entity, target) -> 1)
-                        .startCondition(RomanLegionaryEchoEntity1211::canAct)
-        );
+        this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.15, 1, () -> !isFollowMovementSuppressed()));
+        this.goalSelector.addGoal(3, new EchoFollowOwner1211<>(this));
+        this.goalSelector.addGoal(4, new EchoWanderGoal(this, () -> this.activityMode == ACTIVITY_WANDER
+                && getTarget() == null && canAct() && !isSocialMovementOwned()));
     }
 
     private boolean canAct() {
@@ -468,7 +408,6 @@ public final class RomanLegionaryEchoEntity1211 extends TamableAnimal
         if (this.assistMode != EchoRelicState1211.assistMode(relic)) {
             this.assistMode = EchoRelicState1211.assistMode(relic);
             this.setTarget(null);
-            net.tslat.smartbrainlib.util.BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
         }
 
         if (relic.isEmpty()) return;
@@ -517,7 +456,6 @@ public final class RomanLegionaryEchoEntity1211 extends TamableAnimal
         if (this.tickCount % 20 == 0) tickNaturalHealing(level, now);
         if (this.activityMode == ACTIVITY_WAIT && this.getTarget() == null && canAct()
                 && !isSocialMovementOwned()) {
-            BrainUtils.clearMemory(this, MemoryModuleType.WALK_TARGET);
             this.getNavigation().stop();
         }
     }
@@ -1188,7 +1126,6 @@ public final class RomanLegionaryEchoEntity1211 extends TamableAnimal
     }
 
     private void clearSocialWalkTarget() {
-        BrainUtils.clearMemory(this, MemoryModuleType.WALK_TARGET);
         this.getNavigation().stop();
     }
 
@@ -1400,10 +1337,8 @@ public final class RomanLegionaryEchoEntity1211 extends TamableAnimal
         }
         if (selected == null) {
             this.setTarget(null);
-            BrainUtils.clearMemory(this, MemoryModuleType.ATTACK_TARGET);
         } else {
             this.setTarget(selected);
-            BrainUtils.setTargetOfEntity(this, selected);
         }
     }
 
@@ -1459,8 +1394,6 @@ public final class RomanLegionaryEchoEntity1211 extends TamableAnimal
         if (this.mutualGazePlayerId != null) endMutualGaze(now);
         if (this.caughtExitMode != CaughtExitMode.NONE) endCaughtExit(now, true);
         this.setTarget(null);
-        BrainUtils.clearMemory(this, MemoryModuleType.ATTACK_TARGET);
-        BrainUtils.clearMemory(this, MemoryModuleType.WALK_TARGET);
         this.getNavigation().stop();
     }
 
@@ -1600,7 +1533,6 @@ public final class RomanLegionaryEchoEntity1211 extends TamableAnimal
     }
 
     private void stopMovementForAction() {
-        BrainUtils.clearMemory(this, MemoryModuleType.WALK_TARGET);
         this.getNavigation().stop();
         this.setDeltaMovement(0.0, this.getDeltaMovement().y, 0.0);
     }

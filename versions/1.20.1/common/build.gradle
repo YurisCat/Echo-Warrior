@@ -8,7 +8,6 @@ legacyForge {
 }
 
 dependencies {
-    modCompileOnly("net.tslat.smartbrainlib:SmartBrainLib-forge-${minecraft_version}:${smartbrainlib_version}")
     modCompileOnly("software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}")
     compileOnly('com.eliotlash.mclib:mclib:20')
     compileOnly('org.spongepowered:mixin:0.8.5')
@@ -22,3 +21,6 @@ mixin {
     config 'echo_warrior_1201.mixins.json'
     config 'echo_warrior_pet_collars_1201.mixins.json'
 }
+
+sourceSets.main.java.srcDir rootProject.file('../../common/src/ai/java')
+sourceSets.main.java.srcDir rootProject.file('../../common/src/legacyAi/java')

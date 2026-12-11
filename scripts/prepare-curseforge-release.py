@@ -16,7 +16,6 @@ from pathlib import Path
 
 PROJECT_NAME = "Echo Warrior"
 COMMON_REQUIRED_DEPENDENCIES = (
-    {"slug": "smartbrainlib", "projectID": 661293, "type": "requiredDependency"},
     {"slug": "geckolib", "projectID": 388172, "type": "requiredDependency"},
 )
 FABRIC_API_DEPENDENCY = {

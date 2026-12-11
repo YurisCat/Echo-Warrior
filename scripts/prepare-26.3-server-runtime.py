@@ -120,13 +120,11 @@ def main() -> None:
             raise RuntimeError(f"Official {loader} installer failed; inspect its log")
         mods = game / "mods"
         mods.mkdir(exist_ok=True)
-        for prefix, artifact, value in (
-                ("https://dl.cloudsmith.io/public/tslat/sbl/maven/net/tslat",
-                 f"smartbrainlib-{loader}-26.3", properties["smartbrainlib_version"]),
-                ("https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/com/geckolib",
-                 f"geckolib-{loader}-26.3", properties["geckolib_version"])):
-            filename = f"{artifact}-{value}.jar"
-            download(f"{prefix}/{artifact}/{value}/{filename}", mods / filename)
+        artifact = f"geckolib-{loader}-26.3"
+        value = properties["geckolib_version"]
+        filename = f"{artifact}-{value}.jar"
+        download(f"https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/com/geckolib/{artifact}/{value}/{filename}",
+                 mods / filename)
         if loader == "fabric":
             api = properties["fabric_api_version"]
             filename = f"fabric-api-{api}.jar"

@@ -118,7 +118,6 @@ public final class EchoFollowSafetySelfTest {
         }
     }
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
     private static Runnable movementTick(ServerLevel level, PathfinderMob mob, ServerPlayer owner)
             throws ReflectiveOperationException {
         if (mob.getClass().getSimpleName().startsWith("EgyptianArcher")) {
@@ -129,16 +128,8 @@ public final class EchoFollowSafetySelfTest {
                 catch (ReflectiveOperationException ex) { throw new IllegalStateException(ex); }
             };
         }
-        var tasks = ((net.tslat.smartbrainlib.api.SmartBrainOwner)mob).getIdleBehaviours(mob);
-        Object first = tasks.get(0);
-        check(first instanceof EchoFollowOwner, mob.getType() + " installs safe follow behaviour");
-        EchoFollowOwner follow = (EchoFollowOwner)first;
-        // Supply a simulated owner only at the lookup boundary; execute the actual installed behaviour.
-        var ownerField = net.tslat.smartbrainlib.api.core.behaviour.custom.move.FollowEntity.class
-                .getDeclaredField("followingEntity");
-        ownerField.setAccessible(true);
-        ownerField.set(follow, owner);
-        return () -> follow.tick(mob);
+        var follow = com.yuriscat.echowarrior.ai.EchoGoalFixture.installed(mob, EchoFollowOwner.class);
+        return () -> follow.follow(owner, false);
     }
 
     private static PathfinderMob create(ServerLevel level, String hero, List<PathfinderMob> fixtures) {

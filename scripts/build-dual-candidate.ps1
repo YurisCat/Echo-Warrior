@@ -46,7 +46,6 @@ $javaVersion = Require-Property $properties 'java_version'
 $fabricLoaderVersion = Require-Property $properties 'loader_version'
 $fabricApiVersion = Require-Property $properties 'fabric_api_version'
 $neoForgeVersion = Require-Property $properties 'neoforge_version'
-$smartBrainLibVersion = Require-Property $properties 'smartbrainlib_version'
 $geckoLibVersion = Require-Property $properties 'geckolib_version'
 
 Push-Location $projectRoot
@@ -134,8 +133,8 @@ $handoffLines = @(
     '',
     '## 依赖',
     '',
-    "- Fabric：Fabric Loader $fabricLoaderVersion、Fabric API $fabricApiVersion、SmartBrainLib $smartBrainLibVersion、GeckoLib $geckoLibVersion。",
-    "- NeoForge：NeoForge $neoForgeVersion、SmartBrainLib $smartBrainLibVersion、GeckoLib $geckoLibVersion。",
+    "- Fabric：Fabric Loader $fabricLoaderVersion、Fabric API $fabricApiVersion、GeckoLib $geckoLibVersion。",
+    "- NeoForge：NeoForge $neoForgeVersion、GeckoLib $geckoLibVersion。",
     '- 依赖必须选择与 Minecraft 版本和当前加载器相匹配的独立 JAR；Echo Warrior 不内置这些依赖。',
     '',
     '## 本轮优先检查',

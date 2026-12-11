@@ -30,10 +30,3 @@ mandatory = true
 versionRange = "[${geckolib_version},)"
 ordering = "NONE"
 side = "BOTH"
-
-[[dependencies.echo_warrior]]
-modId = "smartbrainlib"
-mandatory = true
-versionRange = "[${smartbrainlib_version},)"
-ordering = "NONE"
-side = "BOTH"

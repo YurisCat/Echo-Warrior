@@ -9,10 +9,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.tslat.smartbrainlib.util.BrainUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -70,7 +68,6 @@ public final class EchoWaterSafety1211 {
 
 		if (echo.tickCount % 5 == 0) {
 			echo.setTarget(null);
-			BrainUtils.clearMemory(echo, MemoryModuleType.ATTACK_TARGET);
 			echo.getNavigation().moveTo(owner, 1.15);
 		}
 
@@ -198,7 +195,6 @@ public final class EchoWaterSafety1211 {
 		echo.setAirSupply(echo.getMaxAirSupply());
 		echo.getNavigation().stop();
 		echo.setTarget(null);
-		BrainUtils.clearMemory(echo, MemoryModuleType.ATTACK_TARGET);
 		level.sendParticles(ParticleTypes.SOUL, position.x, position.y + 1.0, position.z,
 				12, 0.25, 0.5, 0.25, 0.01);
 		level.playSound(null, BlockPos.containing(position), SoundEvents.ENDERMAN_TELEPORT,

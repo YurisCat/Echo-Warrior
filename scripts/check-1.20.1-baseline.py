@@ -389,7 +389,7 @@ def audit(loader: str, config: dict[str, str], jar_path: Path | None = None) -> 
                     "Fabric identity mismatch")
             require(metadata["depends"]["minecraft"] == "1.20.1", "Fabric target too broad")
             require(metadata["depends"]["java"] == ">=17", "Fabric Java mismatch")
-            for dependency in ("geckolib", "smartbrainlib", "fabric-api", "fabricloader"):
+            for dependency in ("geckolib", "fabric-api", "fabricloader"):
                 require(dependency in metadata["depends"], f"Missing Fabric dependency: {dependency}")
             for entrypoint in metadata["entrypoints"]["main"]:
                 require(entrypoint.replace(".", "/") + ".class" in names, "Missing Fabric entrypoint")
@@ -406,7 +406,7 @@ def audit(loader: str, config: dict[str, str], jar_path: Path | None = None) -> 
             metadata = tomllib.loads(jar.read("META-INF/mods.toml").decode())
             require(metadata["mods"][0]["version"] == config["mod_version"], "Forge version mismatch")
             dependencies = {item["modId"]: item for item in metadata["dependencies"]["echo_warrior"]}
-            require(set(dependencies) == {"forge", "minecraft", "geckolib", "smartbrainlib"},
+            require(set(dependencies) == {"forge", "minecraft", "geckolib"},
                     "Forge dependency set mismatch")
             require(all(item["mandatory"] for item in dependencies.values()), "Optional required dependency")
             require(dependencies["minecraft"]["versionRange"] == "[1.20.1,1.20.2)", "Forge target too broad")

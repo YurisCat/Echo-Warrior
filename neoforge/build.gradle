@@ -4,7 +4,6 @@ plugins {
 }
 
 dependencies {
-	implementation("net.tslat:smartbrainlib-neoforge-${minecraft_version}:${smartbrainlib_version}")
 	implementation("com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}")
 }
 

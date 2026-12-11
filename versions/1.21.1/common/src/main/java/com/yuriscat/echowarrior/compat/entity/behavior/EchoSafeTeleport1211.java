@@ -5,13 +5,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.tslat.smartbrainlib.util.BrainUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -74,7 +72,6 @@ public final class EchoSafeTeleport1211 {
 		echo.setSpeed(0.0F);
 		echo.setXxa(0.0F);
 		echo.setZza(0.0F);
-		BrainUtils.clearMemory(echo, MemoryModuleType.WALK_TARGET);
 	}
 
 	public static Vec3 findSafeDestination(ServerLevel level, PathfinderMob echo, LivingEntity owner) {

@@ -93,10 +93,6 @@ subprojects {
     repositories {
         mavenCentral()
         maven {
-            url = 'https://dl.cloudsmith.io/public/tslat/sbl/maven/'
-            content { includeGroup 'net.tslat.smartbrainlib' }
-        }
-        maven {
             url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
             content {
                 includeGroup 'software.bernie.geckolib'
@@ -186,7 +182,7 @@ subprojects {
         }
         def metadata = ['mod_id', 'mod_name', 'mod_author', 'mod_description', 'minecraft_version',
                         'minecraft_version_range', 'java_version', 'loader_version', 'fabric_api_version',
-                        'forge_version', 'smartbrainlib_version', 'geckolib_version']
+                        'forge_version', 'geckolib_version']
             .collectEntries { key -> [(key): rootProject.property(key)] } + [version: project.version]
         inputs.properties(metadata)
         filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'pack.mcmeta']) { expand metadata }

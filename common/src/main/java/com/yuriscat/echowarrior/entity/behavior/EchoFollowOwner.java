@@ -1,79 +1,66 @@
 package com.yuriscat.echowarrior.entity.behavior;
 
 import com.yuriscat.echowarrior.entity.EchoWarriorEntity;
+import java.util.EnumSet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.move.FollowOwner;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.pathfinder.Path;
 
-/**
- * Keeps terrestrial echoes moving toward their owner without ever selecting
- * unsupported air as a teleport destination.
- */
-public final class EchoFollowOwner<E extends PathfinderMob & EchoWarriorEntity> extends FollowOwner<E> {
-	private static final double SPEED_MODIFIER = 1.1;
-	private static final double TELEPORT_DISTANCE_SQR = 32.0 * 32.0;
+public final class EchoFollowOwner<E extends PathfinderMob & EchoWarriorEntity> extends Goal {
+    private final E echo;
+    private Path followPath;
 
-	public EchoFollowOwner() {
-		this.speedModifier((float)SPEED_MODIFIER);
-		this.closeEnoughDist(5.0F);
-		this.startFollowingAfter(5.0F);
-		this.teleportAfterDist(32.0F);
-		this.startCondition(entity -> entity.shouldFollowOwner() && !entity.isFollowMovementSuppressed());
-		this.stopIf(entity -> !entity.shouldFollowOwner() || entity.isFollowMovementSuppressed());
-		this.noTimeout();
-	}
+    public EchoFollowOwner(E echo) {
+        this.echo = echo;
+        setFlags(EnumSet.of(Flag.MOVE));
+    }
 
-	@Override
-	protected void start(E entity) {
-		super.start(entity);
-		refreshPath(entity);
-	}
+    private boolean canFollow(LivingEntity owner) {
+        return owner != null && owner.isAlive() && owner.level() == echo.level() && echo.getTarget() == null
+                && echo.shouldFollowOwner() && !echo.isFollowMovementSuppressed();
+    }
 
-	@Override
-	protected void tick(E entity) {
-		if (!entity.shouldFollowOwner() || entity.isFollowMovementSuppressed()) {
-			return;
-		}
-		LivingEntity owner = this.followingEntity;
-		if (owner == null || !owner.isAlive() || owner.level() != entity.level()) {
-			EchoSafeTeleport.stopFollowMovement(entity);
-			return;
-		}
-		if (entity.distanceToSqr(owner) > TELEPORT_DISTANCE_SQR) {
-			EchoSafeTeleport.stopFollowMovement(entity);
-			if (!EchoSafeTeleport.isStableBelowSuspendedOwner(entity, owner)
-					&& entity.level() instanceof ServerLevel level
-					&& EchoSafeTeleport.mayAttemptAutomaticTeleport(level, entity)) {
-				EchoSafeTeleport.teleportBesideOwner(entity, owner);
-			}
-			return;
-		}
-		if (EchoSafeTeleport.shouldSuspendGroundFollow(entity, owner)) {
-			EchoSafeTeleport.stopFollowMovement(entity);
-			return;
-		}
-		if (entity.tickCount % 5 == 0) {
-			refreshPath(entity);
-		}
-	}
+    @Override
+    public boolean canUse() {
+        LivingEntity owner = echo.getOwner();
+        return canFollow(owner) && echo.distanceToSqr(owner) > 25;
+    }
 
-	@Override
-	protected void stop(E entity) {
-		EchoSafeTeleport.stopFollowMovement(entity);
-		super.stop(entity);
-	}
+    @Override
+    public boolean canContinueToUse() {
+        LivingEntity owner = echo.getOwner();
+        return canFollow(owner) && echo.distanceToSqr(owner) > 9;
+    }
 
-	private void refreshPath(E entity) {
-		if (!entity.shouldFollowOwner() || entity.isFollowMovementSuppressed()) {
-			EchoSafeTeleport.stopFollowMovement(entity);
-		} else if (this.followingEntity != null && this.followingEntity.isAlive()) {
-			if (entity.distanceToSqr(this.followingEntity) > TELEPORT_DISTANCE_SQR
-					|| EchoSafeTeleport.shouldSuspendGroundFollow(entity, this.followingEntity)) {
-				EchoSafeTeleport.stopFollowMovement(entity);
-			} else {
-				entity.getNavigation().moveTo(this.followingEntity, SPEED_MODIFIER);
-			}
-		}
-	}
+    @Override
+    public boolean requiresUpdateEveryTick() { return true; }
+
+    @Override
+    public void start() { follow(echo.getOwner(), true); }
+
+    @Override
+    public void tick() { follow(echo.getOwner(), false); }
+
+    void follow(LivingEntity owner, boolean refreshNow) {
+        if (!canFollow(owner)) return;
+        if (echo.distanceToSqr(owner) > 32 * 32) {
+            EchoSafeTeleport.stopFollowMovement(echo);
+            if (!EchoSafeTeleport.isStableBelowSuspendedOwner(echo, owner)
+                    && echo.level() instanceof ServerLevel level && EchoSafeTeleport.mayAttemptAutomaticTeleport(level, echo)) {
+                EchoSafeTeleport.teleportBesideOwner(echo, owner);
+            }
+        } else if (EchoSafeTeleport.shouldSuspendGroundFollow(echo, owner)) {
+            EchoSafeTeleport.stopFollowMovement(echo);
+        } else if (refreshNow || echo.tickCount % 5 == 0) {
+            if (echo.getNavigation().moveTo(owner, 1.1)) followPath = echo.getNavigation().getPath();
+        }
+    }
+
+    @Override
+    public void stop() {
+        if (followPath != null && followPath == echo.getNavigation().getPath()) EchoSafeTeleport.stopFollowMovement(echo);
+        followPath = null;
+    }
 }

@@ -242,7 +242,7 @@ Use it only in disposable automation worlds. Desktop manual testing does not ena
 ## Compatibility differences and acceptance boundary
 
 - Targets are **Fabric and Forge**, not NeoForge. Java 17 is the game runtime. Install only one loader's mod JAR.
-- Required runtime dependencies: Fabric API 0.92.12+1.20.1 (Fabric only), SmartBrainLib 1.15 and GeckoLib 4.8.4 for the corresponding loader.
+- Required runtime dependencies: Fabric API 0.92.12+1.20.1 (Fabric only) and GeckoLib 4.8.4 for the corresponding loader.
 - Sounds absent in 1.20.1 use existing vanilla attack-sweep/critical-hit equivalents; gust particles use clouds. The Guandao finisher no longer uses anvil landing; projectile parries retain their metallic sound. No newer vanilla audio is redistributed.
 - The bleeding effect reuses the existing hand-drawn wound sprite through an explicit atlas alias.
 - Item components, attributes, networking, menus and resources have version-specific adapters. Matching gameplay does not mean identical file formats.

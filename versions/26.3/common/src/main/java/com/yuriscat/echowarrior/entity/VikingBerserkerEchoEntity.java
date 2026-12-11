@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.entity;
 
+import com.yuriscat.echowarrior.ai.EchoPursuitGoal;
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
@@ -42,7 +43,6 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -55,13 +55,6 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.tslat.smartbrainlib.api.SmartBrainOwner;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.move.MoveToWalkTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.path.SetWalkTargetToAttackTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.target.InvalidateAttackTarget;
-import net.tslat.smartbrainlib.api.core.sensor.ExtendedSensor;
-import net.tslat.smartbrainlib.api.core.sensor.vanilla.NearbyLivingEntitySensor;
-import net.tslat.smartbrainlib.util.BrainUtil;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -72,7 +65,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class VikingBerserkerEchoEntity extends PathfinderMob
-		implements EchoWarriorEntity, SmartBrainOwner<VikingBerserkerEchoEntity>, GeoEntity,
+		implements EchoWarriorEntity, GeoEntity,
 		GuandaoVisualBehavior.Host {
 	public static final byte VISUAL_NORMAL = 0;
 	public static final byte VISUAL_ALERT = 1;
@@ -401,7 +394,7 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 
 	@Override
 	public boolean isWithinMeleeAttackRange(LivingEntity target) {
-		// SmartBrain uses this check to stop approaching, including on diagonals.
+		// The pursuit goal uses this check to stop approaching, including on diagonals.
 		return inAxeStartRange(target) && super.isWithinMeleeAttackRange(target);
 	}
 
@@ -746,27 +739,8 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 	@Override
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
-	}
-
-	@Override
-	public List<? extends ExtendedSensor<?>> getSensors(VikingBerserkerEchoEntity owner) {
-		return List.of(new NearbyLivingEntitySensor<VikingBerserkerEchoEntity>());
-	}
-
-	@Override
-	public List<? extends BehaviorControl<?>> getAlwaysRunningBehaviours(VikingBerserkerEchoEntity owner) {
-		return List.of(new MoveToWalkTarget<>());
-	}
-
-	@Override
-	public List<? extends BehaviorControl<?>> getIdleBehaviours(VikingBerserkerEchoEntity owner) {
-		return List.of(new EchoFollowOwner<VikingBerserkerEchoEntity>());
-	}
-
-	@Override
-	public List<? extends BehaviorControl<?>> getFightingBehaviours(VikingBerserkerEchoEntity owner) {
-		return List.of(new InvalidateAttackTarget<VikingBerserkerEchoEntity>(),
-				new SetWalkTargetToAttackTarget<VikingBerserkerEchoEntity>().speedModifier(1.0F).closeEnoughDist(0));
+		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.0, 0, () -> !isFollowMovementSuppressed()));
+		this.goalSelector.addGoal(3, new EchoFollowOwner<>(this));
 	}
 
 	private @Nullable LivingEntity selectProtectiveTarget(LivingEntity owner) {
@@ -816,12 +790,11 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 
 	private void applySelectedCombatTarget(@Nullable LivingEntity target) {
 		if (target != null) {
-			BrainUtil.setTargetOfEntity(this, target);
+			this.setTarget(target);
 			return;
 		}
 		this.setTarget(null);
 		this.targetVisibility.clear();
-		BrainUtil.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 	}
 
 	private static boolean isRecent(LivingEntity source, int timestamp) {
@@ -856,7 +829,6 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		double giveUp = this.activityMode == EchoRelicState.ActivityMode.WAIT ? 8.0
 				: this.activityMode == EchoRelicState.ActivityMode.WANDER ? 24.0 : 32.0;
 		if (target != null && target.position().distanceToSqr(center) > giveUp * giveUp) {
-			BrainUtil.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 			this.setTarget(null);
 		}
 	}
@@ -983,7 +955,6 @@ public final class VikingBerserkerEchoEntity extends PathfinderMob
 		if (previousActivity != this.activityMode || previousAlert != this.alertMode || previousAssist != this.assistMode || resetAnchor) {
 			this.setTarget(null);
 			this.targetVisibility.clear();
-			BrainUtil.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 		}
 		if (previousActivity != this.activityMode || resetAnchor) EchoActivityMovement.reset(this);
 		if (resetAnchor || this.activityAnchor == Vec3.ZERO) this.activityAnchor = this.position();

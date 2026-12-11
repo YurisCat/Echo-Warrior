@@ -797,8 +797,8 @@ public final class SkillUpdateSelfTest1201 {
                     "rejoining drops an existing opponent from self-defense and shield release");
             until.setLong(roman, 0L);
             update.invoke(roman, level, owner, level.getGameTime());
-            check(roman.getTarget() == null && roman.getBrain().getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET).isEmpty(),
-                    "party rejoin clears the live target and the attack memory at the next target update");
+            check(roman.getTarget() == null,
+                    "party rejoin clears the live combat target at the next target update");
             float health = pet.getHealth();
             var motion = pet.getDeltaMovement();
             check(!arrow.canHitEntity(pet), "arrow passes through the new ally at collision selection");

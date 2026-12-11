@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.compat.entity;
 
+import com.yuriscat.echowarrior.ai.EchoPursuitGoal;
 import com.yuriscat.echowarrior.compat.EchoWarrior1201;
 import com.yuriscat.echowarrior.compat.ModContent1201;
 import com.yuriscat.echowarrior.compat.ModParticles1201;
@@ -35,7 +36,6 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -48,13 +48,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.tslat.smartbrainlib.api.SmartBrainOwner;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.move.MoveToWalkTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.path.SetWalkTargetToAttackTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.target.InvalidateAttackTarget;
-import net.tslat.smartbrainlib.api.core.sensor.ExtendedSensor;
-import net.tslat.smartbrainlib.api.core.sensor.vanilla.NearbyLivingEntitySensor;
-import net.tslat.smartbrainlib.util.BrainUtils;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -63,7 +56,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import com.mojang.serialization.Dynamic;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -72,12 +64,9 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.util.GeckoLibUtil;
-import net.minecraft.world.entity.ai.Brain;
-import net.tslat.smartbrainlib.api.core.BrainActivityGroup;
-import net.tslat.smartbrainlib.api.core.SmartBrainProvider;
 
 public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
-		implements EchoWarriorEntity1201, SmartBrainOwner<VikingBerserkerEchoEntity1201>, GeoEntity,
+		implements EchoWarriorEntity1201, GeoEntity,
 		GuandaoVisualBehavior1201.Host {
 	public static final byte VISUAL_NORMAL = 0;
 	public static final byte VISUAL_ALERT = 1;
@@ -406,7 +395,7 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 
 	@Override
 	public boolean isWithinMeleeAttackRange(LivingEntity target) {
-		// SmartBrain uses this check to stop approaching, including on diagonals.
+		// The pursuit goal uses this check to stop approaching, including on diagonals.
 		return inAxeStartRange(target) && super.isWithinMeleeAttackRange(target);
 	}
 
@@ -766,46 +755,8 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 	@Override
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
-	}
-
-	@Override
-	protected Brain.Provider<?> brainProvider() {
-		return new SmartBrainProvider<>(this);
-	}
-
-	@Override
-	protected Brain<?> makeBrain(Dynamic<?> dynamic) {
-		return this.brainProvider().makeBrain(dynamic);
-	}
-
-	@Override
-	protected void customServerAiStep() {
-		tickBrain(this);
-	}
-
-	@Override
-	public List<? extends ExtendedSensor<? extends VikingBerserkerEchoEntity1201>> getSensors() {
-		return List.of(new NearbyLivingEntitySensor<>());
-	}
-
-	@Override
-	public BrainActivityGroup<? extends VikingBerserkerEchoEntity1201> getCoreTasks() {
-		return BrainActivityGroup.coreTasks(new MoveToWalkTarget<>());
-	}
-
-	@Override
-	public BrainActivityGroup<? extends VikingBerserkerEchoEntity1201> getIdleTasks() {
-		return BrainActivityGroup.idleTasks(new EchoFollowOwner1201<VikingBerserkerEchoEntity1201>());
-	}
-
-	@Override
-	public BrainActivityGroup<? extends VikingBerserkerEchoEntity1201> getFightTasks() {
-		return BrainActivityGroup.fightTasks(
-				new InvalidateAttackTarget<VikingBerserkerEchoEntity1201>(),
-				new SetWalkTargetToAttackTarget<VikingBerserkerEchoEntity1201>()
-						.speedMod(1.0F)
-						.closeEnoughDist((entity, target) -> 0)
-		);
+		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.0, 0, () -> !isFollowMovementSuppressed()));
+		this.goalSelector.addGoal(3, new EchoFollowOwner1201<>(this));
 	}
 
 	private @Nullable LivingEntity selectProtectiveTarget(LivingEntity owner) {
@@ -855,12 +806,11 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 
 	private void applySelectedCombatTarget(@Nullable LivingEntity target) {
 		if (target != null) {
-			BrainUtils.setTargetOfEntity(this, target);
+			this.setTarget(target);
 			return;
 		}
 		this.setTarget(null);
 		this.targetVisibility.clear();
-		BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 	}
 
 	private static boolean isRecent(LivingEntity source, int timestamp) {
@@ -895,7 +845,6 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 		double giveUp = this.activityMode == EchoRelicState1201.ActivityMode.WAIT ? 8.0
 				: this.activityMode == EchoRelicState1201.ActivityMode.WANDER ? 24.0 : 32.0;
 		if (target != null && target.position().distanceToSqr(center) > giveUp * giveUp) {
-			BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 			this.setTarget(null);
 		}
 	}
@@ -1022,7 +971,6 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 		if (previousActivity != this.activityMode || previousAlert != this.alertMode || previousAssist != this.assistMode || resetAnchor) {
 			this.setTarget(null);
 			this.targetVisibility.clear();
-			BrainUtils.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 		}
 		if (previousActivity != this.activityMode || resetAnchor) EchoActivityMovement1201.reset(this);
 		if (resetAnchor || this.activityAnchor == Vec3.ZERO) this.activityAnchor = this.position();

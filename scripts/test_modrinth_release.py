@@ -123,7 +123,7 @@ class ModrinthTests(unittest.TestCase):
             self.assertEqual(len(payload["loaders"]), 1)
             self.assertEqual(len(payload["game_versions"]), 1)
             dependencies = {d["project_id"] for d in payload["dependencies"]}
-            expected = set(RELEASE.DEPENDENCIES.values()) if payload["loaders"] == ["fabric"] else {RELEASE.DEPENDENCIES["geckolib"], RELEASE.DEPENDENCIES["smartbrainlib"]}
+            expected = set(RELEASE.DEPENDENCIES.values()) if payload["loaders"] == ["fabric"] else {RELEASE.DEPENDENCIES["geckolib"]}
             self.assertEqual(dependencies, expected)
 
     def test_preview_without_project_id_cannot_publish(self):

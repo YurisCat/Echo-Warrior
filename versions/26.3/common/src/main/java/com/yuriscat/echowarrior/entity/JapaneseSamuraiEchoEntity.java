@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.entity;
 
+import com.yuriscat.echowarrior.ai.EchoPursuitGoal;
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
@@ -47,7 +48,6 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -58,13 +58,6 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.tslat.smartbrainlib.api.SmartBrainOwner;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.move.MoveToWalkTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.path.SetWalkTargetToAttackTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.target.InvalidateAttackTarget;
-import net.tslat.smartbrainlib.api.core.sensor.ExtendedSensor;
-import net.tslat.smartbrainlib.api.core.sensor.vanilla.NearbyLivingEntitySensor;
-import net.tslat.smartbrainlib.util.BrainUtil;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -80,7 +73,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * dodges, Fumikomi charges, a branchable two-slash normal attack and Stab.
  */
 public final class JapaneseSamuraiEchoEntity extends PathfinderMob
-		implements EchoWarriorEntity, SmartBrainOwner<JapaneseSamuraiEchoEntity>, GeoEntity,
+		implements EchoWarriorEntity, GeoEntity,
 		GuandaoVisualBehavior.Host {
 	public static final byte VISUAL_NORMAL = 0;
 	public static final byte VISUAL_ALERT = 1;
@@ -319,31 +312,8 @@ public final class JapaneseSamuraiEchoEntity extends PathfinderMob
 	@Override
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
-	}
-
-	@Override
-	public List<? extends ExtendedSensor<?>> getSensors(JapaneseSamuraiEchoEntity owner) {
-		return List.of(new NearbyLivingEntitySensor<JapaneseSamuraiEchoEntity>());
-	}
-
-	@Override
-	public List<? extends BehaviorControl<?>> getAlwaysRunningBehaviours(JapaneseSamuraiEchoEntity owner) {
-		return List.of(new MoveToWalkTarget<>());
-	}
-
-	@Override
-	public List<? extends BehaviorControl<?>> getIdleBehaviours(JapaneseSamuraiEchoEntity owner) {
-		return List.of(new EchoFollowOwner<JapaneseSamuraiEchoEntity>());
-	}
-
-	@Override
-	public List<? extends BehaviorControl<?>> getFightingBehaviours(JapaneseSamuraiEchoEntity owner) {
-		return List.of(
-				new InvalidateAttackTarget<JapaneseSamuraiEchoEntity>(),
-				new SetWalkTargetToAttackTarget<JapaneseSamuraiEchoEntity>()
-						.speedModifier(1.0F)
-						.closeEnoughDist(2)
-		);
+		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.0, 2, () -> !isFollowMovementSuppressed()));
+		this.goalSelector.addGoal(3, new EchoFollowOwner<>(this));
 	}
 
 	@Override
@@ -806,7 +776,7 @@ public final class JapaneseSamuraiEchoEntity extends PathfinderMob
 			}
 			if (livingAttacker != null && canProtectAgainst(livingAttacker)) {
 				this.creeperTargeting.authorizeReactive(this, livingAttacker, now);
-				BrainUtil.setTargetOfEntity(this, livingAttacker);
+				this.setTarget(livingAttacker);
 			}
 			this.visualBehavior.onHurt(now, livingAttacker);
 		}
@@ -1143,7 +1113,6 @@ public final class JapaneseSamuraiEchoEntity extends PathfinderMob
 		this.setXxa(0.0F);
 		this.setZza(0.0F);
 		this.setDeltaMovement(0.0, this.getDeltaMovement().y, 0.0);
-		BrainUtil.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
 	}
 
 	private void faceTargetImmediately(LivingEntity target) {
@@ -1216,12 +1185,11 @@ public final class JapaneseSamuraiEchoEntity extends PathfinderMob
 
 	private void applySelectedCombatTarget(@Nullable LivingEntity target) {
 		if (target != null) {
-			BrainUtil.setTargetOfEntity(this, target);
+			this.setTarget(target);
 			return;
 		}
 		this.setTarget(null);
 		this.targetVisibility.clear();
-		BrainUtil.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 	}
 
 	private static boolean isRecent(LivingEntity source, int timestamp) {
@@ -1256,7 +1224,6 @@ public final class JapaneseSamuraiEchoEntity extends PathfinderMob
 		double giveUp = this.activityMode == EchoRelicState.ActivityMode.WAIT ? 8.0
 				: this.activityMode == EchoRelicState.ActivityMode.WANDER ? 24.0 : 32.0;
 		if (target != null && target.position().distanceToSqr(center) > giveUp * giveUp) {
-			BrainUtil.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 			this.setTarget(null);
 		}
 	}
@@ -1327,7 +1294,6 @@ public final class JapaneseSamuraiEchoEntity extends PathfinderMob
 		if (previousActivity != this.activityMode || previousAlert != this.alertMode || previousAssist != this.assistMode || resetAnchor) {
 			this.setTarget(null);
 			this.targetVisibility.clear();
-			BrainUtil.clearMemory(this, net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
 		}
 		if (previousActivity != this.activityMode || resetAnchor) EchoActivityMovement.reset(this);
 		if (resetAnchor || this.activityAnchor == Vec3.ZERO) this.activityAnchor = this.position();

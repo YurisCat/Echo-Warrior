@@ -8,12 +8,12 @@ Version 0.2.1 adds Traditional Chinese, Japanese, Russian, Brazilian Portuguese,
 
 ## Requirements
 
-Minecraft 26.1.2 packages require Java 25, SmartBrainLib 2.0.0, and GeckoLib 5.5.2.
+Minecraft 26.1.2 packages require Java 25 and GeckoLib 5.5.2.
 
 - Fabric package: Fabric Loader 0.19.3 and Fabric API 0.155.2+26.1.2.
 - NeoForge package: NeoForge 26.1.2.100.
 
-Minecraft 1.21.1 compatibility packages require Java 21, SmartBrainLib 1.16.11, and GeckoLib 4.9.2.
+Minecraft 1.21.1 compatibility packages require Java 21 and GeckoLib 4.9.2.
 
 - Fabric package: Fabric Loader 0.19.5 and Fabric API 0.116.17+1.21.1.
 - NeoForge package: NeoForge 21.1.250.
