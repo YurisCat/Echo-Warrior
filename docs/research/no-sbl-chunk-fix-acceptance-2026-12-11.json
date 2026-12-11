@@ -1,0 +1,748 @@
+{
+  "node": "FOXY-NODE",
+  "candidate_commit": "75a6efb09b6037f34a04b10b1ac556fd96d2fae2",
+  "bundle": {
+    "file": "Echo-Warrior-no-SBL-chunk-persistence-20261211-qa2.zip",
+    "sha256": "5e4bde90b9631fe24fc7c483567e9e9cd155bc30cb79e181e549c2a5a8664b65",
+    "jars": {
+      "echo-warrior-fabric-26.1.2-0.4.2.jar": "92fdb68a9ef43837aa55ae2fa15e2fed1cc5ae35590d335e0834b79a8294472e",
+      "echo-warrior-neoforge-26.1.2-0.4.2.jar": "f9eb55c774af55e818e6761cc87d69cf0404968889b6867d3314b03acd53a47d",
+      "echo-warrior-fabric-26.3-0.4.2.jar": "af86c21e847b90bc5a4e5a03d5d55b0f37441bcd680eaa572479edb0c3b1b7a1",
+      "echo-warrior-neoforge-26.3-0.4.2.jar": "a95874fcc863c6f3f1f6a204b646028a7224b16769dbb680d9d7cf9edf98bb5a"
+    }
+  },
+  "server": {
+    "state": "passed",
+    "run": "edge-20261211T144957Z",
+    "legacy": {
+      "26.1.2": {
+        "geckolib-fabric-26.1.2-5.5.2.jar": "3572efb3eb8aa199a323fca78398fdf84012babaece49da340de11d40f3aace5",
+        "fabric-api-0.155.2+26.1.2.jar": "7196f2d8700cf906676db98cc13cd4b98267c4ca4ba3e8c516e62070b21a5a3a",
+        "smartbrainlib-fabric-26.1.2-2.0.0.jar": "067127f34fdb79b93245412865f35dc24dbcaa84fabb278f8dd464d8b5949099",
+        "echo-warrior-fabric-26.1.2-0.4.2.jar": "c04f2c5ded19f32989e439be9b4a0529cd512ba4213df6d872ac2d12d5250ecd"
+      },
+      "26.3": {
+        "geckolib-fabric-26.3-5.5.7.jar": "0e397991dae6e1aee9a342f80b740fe4fef6d161dc8abe694c6a555317163f82",
+        "fabric-api-0.166.2+26.3.jar": "e8acacc7836f39237c83c2a664b039647ee36f93822797acc40cda44666002ea",
+        "smartbrainlib-fabric-26.3-2.0.3.jar": "0f2e03b2e99eba834eec7c8f1f71811d6c6327fc12a1fc474273c0eabca81ab9",
+        "echo-warrior-fabric-26.3-0.4.2.jar": "364eb06eb8f11007b588e54359f4c731e14a634be37ffcd1847045e3c21a00ef"
+      }
+    },
+    "cases": {
+      "26.1.2-fabric": {
+        "artifacts": {
+          "geckolib-fabric-26.1.2-5.5.2.jar": "3572efb3eb8aa199a323fca78398fdf84012babaece49da340de11d40f3aace5",
+          "fabric-api-0.155.2+26.1.2.jar": "7196f2d8700cf906676db98cc13cd4b98267c4ca4ba3e8c516e62070b21a5a3a",
+          "echo-warrior-fabric-26.1.2-0.4.2.jar": "92fdb68a9ef43837aa55ae2fa15e2fed1cc5ae35590d335e0834b79a8294472e"
+        },
+        "first_site": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1
+        },
+        "both_sites": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "10": 1,
+          "11": 1
+        },
+        "chunk_reload": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "10": 1,
+          "11": 1
+        },
+        "restart": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "10": 1,
+          "11": 1
+        },
+        "verified_bindings_and_fuel": 12,
+        "packaged_follow_and_save_guard": true,
+        "additional_progression_fixtures": 14,
+        "passed": true
+      },
+      "26.1.2-neoforge": {
+        "artifacts": {
+          "geckolib-neoforge-26.1.2-5.5.2.jar": "e335e5392274016c0e50d52f867b8975c6ee9d21035b45e4baf853a4d2d9dd2d",
+          "echo-warrior-neoforge-26.1.2-0.4.2.jar": "f9eb55c774af55e818e6761cc87d69cf0404968889b6867d3314b03acd53a47d"
+        },
+        "first_site": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1
+        },
+        "both_sites": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "10": 1,
+          "11": 1
+        },
+        "chunk_reload": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "10": 1,
+          "11": 1
+        },
+        "restart": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "10": 1,
+          "11": 1
+        },
+        "verified_bindings_and_fuel": 12,
+        "packaged_follow_and_save_guard": true,
+        "additional_progression_fixtures": 14,
+        "passed": true
+      },
+      "26.3-fabric": {
+        "artifacts": {
+          "geckolib-fabric-26.3-5.5.7.jar": "0e397991dae6e1aee9a342f80b740fe4fef6d161dc8abe694c6a555317163f82",
+          "fabric-api-0.166.2+26.3.jar": "e8acacc7836f39237c83c2a664b039647ee36f93822797acc40cda44666002ea",
+          "echo-warrior-fabric-26.3-0.4.2.jar": "af86c21e847b90bc5a4e5a03d5d55b0f37441bcd680eaa572479edb0c3b1b7a1"
+        },
+        "first_site": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1
+        },
+        "both_sites": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "10": 1,
+          "11": 1
+        },
+        "chunk_reload": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "10": 1,
+          "11": 1
+        },
+        "restart": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "10": 1,
+          "11": 1
+        },
+        "verified_bindings_and_fuel": 12,
+        "packaged_follow_and_save_guard": true,
+        "additional_progression_fixtures": 14,
+        "passed": true
+      },
+      "26.3-neoforge": {
+        "artifacts": {
+          "geckolib-neoforge-26.3-5.5.7.jar": "0ec0677c0e2f24fd5925aabe999dd2af2393662a26b16b00f688cf38838b08e3",
+          "echo-warrior-neoforge-26.3-0.4.2.jar": "a95874fcc863c6f3f1f6a204b646028a7224b16769dbb680d9d7cf9edf98bb5a"
+        },
+        "first_site": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1
+        },
+        "both_sites": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "10": 1,
+          "11": 1
+        },
+        "chunk_reload": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "10": 1,
+          "11": 1
+        },
+        "restart": {
+          "0": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "10": 1,
+          "11": 1
+        },
+        "verified_bindings_and_fuel": 12,
+        "packaged_follow_and_save_guard": true,
+        "additional_progression_fixtures": 14,
+        "passed": true
+      }
+    },
+    "current": "26.3-neoforge",
+    "seconds": 157.9,
+    "legacy_run": "edge-20261211T144356Z"
+  },
+  "reconnect": {
+    "state": "passed",
+    "run": "rejoin-20261211T144719Z",
+    "artifacts": {
+      "echo-warrior-fabric-26.1.2-0.4.2.jar": "92fdb68a9ef43837aa55ae2fa15e2fed1cc5ae35590d335e0834b79a8294472e",
+      "fabric-api-0.155.2+26.1.2.jar": "7196f2d8700cf906676db98cc13cd4b98267c4ca4ba3e8c516e62070b21a5a3a",
+      "geckolib-fabric-26.1.2-5.5.2.jar": "3572efb3eb8aa199a323fca78398fdf84012babaece49da340de11d40f3aace5"
+    },
+    "phase": "finished",
+    "seconds": 70.3,
+    "before_logout": {
+      "roman_legionary": {
+        "total": 1,
+        "near": 1
+      },
+      "aztec_warrior": {
+        "total": 1,
+        "near": 1
+      },
+      "egyptian_archer": {
+        "total": 1,
+        "near": 1
+      }
+    },
+    "bindings_before": {
+      "echo_warrior:roman_legionary_relic": {
+        "binding": "edefe837-82f9-4abe-9955-2381f62e48b4",
+        "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+        "active": true,
+        "mode": 0,
+        "fuel": 915,
+        "trait_mask": 16385,
+        "relic": "d572243c-2dfa-493b-89dd-083267d21238",
+        "generation": 1,
+        "entity": "a0438fdc-cb6e-458b-9e98-1c2e5f21e2cb"
+      },
+      "echo_warrior:aztec_warrior_relic": {
+        "binding": "91205715-1d00-4ff3-aff7-6a06a14f93c1",
+        "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+        "active": true,
+        "mode": 1,
+        "fuel": 915,
+        "trait_mask": 532482,
+        "relic": "30ca2f8c-cc36-4e97-a3b4-06759da9eb28",
+        "generation": 1,
+        "entity": "793f52ee-f821-4259-a535-671baf00a0cf"
+      },
+      "echo_warrior:egyptian_archer_relic": {
+        "binding": "5507f5da-7b91-45a0-9a99-297ae4fdfe4d",
+        "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+        "active": true,
+        "mode": 2,
+        "fuel": 900,
+        "trait_mask": 32784,
+        "relic": "cce40b60-1b51-4e80-ab7e-b69273778de4",
+        "generation": 1,
+        "entity": "44952c01-8eb1-4b7c-a557-448d4ac10c05"
+      }
+    },
+    "offline_still_loaded": {
+      "roman_legionary": {
+        "total": 1,
+        "near": 1
+      },
+      "aztec_warrior": {
+        "total": 1,
+        "near": 1
+      },
+      "egyptian_archer": {
+        "total": 1,
+        "near": 1
+      }
+    },
+    "returning_player": "dab15ffd-8811-3921-854c-556812241d2b",
+    "after_rejoin": [
+      {
+        "roman_legionary": {
+          "total": 1,
+          "near": 1
+        },
+        "aztec_warrior": {
+          "total": 1,
+          "near": 1
+        },
+        "egyptian_archer": {
+          "total": 1,
+          "near": 1
+        }
+      },
+      {
+        "roman_legionary": {
+          "total": 1,
+          "near": 1
+        },
+        "aztec_warrior": {
+          "total": 1,
+          "near": 1
+        },
+        "egyptian_archer": {
+          "total": 1,
+          "near": 1
+        }
+      },
+      {
+        "roman_legionary": {
+          "total": 1,
+          "near": 1
+        },
+        "aztec_warrior": {
+          "total": 1,
+          "near": 1
+        },
+        "egyptian_archer": {
+          "total": 1,
+          "near": 1
+        }
+      }
+    ],
+    "client_visible_heroes": [
+      "echo_warrior:roman_legionary_echo",
+      "echo_warrior:aztec_warrior_echo",
+      "echo_warrior:egyptian_archer_echo"
+    ],
+    "bindings_after": {
+      "echo_warrior:roman_legionary_relic": {
+        "binding": "edefe837-82f9-4abe-9955-2381f62e48b4",
+        "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+        "active": true,
+        "mode": 0,
+        "fuel": 915,
+        "trait_mask": 16385,
+        "relic": "d572243c-2dfa-493b-89dd-083267d21238",
+        "generation": 1,
+        "entity": "a0438fdc-cb6e-458b-9e98-1c2e5f21e2cb"
+      },
+      "echo_warrior:aztec_warrior_relic": {
+        "binding": "91205715-1d00-4ff3-aff7-6a06a14f93c1",
+        "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+        "active": true,
+        "mode": 1,
+        "fuel": 915,
+        "trait_mask": 532482,
+        "relic": "30ca2f8c-cc36-4e97-a3b4-06759da9eb28",
+        "generation": 1,
+        "entity": "793f52ee-f821-4259-a535-671baf00a0cf"
+      },
+      "echo_warrior:egyptian_archer_relic": {
+        "binding": "5507f5da-7b91-45a0-9a99-297ae4fdfe4d",
+        "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+        "active": true,
+        "mode": 2,
+        "fuel": 900,
+        "trait_mask": 32784,
+        "relic": "cce40b60-1b51-4e80-ab7e-b69273778de4",
+        "generation": 1,
+        "entity": "44952c01-8eb1-4b7c-a557-448d4ac10c05"
+      }
+    },
+    "checks": {
+      "roman_legionary": true,
+      "aztec_warrior": true,
+      "egyptian_archer": true
+    },
+    "normal_server_save": true
+  },
+  "online_travel": {
+    "state": "passed",
+    "run": "rejoin-20261211T144838Z",
+    "artifacts": {
+      "echo-warrior-fabric-26.1.2-0.4.2.jar": "92fdb68a9ef43837aa55ae2fa15e2fed1cc5ae35590d335e0834b79a8294472e",
+      "fabric-api-0.155.2+26.1.2.jar": "7196f2d8700cf906676db98cc13cd4b98267c4ca4ba3e8c516e62070b21a5a3a",
+      "geckolib-fabric-26.1.2-5.5.2.jar": "3572efb3eb8aa199a323fca78398fdf84012babaece49da340de11d40f3aace5"
+    },
+    "phase": "finished",
+    "seconds": 69.5,
+    "before_travel": {
+      "roman_legionary": {
+        "total": 1,
+        "near": 1
+      },
+      "aztec_warrior": {
+        "total": 1,
+        "near": 1
+      },
+      "egyptian_archer": {
+        "total": 1,
+        "near": 1
+      }
+    },
+    "bindings_before": {
+      "echo_warrior:aztec_warrior_relic": {
+        "binding": "5a4ca44c-84f8-4f32-87b5-0c824950a2c5",
+        "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+        "active": true,
+        "mode": 1,
+        "fuel": 900,
+        "trait_mask": 1114240,
+        "relic": "49c8b068-1a04-431d-a683-c3cc42f9dc91",
+        "generation": 1,
+        "entity": "0d443847-705f-43dd-a127-84401a4d5ce5"
+      },
+      "echo_warrior:egyptian_archer_relic": {
+        "binding": "dc1512fd-6ee9-4297-af18-f09267598d4c",
+        "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+        "active": true,
+        "mode": 2,
+        "fuel": 900,
+        "trait_mask": 1179648,
+        "relic": "06c0a4c0-8602-4276-b565-1ee9a7e91b8d",
+        "generation": 1,
+        "entity": "329e9668-3339-4f85-b10b-c57447edaaa4"
+      },
+      "echo_warrior:roman_legionary_relic": {
+        "binding": "0691b80f-12d9-4609-a7c1-b8572193d4a4",
+        "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+        "active": true,
+        "mode": 0,
+        "fuel": 900,
+        "trait_mask": 786432,
+        "relic": "8fefe7c6-81e3-43bc-bbbb-23bbeb10c42c",
+        "generation": 1,
+        "entity": "be7a3f01-5f44-4c31-a1ef-09531dad665e"
+      }
+    },
+    "owner_in_nether_home_still_loaded": {
+      "roman_legionary": [
+        1,
+        0,
+        1
+      ],
+      "aztec_warrior": [
+        1,
+        1,
+        0
+      ],
+      "egyptian_archer": [
+        1,
+        1,
+        0
+      ]
+    },
+    "owner_returned": [
+      {
+        "roman_legionary": [
+          1,
+          1,
+          0
+        ],
+        "aztec_warrior": [
+          1,
+          1,
+          0
+        ],
+        "egyptian_archer": [
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "roman_legionary": [
+          1,
+          1,
+          0
+        ],
+        "aztec_warrior": [
+          1,
+          1,
+          0
+        ],
+        "egyptian_archer": [
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "roman_legionary": [
+          1,
+          1,
+          0
+        ],
+        "aztec_warrior": [
+          1,
+          1,
+          0
+        ],
+        "egyptian_archer": [
+          1,
+          1,
+          0
+        ]
+      }
+    ],
+    "counts_order": [
+      "all_loaded_dimensions",
+      "near_overworld_anchor_in_mode",
+      "near_nether_arrival_in_mode"
+    ],
+    "bindings_after_travel": {
+      "echo_warrior:aztec_warrior_relic": {
+        "binding": "5a4ca44c-84f8-4f32-87b5-0c824950a2c5",
+        "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+        "active": true,
+        "mode": 1,
+        "fuel": 900,
+        "trait_mask": 1114240,
+        "relic": "49c8b068-1a04-431d-a683-c3cc42f9dc91",
+        "generation": 1,
+        "entity": "0d443847-705f-43dd-a127-84401a4d5ce5"
+      },
+      "echo_warrior:egyptian_archer_relic": {
+        "binding": "dc1512fd-6ee9-4297-af18-f09267598d4c",
+        "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+        "active": true,
+        "mode": 2,
+        "fuel": 900,
+        "trait_mask": 1179648,
+        "relic": "06c0a4c0-8602-4276-b565-1ee9a7e91b8d",
+        "generation": 1,
+        "entity": "329e9668-3339-4f85-b10b-c57447edaaa4"
+      },
+      "echo_warrior:roman_legionary_relic": {
+        "binding": "0691b80f-12d9-4609-a7c1-b8572193d4a4",
+        "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+        "active": true,
+        "mode": 0,
+        "fuel": 900,
+        "trait_mask": 786432,
+        "relic": "8fefe7c6-81e3-43bc-bbbb-23bbeb10c42c",
+        "generation": 3,
+        "entity": "d72e03cf-75f7-43b3-a3e6-843579c17d10"
+      }
+    },
+    "checks": {
+      "roman_legionary_while_away": true,
+      "roman_legionary_return": true,
+      "roman_legionary_binding_and_fuel": true,
+      "aztec_warrior_while_away": true,
+      "aztec_warrior_return": true,
+      "aztec_warrior_binding_and_fuel": true,
+      "egyptian_archer_while_away": true,
+      "egyptian_archer_return": true,
+      "egyptian_archer_binding_and_fuel": true,
+      "aztec_warrior_menu": true,
+      "egyptian_archer_menu": true,
+      "final_no_duplicates": true
+    },
+    "menu_recovery": {
+      "aztec_warrior": {
+        "passed": true,
+        "expected_summon_cost": 100,
+        "dismiss": {
+          "ledger": {
+            "binding": "5a4ca44c-84f8-4f32-87b5-0c824950a2c5",
+            "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+            "active": false,
+            "mode": 1,
+            "fuel": 900,
+            "trait_mask": 1114240,
+            "relic": "49c8b068-1a04-431d-a683-c3cc42f9dc91",
+            "generation": 2,
+            "entity": null
+          },
+          "count": [
+            0,
+            0,
+            0
+          ],
+          "physical_id": "5a4ca44c-84f8-4f32-87b5-0c824950a2c5",
+          "physical_fuel": 900
+        },
+        "summon": {
+          "ledger": {
+            "binding": "5a4ca44c-84f8-4f32-87b5-0c824950a2c5",
+            "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+            "active": true,
+            "mode": 1,
+            "fuel": 800,
+            "trait_mask": 1114240,
+            "relic": "49c8b068-1a04-431d-a683-c3cc42f9dc91",
+            "generation": 3,
+            "entity": "30c5e761-0e5a-47af-865a-07939741baad"
+          },
+          "count": [
+            1,
+            1,
+            0
+          ],
+          "physical_id": "5a4ca44c-84f8-4f32-87b5-0c824950a2c5",
+          "physical_fuel": 800
+        }
+      },
+      "egyptian_archer": {
+        "passed": true,
+        "expected_summon_cost": 100,
+        "dismiss": {
+          "ledger": {
+            "binding": "dc1512fd-6ee9-4297-af18-f09267598d4c",
+            "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+            "active": false,
+            "mode": 2,
+            "fuel": 900,
+            "trait_mask": 1179648,
+            "relic": "06c0a4c0-8602-4276-b565-1ee9a7e91b8d",
+            "generation": 2,
+            "entity": null
+          },
+          "count": [
+            0,
+            0,
+            0
+          ],
+          "physical_id": "dc1512fd-6ee9-4297-af18-f09267598d4c",
+          "physical_fuel": 900
+        },
+        "summon": {
+          "ledger": {
+            "binding": "dc1512fd-6ee9-4297-af18-f09267598d4c",
+            "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+            "active": true,
+            "mode": 2,
+            "fuel": 800,
+            "trait_mask": 1179648,
+            "relic": "06c0a4c0-8602-4276-b565-1ee9a7e91b8d",
+            "generation": 3,
+            "entity": "d75faab0-73e7-4a28-aa60-b2df299db418"
+          },
+          "count": [
+            1,
+            1,
+            0
+          ],
+          "physical_id": "dc1512fd-6ee9-4297-af18-f09267598d4c",
+          "physical_fuel": 800
+        }
+      }
+    },
+    "final_counts": {
+      "roman_legionary": [
+        1,
+        1,
+        0
+      ],
+      "aztec_warrior": [
+        1,
+        1,
+        0
+      ],
+      "egyptian_archer": [
+        1,
+        1,
+        0
+      ]
+    },
+    "normal_server_save": true
+  },
+  "checks_from_console": {
+    "server_normal_shutdowns": 8,
+    "reconnect_joins_and_leaves": [
+      2,
+      2
+    ],
+    "online_travel_joins_and_leaves": [
+      1,
+      1
+    ],
+    "server_game_error_or_fatal_lines": 0
+  }
+}

@@ -136,7 +136,7 @@ def prepare_instance(folder, loader, runtime, sources, hashes, saved_world, rows
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     (folder / "server.properties").write_text(
-        f"server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\npause-when-empty-seconds=-1\n"
+        f"server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\npause-when-empty-seconds=-1\nuse-native-transport=false\n"
         "level-name=world\nlevel-type=minecraft\\:flat\nlevel-seed=12042612\ngenerate-structures=false\n"
         'generator-settings={"biome":"minecraft:plains","layers":[{"block":"minecraft:bedrock","height":1},'
         '{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}]}\n'

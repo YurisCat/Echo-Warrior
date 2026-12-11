@@ -124,10 +124,12 @@ def fuel(row):
 
 def verify_disk(folder, original):
     edges.verify_saved(folder, rows())
-    for sid, row in read_rows(folder).items():
-        old = original[sid]
+    saved = read_rows(folder)
+    for sid, old in original.items():
+        row = saved[sid]
         assert row["chunk_entity"] and row["snapshot"]["health"] == old["snapshot"]["health"], sid
         edges.expect(fuel(row), fuel(old), "fuel after automatic restoration")
+    return saved
 
 
 def candidate_case(folder, mc, loader, package, manifest, legacy, report, deadline, result):
@@ -159,23 +161,53 @@ def candidate_case(folder, mc, loader, package, manifest, legacy, report, deadli
             marker_ready(server, x)
         server.sprint(160)
         result["restart"] = verify_entities(server, original, range(12), native=True)
+        server.commands("save-all flush")
+        accepted = verify_disk(folder, original)
+        result["verified_bindings_and_fuel"] = len(accepted)
+        # The packaged progression suite creates live combatants in the origin chunks.
+        # The away-from-spawn, peaceful migration world has no player to load them.
+        server.commands("difficulty normal", "forceload add 0 0 47 47")
+        for x, z in ((8, 8), (22, 8), (17, 16), (40, 40)):
+            tag = f"qa_skill_ready_{x}_{z}"
+            until = time.monotonic() + 15
+            while "EW_SKILL_CHUNK" not in server.commands(f"execute if loaded {x} 96 {z} run say EW_SKILL_CHUNK"):
+                if time.monotonic() > until:
+                    raise TimeoutError(f"Progression fixture chunk not ready: {x}, {z}")
+                time.sleep(.2)
+            server.commands(f'summon minecraft:marker {x} 96 {z} {{Tags:["{tag}"]}}')
+            while server.count(f"@e[type=marker,tag={tag}]") != 1:
+                if time.monotonic() > until:
+                    raise TimeoutError(f"Progression fixture section not ready: {x}, {z}")
+                time.sleep(.2)
+            server.commands(f"kill @e[type=marker,tag={tag}]")
         offset = server.log.stat().st_size
         server.send(["echo_warrior progression_selftest"])
         output, match = server.wait(offset, r"\[EchoProgressionSelfTest\] (PASS|FAIL)", 60)
         result["packaged_follow_and_save_guard"] = "FOLLOW SAFETY SELFTEST PASSED heroes=6" in output
         if match[1] != "PASS" or not result["packaged_follow_and_save_guard"]:
             raise AssertionError(f"Packaged progression and follow guard failed: {server.log}")
-    verify_disk(folder, original)
-    result["verified_bindings_and_fuel"] = 12
+    # The independent accessory suite registers its own summoners. Audit our original
+    # twelve again after shutdown; the exact global count was checked before running it.
+    final = read_rows(folder)
+    result["additional_progression_fixtures"] = len(set(final) - set(accepted))
+    edges.expect({sid for sid, row in final.items() if row.get("active")}, set(accepted),
+                 "active bindings after the progression suite")
+    for sid, prior in accepted.items():
+        for field in ("entity_id", "generation", "controller_id", "active", "chunk_entity"):
+            edges.expect(final[sid][field], prior[field], f"post-self-test {field}")
+        edges.expect(fuel(final[sid]), fuel(prior), "original binding fuel after final save")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run")
     parser.add_argument("package", type=Path, help="verified four-JAR bundle extracted on FOXY")
+    parser.add_argument("--legacy-run", help="reuse the two normally stopped official seed worlds from a previous run")
     args = parser.parse_args()
     if os.environ.get("COMPUTERNAME") != "FOXY-NODE" or not re.fullmatch(r"edge-\d{8}T\d{6}Z", args.run):
         raise ValueError("Requires FOXY-NODE and a new run ID")
+    if args.legacy_run and not re.fullmatch(r"edge-\d{8}T\d{6}Z", args.legacy_run):
+        raise ValueError("Invalid legacy run ID")
     manifest = {name: h for h, name in (line.split() for line in (args.package / "SHA256SUMS.txt").read_text().splitlines())}
     root, report = edges.GAMES / args.run, edges.REPORTS / args.run
     root.mkdir()
@@ -198,7 +230,21 @@ def main():
                 old = root / f"{mc}-official"
                 state["current"] = old.name
                 save()
-                state["legacy"][mc] = make_old_save(old, mc, report, deadline)
+                if args.legacy_run:
+                    old = edges.GAMES / args.legacy_run / old.name
+                    source_report = edges.REPORTS / args.legacy_run
+                    prior = json.loads((source_report / "status.json").read_text(encoding="utf-8"))
+                    artifacts = prior["legacy"][mc]
+                    edges.expect(artifacts, {p.name: edges.checksum(p) for p in (old / "mods").glob("*.jar")}, "seed mods")
+                    edges.expect(artifacts[f"echo-warrior-fabric-{mc}-0.4.2.jar"], HASHES[mc, "fabric"]["control"], "release hash")
+                    edges.require_normal_save((source_report / f"{mc}-official.log").read_text(encoding="utf-8"),
+                                              old / "world", mc, 0)
+                    edges.verify_saved(old, rows())
+                    edges.expect(markers(old), [False] * 12, "unmigrated official world")
+                    state["legacy"][mc] = artifacts
+                    state["legacy_run"] = args.legacy_run
+                else:
+                    state["legacy"][mc] = make_old_save(old, mc, report, deadline)
                 for loader in ("fabric", "neoforge"):
                     folder = root / f"{mc}-{loader}"
                     state["current"] = folder.name
