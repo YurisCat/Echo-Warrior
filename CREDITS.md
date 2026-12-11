@@ -38,8 +38,8 @@ by Patch and Hugo Duprez. The original effect drawings are in
 `scripts/asset-tools/generate-viking-pixelfx.mjs`. The forked hammer arcs use
 the PixelFX lightning brushes in `scripts/asset-tools/generate-hammer-arc.mjs`.
 
-Echo Warrior is built for Fabric and uses Fabric API, GeckoLib, and
-SmartBrainLib. Those projects and Minecraft retain their respective ownership
+Echo Warrior uses GeckoLib and, on Fabric, Fabric API. Earlier releases used
+SmartBrainLib for companion AI. These projects and Minecraft retain their respective ownership
 and license terms. Historical references and museum materials cited by the
 knowledge pages remain the property of their respective institutions and
 rightsholders; the project does not relicense them.

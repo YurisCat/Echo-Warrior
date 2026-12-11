@@ -1,4 +1,4 @@
-"""Boot a released server and two candidate sessions on a private copy of one populated QA world."""
+"""Verify removal of SBL, a second start and optional modpack coexistence on a populated QA save."""
 
 import argparse
 import hashlib
@@ -106,12 +106,14 @@ def main():
     mod = case / "mods/echo-warrior-under-test.jar"
     report = {"old": args.old_sha, "candidate": args.candidate_sha, "boots": []}
     try:
-        for label in ("released-with-sbl", "candidate-without-sbl", "candidate-restart"):
+        for label in ("released-with-sbl", "candidate-without-sbl", "candidate-restart", "candidate-with-sbl"):
             if label == "released-with-sbl":
                 shutil.copy2(args.old, mod)
             elif label == "candidate-without-sbl":
                 sbl.unlink()  # Only the copied dependency in the fresh test instance.
                 shutil.copy2(args.candidate, mod)
+            elif label == "candidate-with-sbl":
+                shutil.copy2(fixture / "mods" / sbl.name, sbl)
             boot(case, args.java.resolve(), command, world, args.minecraft, label)
             current = bindings(world, modern)
             if current != before:

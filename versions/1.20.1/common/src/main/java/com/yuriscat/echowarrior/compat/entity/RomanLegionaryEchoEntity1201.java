@@ -1336,15 +1336,11 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         LivingEntity current = this.getTarget();
         if (selected != null && this.hasLineOfSight(selected)) {
             this.targetLastSeenAt = now;
-        } else if (selected == null && current != null && current.isAlive() && canAttack(current)
+        } else if (selected == null && canRetainCombatTarget(current)
                 && now - this.targetLastSeenAt <= 40L) {
             selected = current;
         }
-        if (selected == null) {
-            this.setTarget(null);
-        } else {
-            this.setTarget(selected);
-        }
+        this.setTarget(selected);
     }
 
     private LivingEntity selectProtectiveTarget(ServerLevel level, LivingEntity owner) {
@@ -1356,7 +1352,7 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         LivingEntity ownerTarget = EchoAssistPolicy1201.followsOwner(this) ? EchoCombatState1201.lastHostileTarget(owner) : null;
         if (isRecent(owner, owner.getLastHurtMobTimestamp()) && canProtectAgainst(ownerTarget)) return ownerTarget;
         LivingEntity current = this.getTarget();
-        if (canProtectAgainst(current)) return current;
+        if (canRetainCombatTarget(current)) return current;
         if (this.alertMode != ALERT_AGGRESSIVE) return null;
         double range = EchoAccessorySystem1201.proactiveRange(this, 16.0, this.activityMode == ACTIVITY_WAIT);
         AABB scanBox = this.activityMode == ACTIVITY_WAIT

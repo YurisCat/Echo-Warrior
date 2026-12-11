@@ -50,6 +50,7 @@ public final class EchoFollowSafetySelfTest1201 {
                     level.setBlock(pos, y == 95 ? Blocks.STONE.defaultBlockState()
                             : Blocks.AIR.defaultBlockState(), 2);
                 }
+            com.yuriscat.echowarrior.ai.EchoTargetRetentionSelfTest.run(level, roman, owner);
             for (String hero : List.of("roman_legionary", "aztec_warrior", "egyptian_archer",
                     "guandao_warrior", "japanese_samurai", "viking_berserker")) {
                 PathfinderMob mob = hero.equals("roman_legionary") ? roman : create(level, hero, fixtures);
