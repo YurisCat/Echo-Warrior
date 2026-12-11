@@ -1,0 +1,267 @@
+"""Run the three-mode 26.1.2 Fabric regression on FOXY's interactive desktop."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import time
+import traceback
+from types import SimpleNamespace
+
+from acceptance_263 import Acceptance, atomic, next_sequence, player_uuid
+
+
+GAMES = Path("D:/Games-Terminal/EchoWarrior")
+REPORTS = Path("D:/Artifacts-Terminal/Reports/EchoWarrior")
+SOURCES = Path("D:/Workspace-Terminal/EchoWarrior")
+TEMPLATE = "pet-acceptance-no-sbl-repeat-candidate-20261211T052827Z"
+RUNTIME = GAMES / "pet-main-20261211T044522Z-70696/fabric"
+JAR = "echo-warrior-fabric-26.1.2-0.4.2.jar"
+MODS = {
+    JAR: "a73e04a64c486a4007143ca6c480de0dbacd3b1b1f6f86a2271ef4e51607f6c5",
+    "fabric-api-0.155.2+26.1.2.jar": "7196f2d8700cf906676db98cc13cd4b98267c4ca4ba3e8c516e62070b21a5a3a",
+    "geckolib-fabric-26.1.2-5.5.2.jar": "3572efb3eb8aa199a323fca78398fdf84012babaece49da340de11d40f3aace5",
+}
+HEROES = ("roman_legionary", "aztec_warrior", "egyptian_archer")
+PREFIX = "reconnect"
+OWNER = "EchoPetOwner"
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def prepare_client(root, role, suffix=""):
+    source = GAMES / TEMPLATE / f"restart-fabric-{role}"
+    target = root / f"{PREFIX}-{role}{suffix}"
+    target.mkdir()
+    desc = json.loads((source / "launch.json").read_text(encoding="utf-8-sig"))
+    original = Path(desc["argument_file"])
+    if digest(original) != desc["argument_sha256"].lower() or desc["artifacts"] != MODS:
+        raise ValueError("Unexpected prepared client or artifact set")
+    args = original.read_text(encoding="utf-8")
+    for old, new in ((str(source).replace("\\", "\\\\"), str(target).replace("\\", "\\\\")),
+                     (str(source), str(target)), (source.as_posix(), target.as_posix())):
+        args = args.replace(old, new)
+    if target.name not in args or desc["multiplayer_server"] != "127.0.0.1:25671":
+        raise ValueError("Client must use its own game directory and the fixture's loopback server")
+    queue = target / "acceptance-queue"
+    queue.mkdir()
+    (target / "mods").mkdir()
+    for name, wanted in MODS.items():
+        copy = target / "mods" / name
+        shutil.copy2(source / "mods" / name, copy)
+        if digest(copy) != wanted:
+            raise ValueError(f"Client mod changed: {name}")
+    shutil.copy2(source / "options.txt", target / "options.txt")
+    argfile = target / "client-arguments.txt"
+    argfile.write_text(args, encoding="utf-8")
+    desc.update(argument_file=str(argfile), argument_sha256=digest(argfile),
+                run_directory=str(target), acceptance_queue=str(queue))
+    out = target / "launch.json"
+    atomic(out, desc)
+    return out
+
+
+def start_owner(root, owner, guest, log):
+    pair = owner.parent / "pair.json"
+    atomic(pair, {"run_root": str(root), "minecraft": "26.1.2", "server": "127.0.0.1:25671",
+                  "max_clients": 2, "launches": [{"path": str(p), "sha256": digest(p)} for p in (owner, guest)]})
+    atomic(root / (PREFIX + "-clients.json"), {"owner": owner.parent.name, "guest": guest.parent.name})
+    with log.open("w", encoding="utf-8") as stream:
+        return subprocess.Popen(
+            ["powershell.exe", "-NoProfile", "-File", str(SOURCES / TEMPLATE / "scripts/run-test-client.ps1"),
+             "-TargetVersion", "Current", "-Loader", "Fabric", "-Production", "-PreparedProductionLaunch",
+             str(owner), "-MultiplayerTestManifest", str(pair), "-AcceptancePlayer", OWNER],
+            stdout=stream, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
+
+
+def join(case, proc):
+    until = time.monotonic() + 100
+    while time.monotonic() < until:
+        if proc.poll() is not None:
+            raise RuntimeError(f"Client launcher exited {proc.returncode} before join")
+        if (f"{OWNER} joined the game" in case.console.read_text(encoding="utf-8")
+                and case.server([f"execute if entity @a[name={OWNER}] run say EW_OWNER_CONNECTED"]).find("EW_OWNER_CONNECTED") >= 0):
+            state = case.client("owner", {"action": "snapshot"}, timeout=40)
+            if state.get("connected") and state.get("player") == OWNER and state.get("uuid") == player_uuid(OWNER):
+                return state
+        time.sleep(.3)
+    raise TimeoutError("Expected owner did not join")
+
+
+def observe(case):
+    observations = {}
+    for mode, kind in enumerate(HEROES):
+        selector = f"@e[type=echo_warrior:{kind}_echo"
+        text = case.server([
+            f"execute store result score total ew_rejoin if entity {selector}]",
+            f"execute store result score near ew_rejoin if entity {selector},x=1032,y=64,z=40,distance=..30,nbt={{ActivityMode:{mode}}}]",
+            "scoreboard players get total ew_rejoin", "scoreboard players get near ew_rejoin"])
+        observations[kind] = {key: int(re.search(rf"{key} has (\d+) \[ew_rejoin\]", text)[1])
+                              for key in ("total", "near")}
+    return observations
+
+
+def ledger(case):
+    case.server(["save-all flush"])
+    rows = case.saved_data("echo_bindings")["bindings"]
+    out = {}
+    for row in rows:
+        relic = next(e["item"] for e in row["summoner_state"]["components"]["minecraft:container"] if e["slot"] == 7)
+        tag = relic["components"]["minecraft:custom_data"]
+        out[relic["id"]] = {"binding": row["summoner_id"], "controller": row["controller_id"],
+                            "active": row["active"], "mode": tag["EchoWarriorActivityMode"],
+                            "relic": tag["EchoWarriorRelicId"], "generation": row["generation"],
+                            "entity": row.get("entity_id")}
+    if len(rows) != 3 or len(out) != 3:
+        raise AssertionError("Expected precisely three player-created bindings")
+    return out
+
+
+def setup(case):
+    case.server(["difficulty peaceful", "forceload add 1008 16 1055 63", "scoreboard objectives add ew_rejoin dummy"])
+    until = time.monotonic() + 15
+    while "EW_ARENA_READY" not in case.server(["execute if loaded 1032 64 40 run say EW_ARENA_READY"]):
+        if time.monotonic() > until:
+            raise TimeoutError("Arena load")
+        time.sleep(.3)
+    case.server(["fill 1008 63 16 1055 63 63 stone", f"tp {OWNER} 1032.5 64 40.5",
+                 'summon armor_stand 1032 64 40 {Tags:["ew_rejoin_marker"],NoGravity:1b}'])
+    for mode, kind in enumerate(HEROES):
+        case.server([f"item replace entity {OWNER} hotbar.{mode} with echo_warrior:test_echo_summoner"
+                     '[minecraft:custom_data={EchoWarriorFuel:1000},minecraft:container='
+                     f'[{{slot:7,item:{{id:"echo_warrior:{kind}_relic",count:1}}}}]]'])
+        case.menu_slot(mode)
+        case.press(0)
+        case.hero_set(mode + 1)
+        case.close()
+        if mode:
+            case.menu_slot(mode)
+            case.press(10 + mode)
+            case.close()
+    case.client_barrier("owner")
+    before = observe(case)
+    if any(v != {"total": 1, "near": 1} for v in before.values()):
+        raise AssertionError(f"Invalid menu setup: {before}")
+    return before
+
+
+def run(run_id):
+    root, report = GAMES / run_id, REPORTS / run_id
+    root.mkdir()
+    report.mkdir()
+    started = time.monotonic()
+    status = {"state": "running", "run": run_id, "artifacts": MODS}
+
+    def phase(name):
+        status["phase"] = name
+        status["seconds"] = round(time.monotonic() - started, 1)
+        atomic(report / "result.json", status)
+
+    worker = client = None
+    owner = None
+    case = Acceptance(SimpleNamespace(root=root, prefix=PREFIX, phase="three-modes", attempt=1,
+                                      loader="fabric", legacy_minecraft="26.1.2", legacy_version="0.4.2",
+                                      target_minecraft="26.1.2"))
+    try:
+        phase("prepare")
+        owner = prepare_client(root, "owner")
+        guest = prepare_client(root, "guest")  # Launcher validates both descriptors; only owner starts.
+        candidate = GAMES / TEMPLATE / "restart-fabric-owner/mods" / JAR
+        with (report / "server-worker.log").open("w", encoding="utf-8") as stream:
+            worker = subprocess.Popen([sys.executable, str(SOURCES / TEMPLATE / "scripts/pet-acceptance-server.py"),
+                                       "--source-runtime", str(RUNTIME), "--root", str(case.server_root),
+                                       "--echo-jar", str(candidate), "--loader", "fabric", "--minecraft", "26.1.2",
+                                       "--java", "D:/Tools-Terminal/EchoWarrior/jdk-25/bin/java.exe"],
+                                      stdout=stream, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
+        until = time.monotonic() + 100
+        while not (case.server_root / "acceptance-server-state.json").is_file() or case.server_state()["state"] != "ready":
+            if worker.poll() is not None or time.monotonic() > until:
+                raise RuntimeError("Server not ready")
+            time.sleep(.3)
+        if case.server_state()["artifacts"] != MODS:
+            raise ValueError("Wrong server artifact set")
+        phase("first-login")
+        client = start_owner(root, owner, guest, report / "first-launch.log")
+        join(case, client)
+        phase("summoner-menus")
+        status["before_logout"] = setup(case)
+        before = status["bindings_before"] = ledger(case)
+        phase("logout")
+        case.client("owner", {"action": "stop"})
+        if client.wait(timeout=50) != 0:
+            raise RuntimeError("First client did not exit cleanly")
+        if "EW_OWNER_OFFLINE" not in case.server([f"execute unless entity @a[name={OWNER}] run say EW_OWNER_OFFLINE"]):
+            raise AssertionError("Owner still online")
+        status["offline_still_loaded"] = observe(case)
+        phase("unload-with-owner-offline")
+        case.server(["forceload remove 1008 16 1055 63"])
+        until = time.monotonic() + 35
+        while "EW_AREA_UNLOADED" not in case.server(["execute unless loaded 1032 64 40 run say EW_AREA_UNLOADED"]):
+            if time.monotonic() > until:
+                raise TimeoutError("Player's arena was never unloaded")
+            time.sleep(.4)
+        phase("second-login")
+        owner = prepare_client(root, "owner", "-second")
+        client = start_owner(root, owner, guest, report / "second-launch.log")
+        second = join(case, client)
+        status["returning_player"] = second["uuid"]
+        until = time.monotonic() + 18
+        while "EW_RELOADED" not in case.server(["execute if entity @e[type=armor_stand,tag=ew_rejoin_marker] run say EW_RELOADED"]):
+            if time.monotonic() > until:
+                raise TimeoutError("World did not restore the vanilla reference")
+            time.sleep(.3)
+        observations = []
+        for _ in range(3):
+            time.sleep(1)
+            observations.append(observe(case))
+        status["after_rejoin"] = observations
+        status["client_visible_heroes"] = [e["type"] for e in case.heroes(case.snapshot())]
+        after = status["bindings_after"] = ledger(case)
+        for mode, kind in enumerate(HEROES):
+            key = f"echo_warrior:{kind}_relic"
+            for field in ("binding", "relic", "mode", "controller", "active"):
+                if before[key][field] != after[key][field]:
+                    raise AssertionError(f"{key}: changed {field}")
+            if after[key]["mode"] != mode or after[key]["controller"] != player_uuid(OWNER) or not after[key]["active"]:
+                raise AssertionError(f"{key}: invalid binding after reconnect")
+        status["checks"] = {kind: all(sample[kind] == {"near": 1, "total": 1} for sample in observations)
+                            for kind in HEROES}
+        status["state"] = "passed" if all(status["checks"].values()) else "gameplay-failed"
+    except Exception:
+        status.update(state="fixture-error", error=traceback.format_exc())
+    finally:
+        try:
+            if client and client.poll() is None:
+                q = owner.parent / "acceptance-queue"
+                atomic(q / f"{next_sequence(q):05d}.json", {"action": "stop"})
+                if client.wait(timeout=45) != 0:
+                    raise RuntimeError("Client cleanup failed")
+        finally:
+            if worker and worker.poll() is None:
+                control = case.control
+                if control.is_dir():
+                    atomic(control / f"{next_sequence(control):05d}.json", {"commands": ["stop"]})
+                worker.wait(timeout=60)
+            if (case.server_root / "acceptance-server-state.json").exists():
+                status["normal_server_save"] = case.server_state().get("normal_save", False)
+            if case.console.is_file():
+                shutil.copy2(case.console, report / "server-console.log")
+            phase("finished")
+    return status["state"] == "passed" and status.get("normal_server_save")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run_id")
+    args = parser.parse_args()
+    if os.environ.get("COMPUTERNAME") != "FOXY-NODE" or not re.fullmatch(r"rejoin-\d{8}T\d{6}Z", args.run_id):
+        raise SystemExit("Requires FOXY-NODE and a fresh rejoin-YYYYMMDDTHHMMSSZ ID")
+    sys.exit(0 if run(args.run_id) else 1)

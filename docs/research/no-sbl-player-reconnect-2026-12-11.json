@@ -1,0 +1,151 @@
+{
+  "state": "gameplay-failed",
+  "run": "rejoin-20261211T133810Z",
+  "artifacts": {
+    "echo-warrior-fabric-26.1.2-0.4.2.jar": "a73e04a64c486a4007143ca6c480de0dbacd3b1b1f6f86a2271ef4e51607f6c5",
+    "fabric-api-0.155.2+26.1.2.jar": "7196f2d8700cf906676db98cc13cd4b98267c4ca4ba3e8c516e62070b21a5a3a",
+    "geckolib-fabric-26.1.2-5.5.2.jar": "3572efb3eb8aa199a323fca78398fdf84012babaece49da340de11d40f3aace5"
+  },
+  "phase": "finished",
+  "seconds": 66.2,
+  "before_logout": {
+    "roman_legionary": {
+      "total": 1,
+      "near": 1
+    },
+    "aztec_warrior": {
+      "total": 1,
+      "near": 1
+    },
+    "egyptian_archer": {
+      "total": 1,
+      "near": 1
+    }
+  },
+  "bindings_before": {
+    "echo_warrior:roman_legionary_relic": {
+      "binding": "3102fe49-179e-42fa-b69e-6a41fd7f339a",
+      "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+      "active": 1,
+      "mode": 0,
+      "relic": "93df65c2-ec0f-4937-a55a-25acebcb5796",
+      "generation": 1,
+      "entity": "4b6b15ed-4777-437a-aeb5-93c7114bb8da"
+    },
+    "echo_warrior:egyptian_archer_relic": {
+      "binding": "a7fda2db-283e-45db-9ccd-ba93c6a1c540",
+      "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+      "active": 1,
+      "mode": 2,
+      "relic": "328e5596-04ad-4c03-8503-ae5936acdaf3",
+      "generation": 1,
+      "entity": "03b232b0-6e56-4f54-a862-69f35fdfc4b7"
+    },
+    "echo_warrior:aztec_warrior_relic": {
+      "binding": "3a9f8613-7613-4af2-a99a-e651b15011d8",
+      "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+      "active": 1,
+      "mode": 1,
+      "relic": "628182d0-7aa7-45c5-9793-a0343db023ee",
+      "generation": 1,
+      "entity": "8f05b36f-bff4-4add-b4c3-bf0a5ceacce6"
+    }
+  },
+  "offline_still_loaded": {
+    "roman_legionary": {
+      "total": 1,
+      "near": 1
+    },
+    "aztec_warrior": {
+      "total": 1,
+      "near": 1
+    },
+    "egyptian_archer": {
+      "total": 1,
+      "near": 1
+    }
+  },
+  "returning_player": "dab15ffd-8811-3921-854c-556812241d2b",
+  "after_rejoin": [
+    {
+      "roman_legionary": {
+        "total": 1,
+        "near": 1
+      },
+      "aztec_warrior": {
+        "total": 0,
+        "near": 0
+      },
+      "egyptian_archer": {
+        "total": 0,
+        "near": 0
+      }
+    },
+    {
+      "roman_legionary": {
+        "total": 1,
+        "near": 1
+      },
+      "aztec_warrior": {
+        "total": 0,
+        "near": 0
+      },
+      "egyptian_archer": {
+        "total": 0,
+        "near": 0
+      }
+    },
+    {
+      "roman_legionary": {
+        "total": 1,
+        "near": 1
+      },
+      "aztec_warrior": {
+        "total": 0,
+        "near": 0
+      },
+      "egyptian_archer": {
+        "total": 0,
+        "near": 0
+      }
+    }
+  ],
+  "client_visible_heroes": [
+    "echo_warrior:roman_legionary_echo"
+  ],
+  "bindings_after": {
+    "echo_warrior:roman_legionary_relic": {
+      "binding": "3102fe49-179e-42fa-b69e-6a41fd7f339a",
+      "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+      "active": 1,
+      "mode": 0,
+      "relic": "93df65c2-ec0f-4937-a55a-25acebcb5796",
+      "generation": 2,
+      "entity": "cdc2c208-1f6c-4334-86f5-c0cb389f0fe2"
+    },
+    "echo_warrior:egyptian_archer_relic": {
+      "binding": "a7fda2db-283e-45db-9ccd-ba93c6a1c540",
+      "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+      "active": 1,
+      "mode": 2,
+      "relic": "328e5596-04ad-4c03-8503-ae5936acdaf3",
+      "generation": 1,
+      "entity": "03b232b0-6e56-4f54-a862-69f35fdfc4b7"
+    },
+    "echo_warrior:aztec_warrior_relic": {
+      "binding": "3a9f8613-7613-4af2-a99a-e651b15011d8",
+      "controller": "dab15ffd-8811-3921-854c-556812241d2b",
+      "active": 1,
+      "mode": 1,
+      "relic": "628182d0-7aa7-45c5-9793-a0343db023ee",
+      "generation": 1,
+      "entity": "8f05b36f-bff4-4add-b4c3-bf0a5ceacce6"
+    }
+  },
+  "checks": {
+    "roman_legionary": true,
+    "aztec_warrior": false,
+    "egyptian_archer": false
+  },
+  "normal_server_save": true
+}
