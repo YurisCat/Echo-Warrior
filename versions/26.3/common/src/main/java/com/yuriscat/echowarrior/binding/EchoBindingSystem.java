@@ -8,9 +8,13 @@ import com.yuriscat.echowarrior.item.EchoRelicState;
 import com.yuriscat.echowarrior.item.SummonerStackContents;
 import com.yuriscat.echowarrior.item.SummonerFuel;
 import com.yuriscat.echowarrior.item.TestEchoSummonerItem;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,6 +22,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.ChunkPos;
 
 import java.util.HashMap;
 import java.util.List;
@@ -27,6 +32,7 @@ import java.util.UUID;
 /** Runtime coordinator for persistent Echo bindings. */
 public final class EchoBindingSystem {
 	private static final long PERFORMANCE_WARNING_COOLDOWN_MILLIS = 60L * 60L * 1000L;
+	private static final int LEGACY_RESTORES_PER_SECOND = 4;
 	private static final Map<UUID, PhysicalLocation> CANONICAL_PHYSICAL_LOCATIONS = new HashMap<>();
 
 	private EchoBindingSystem() {
@@ -175,6 +181,7 @@ public final class EchoBindingSystem {
 		binding.setGeneration(binding.generation() + 1L);
 		binding.setEntityId(entity.getUUID());
 		binding.setActive(true);
+		binding.useChunkEntityStorage();
 		binding.setSnapshot(snapshot(entity));
 		data.changedState(binding);
 		synchronizeVisibleCopies(level.getServer(), binding);
@@ -185,6 +192,7 @@ public final class EchoBindingSystem {
 			LivingEntity entity) {
 		EchoBindingSavedData data = EchoBindingSavedData.get(controller.level().getServer());
 		binding.setEntityId(entity.getUUID());
+		binding.useChunkEntityStorage();
 		binding.setSnapshot(snapshot(entity));
 		data.changed(binding);
 	}
@@ -202,6 +210,7 @@ public final class EchoBindingSystem {
 				|| !binding.entityId().equals(entity.getUUID())
 				|| binding.generation() != echo.getBindingGeneration()) return false;
 		if (entity.tickCount % 20 == 0) {
+			binding.useChunkEntityStorage();
 			PetCollarCompat.capture(entity);
 			binding.setSnapshot(snapshot(entity));
 			data.changed(binding);
@@ -214,7 +223,7 @@ public final class EchoBindingSystem {
 		if (binding == null || !binding.active() || binding.entityId() == null) return null;
 		for (ServerLevel level : server.getAllLevels()) {
 			Entity entity = level.getEntity(binding.entityId());
-			if (entity instanceof EchoWarriorEntity echo && echo.livingEntity().isAlive()
+			if (entity instanceof EchoWarriorEntity echo && summonerId.equals(echo.getSummonerUuid()) && echo.livingEntity().isAlive()
 					&& echo.getBindingGeneration() == binding.generation()) return echo;
 		}
 		return null;
@@ -236,12 +245,13 @@ public final class EchoBindingSystem {
 	}
 
 	public static void terminate(MinecraftServer server, EchoWarriorEntity echo, String reason) {
-		PetCollarCompat.capture(echo.livingEntity());
 		UUID summonerId = echo.getSummonerUuid();
 		if (summonerId == null) return;
 		EchoBindingSavedData data = EchoBindingSavedData.get(server);
 		EchoBindingSavedData.Binding binding = data.get(summonerId);
-		if (binding == null || !binding.active() || binding.generation() != echo.getBindingGeneration()) return;
+		if (binding == null || !binding.active() || binding.generation() != echo.getBindingGeneration()
+				|| !echo.livingEntity().getUUID().equals(binding.entityId())) return;
+		PetCollarCompat.capture(echo.livingEntity());
 		binding.setSnapshot(snapshot(echo.livingEntity()));
 		binding.setGeneration(binding.generation() + 1L);
 		binding.setActive(false);
@@ -316,10 +326,16 @@ public final class EchoBindingSystem {
 
 	public static void tick(MinecraftServer server) {
 		if (server.getTickCount() % 10 != 0) return;
+		int restoresRemaining = server.getTickCount() % 20 == 0 ? LEGACY_RESTORES_PER_SECOND : 0;
 		for (EchoBindingSavedData.Binding binding : EchoBindingSavedData.get(server).bindings()) {
 			if (!binding.active() || binding.controllerId() == null) continue;
 			ItemStack relic = TestEchoSummonerItem.relicStack(binding.summonerState());
-			if (relic.isEmpty() || EchoRelicState.activityMode(relic) != EchoRelicState.ActivityMode.FOLLOW) continue;
+			if (relic.isEmpty()) continue;
+			if (EchoRelicState.activityMode(relic) != EchoRelicState.ActivityMode.FOLLOW) {
+				if (restoresRemaining > 0 && !binding.hasChunkEntityStorage()
+						&& restoreLegacyStationaryEcho(server, binding, relic)) restoresRemaining--;
+				continue;
+			}
 			ServerPlayer controller = server.getPlayerList().getPlayer(binding.controllerId());
 			if (controller == null || !controller.isAlive() || controller.isSpectator()) continue;
 			EchoWarriorEntity loaded = findLoadedSpirit(server, binding.summonerId());
@@ -335,6 +351,22 @@ public final class EchoBindingSystem {
 				TestEchoSummonerItem.reconstructFromBinding(controller, binding);
 			}
 		}
+	}
+
+	/** Older versions saved the binding and location, but omitted the hero from chunk entity storage. */
+	private static boolean restoreLegacyStationaryEcho(MinecraftServer server, EchoBindingSavedData.Binding binding, ItemStack relic) {
+		EchoBindingSavedData.Snapshot snapshot = binding.snapshot();
+		if (binding.entityId() == null || snapshot.dimension().isEmpty() || !(snapshot.health() > 0)
+				|| !Double.isFinite(snapshot.x()) || !Double.isFinite(snapshot.y()) || !Double.isFinite(snapshot.z())) return false;
+		Identifier id = Identifier.tryParse(snapshot.dimension());
+		ServerLevel level = id == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
+		BlockPos pos = BlockPos.containing(snapshot.x(), snapshot.y(), snapshot.z());
+		if (level == null || !level.isInWorldBounds(pos) || !level.areEntitiesActuallyLoadedAndTicking(ChunkPos.containing(pos))) return false;
+		if (findLoadedSpirit(server, binding.summonerId()) == null
+				&& (level.getEntity(binding.entityId()) != null || !TestEchoSummonerItem.restoreAtSavedPosition(level, binding, relic))) return false;
+		binding.useChunkEntityStorage();
+		EchoBindingSavedData.get(server).setDirty();
+		return true;
 	}
 
 	private static void synchronizeInventory(ServerPlayer player) {

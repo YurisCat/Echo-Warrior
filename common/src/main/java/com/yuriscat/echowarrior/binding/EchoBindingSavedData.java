@@ -110,7 +110,8 @@ public final class EchoBindingSavedData extends SavedData {
 				Codec.LONG.optionalFieldOf("state_revision", 0L).forGetter(binding -> binding.stateRevision),
 				Snapshot.CODEC.optionalFieldOf("snapshot", Snapshot.EMPTY).forGetter(binding -> binding.snapshot),
 				Codec.LONG.optionalFieldOf("hammer_ready", 0L).forGetter(binding -> binding.hammerReady),
-				Codec.LONG.optionalFieldOf("brooch_ready", 0L).forGetter(binding -> binding.broochReady)
+				Codec.LONG.optionalFieldOf("brooch_ready", 0L).forGetter(binding -> binding.broochReady),
+				Codec.BOOL.optionalFieldOf("chunk_entity", false).forGetter(binding -> binding.chunkEntity)
 		).apply(instance, Binding::new));
 
 		private final UUID summonerId;
@@ -124,6 +125,7 @@ public final class EchoBindingSavedData extends SavedData {
 		private Snapshot snapshot;
 		private long hammerReady;
 		private long broochReady;
+		private boolean chunkEntity;
 
 		private Binding(
 				UUID summonerId,
@@ -134,7 +136,7 @@ public final class EchoBindingSavedData extends SavedData {
 				boolean active,
 				long revision,
 				long stateRevision,
-				Snapshot snapshot, long hammerReady, long broochReady
+				Snapshot snapshot, long hammerReady, long broochReady, boolean chunkEntity
 		) {
 			this.summonerId = summonerId;
 			this.summonerState = summonerState.copy();
@@ -147,11 +149,12 @@ public final class EchoBindingSavedData extends SavedData {
 			this.snapshot = snapshot;
 			this.hammerReady = hammerReady;
 			this.broochReady = broochReady;
+			this.chunkEntity = chunkEntity;
 		}
 
 		private static Binding create(UUID summonerId, ItemStack initialState) {
 			return new Binding(summonerId, initialState.copy(), Optional.empty(), Optional.empty(),
-					0L, false, 0L, 0L, Snapshot.EMPTY, 0L, 0L);
+					0L, false, 0L, 0L, Snapshot.EMPTY, 0L, 0L, true);
 		}
 
 		public long hammerReady() { return hammerReady; }
@@ -171,6 +174,8 @@ public final class EchoBindingSavedData extends SavedData {
 
 		void setSummonerState(ItemStack state) { this.summonerState = state.copy(); }
 		void setControllerId(UUID controllerId) { this.controllerId = controllerId; }
+		boolean hasChunkEntityStorage() { return chunkEntity; }
+		void useChunkEntityStorage() { chunkEntity = true; }
 		void setEntityId(UUID entityId) { this.entityId = entityId; }
 		void setGeneration(long generation) { this.generation = Math.max(0L, generation); }
 		void setActive(boolean active) { this.active = active; }

@@ -13,6 +13,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -490,6 +491,27 @@ public final class TestEchoSummonerItem extends Item {
 		entity.setYBodyRot(yaw);
 		entity.setYHeadRot(yaw);
 		spirit.bindTo(controller, binding.summonerId());
+		if (!restoreSnapshotAndAdd(level, binding, spirit, relic)) return false;
+		EchoBindingSystem.attachReconstructedEntity(controller, binding, entity);
+		level.sendParticles(ParticleTypes.SOUL, entity.getX(), entity.getY() + 1.0, entity.getZ(),
+				16, 0.3, 0.6, 0.3, 0.01);
+		return true;
+	}
+
+	public static boolean restoreAtSavedPosition(ServerLevel level, EchoBindingSavedData.Binding binding, ItemStack relic) {
+		EchoWarriorEntity spirit = createSpirit(level, relic);
+		if (spirit == null) return false;
+		LivingEntity entity = spirit.livingEntity();
+		EchoBindingSavedData.Snapshot snapshot = binding.snapshot();
+		entity.setUUID(binding.entityId());
+		entity.snapTo(snapshot.x(), snapshot.y(), snapshot.z(), 0, 0);
+		spirit.bindTo(EntityReference.of(binding.controllerId()), binding.summonerId());
+		return restoreSnapshotAndAdd(level, binding, spirit, relic);
+	}
+
+	private static boolean restoreSnapshotAndAdd(ServerLevel level, EchoBindingSavedData.Binding binding,
+			EchoWarriorEntity spirit, ItemStack relic) {
+		LivingEntity entity = spirit.livingEntity();
 		spirit.setBindingGeneration(binding.generation());
 		spirit.readMigrationState(binding.snapshot().migrationState());
 		spirit.applyRelicState(relic, true);
@@ -501,11 +523,7 @@ public final class TestEchoSummonerItem extends Item {
 		entity.setRemainingFireTicks(Math.max(0, snapshot.remainingFireTicks()));
 		entity.setTicksFrozen(Math.max(0, snapshot.ticksFrozen()));
 		entity.setAirSupply(snapshot.airSupply());
-		if (!level.addFreshEntity(entity)) return false;
-		EchoBindingSystem.attachReconstructedEntity(controller, binding, entity);
-		level.sendParticles(ParticleTypes.SOUL, entity.getX(), entity.getY() + 1.0, entity.getZ(),
-				16, 0.3, 0.6, 0.3, 0.01);
-		return true;
+		return level.addFreshEntity(entity);
 	}
 
 	private static void setSpiritId(ItemStack stack, UUID spiritId) {

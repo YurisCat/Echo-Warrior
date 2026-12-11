@@ -28,7 +28,6 @@ public final class ModEntities {
 					.sized(0.75F, 1.95F)
 					.eyeHeight(1.75F)
 					.noLootTable()
-					.noSave()
 					.clientTrackingRange(10)
 	);
 	public static final EntityType<AztecWarriorEchoEntity> AZTEC_WARRIOR_ECHO = register(
@@ -37,7 +36,6 @@ public final class ModEntities {
 					.sized(0.8F, 2.0F)
 					.eyeHeight(1.78F)
 					.noLootTable()
-					.noSave()
 					.clientTrackingRange(10)
 	);
 	public static final EntityType<EgyptianArcherEchoEntity> EGYPTIAN_ARCHER_ECHO = register(
@@ -46,7 +44,6 @@ public final class ModEntities {
 					.sized(0.75F, 1.95F)
 					.eyeHeight(1.74F)
 					.noLootTable()
-					.noSave()
 					.clientTrackingRange(10)
 	);
 	public static final EntityType<GuandaoWarriorEchoEntity> GUANDAO_WARRIOR_ECHO = register(
@@ -55,7 +52,6 @@ public final class ModEntities {
 					.sized(0.85F, 2.1F)
 					.eyeHeight(1.85F)
 					.noLootTable()
-					.noSave()
 					.clientTrackingRange(10)
 	);
 	public static final EntityType<JapaneseSamuraiEchoEntity> JAPANESE_SAMURAI_ECHO = register(
@@ -64,7 +60,6 @@ public final class ModEntities {
 					.sized(0.75F, 1.95F)
 					.eyeHeight(1.75F)
 					.noLootTable()
-					.noSave()
 					.clientTrackingRange(10)
 	);
 	public static final EntityType<VikingBerserkerEchoEntity> VIKING_BERSERKER_ECHO = register(
@@ -73,7 +68,6 @@ public final class ModEntities {
 					.sized(0.75F, 1.95F)
 					.eyeHeight(1.60F)
 					.noLootTable()
-					.noSave()
 					.clientTrackingRange(10)
 	);
 	public static final EntityType<EgyptianArcherArrowEntity> EGYPTIAN_ARCHER_ARROW = register(

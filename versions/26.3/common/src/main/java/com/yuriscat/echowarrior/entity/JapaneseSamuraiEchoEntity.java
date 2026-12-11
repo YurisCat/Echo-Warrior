@@ -1270,10 +1270,15 @@ public final class JapaneseSamuraiEchoEntity extends PathfinderMob
 	}
 
 	@Override
-	public void bindTo(Player owner, UUID summonerUuid) {
-		this.ownerReference = EntityReference.of(owner);
+	public void bindTo(EntityReference<LivingEntity> owner, UUID summonerUuid) {
+		this.ownerReference = owner;
 		this.summonerUuid = summonerUuid;
 		this.activityAnchor = this.position();
+	}
+
+	@Override
+	public void bindTo(Player owner, UUID summonerUuid) {
+		EchoWarriorEntity.super.bindTo(owner, summonerUuid);
 		this.visualBehavior.bindTo(owner);
 	}
 

@@ -9,11 +9,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -102,12 +105,15 @@ public final class EchoFollowSafetySelfTest {
                 // Mode changes must also stop the already-created follow callback.
                 for (var mode : List.of(EchoRelicState.ActivityMode.WAIT, EchoRelicState.ActivityMode.WANDER)) {
                     EchoRelicState.setActivityMode(relic, mode);
-                    echo.applyRelicState(relic, false);
+                    echo.applyRelicState(relic, true);
                     check(!echo.shouldFollowOwner(), hero + " respects " + mode);
                     follow.run();
                     check(mob.position().equals(before), hero + " no teleport in " + mode);
+                    checkChunkSave(level, hero, mode, mob, fixtures);
                 }
             }
+            check(!com.yuriscat.echowarrior.ModEntities.EGYPTIAN_ARCHER_ARROW.canSerialize(),
+                    "transient archer shot must not resume after chunk reload");
             org.slf4j.LoggerFactory.getLogger("echo_warrior").info(
                     "FOLLOW SAFETY SELFTEST PASSED heroes=6 boundary=grounded hover=wait flight=surface fall=reset unsafe=stay modes=guarded");
         } catch (ReflectiveOperationException ex) {
@@ -130,6 +136,32 @@ public final class EchoFollowSafetySelfTest {
         }
         var follow = com.yuriscat.echowarrior.ai.EchoGoalFixture.installed(mob, EchoFollowOwner.class);
         return () -> follow.follow(owner, false);
+    }
+
+    private static void checkChunkSave(ServerLevel level, String hero, EchoRelicState.ActivityMode mode,
+            PathfinderMob mob, List<PathfinderMob> fixtures) {
+        EchoWarriorEntity echo = (EchoWarriorEntity)mob;
+        echo.setBindingGeneration(17);
+        var anchor = mob.position();
+        mob.setPos(anchor.add(3.0, 0.0, 2.0));
+        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        check(mob.save(output), hero + " refused vanilla entity storage");
+        mob.setPos(anchor);
+        var saved = output.buildResult();
+        var copy = create(level, hero, fixtures);
+        copy.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        var restored = (EchoWarriorEntity)copy;
+        check(copy.getUUID().equals(mob.getUUID()) && echo.getOwnerUuid().equals(restored.getOwnerUuid())
+                && echo.getSummonerUuid().equals(restored.getSummonerUuid()) && restored.getBindingGeneration() == 17,
+                hero + " lost binding identity on reload");
+        var second = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        check(copy.save(second), hero + " refused second save");
+        var roundTrip = second.buildResult();
+        check(roundTrip.getIntOr("ActivityMode", -1) == mode.ordinal(), hero + " lost activity mode");
+        check(roundTrip.getDoubleOr("ActivityAnchorX", Double.NaN) == anchor.x
+                && roundTrip.getDoubleOr("ActivityAnchorY", Double.NaN) == anchor.y
+                && roundTrip.getDoubleOr("ActivityAnchorZ", Double.NaN) == anchor.z,
+                hero + " lost the anchor while displaced");
     }
 
     private static PathfinderMob create(ServerLevel level, String hero, List<PathfinderMob> fixtures) {

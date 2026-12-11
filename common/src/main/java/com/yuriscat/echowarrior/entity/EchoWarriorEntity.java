@@ -6,6 +6,7 @@ import com.yuriscat.echowarrior.item.EchoAccessorySystem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
@@ -40,7 +41,11 @@ public interface EchoWarriorEntity extends OwnableEntity {
 	default void readMigrationState(CompoundTag tag) {
 	}
 
-	void bindTo(Player owner, UUID summonerUuid);
+	void bindTo(EntityReference<LivingEntity> owner, UUID summonerUuid);
+
+	default void bindTo(Player owner, UUID summonerUuid) {
+		bindTo(EntityReference.of(owner), summonerUuid);
+	}
 
 	void applyRelicState(ItemStack relic, boolean resetAnchor);
 
