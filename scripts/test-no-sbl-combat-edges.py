@@ -27,12 +27,20 @@ LOCK = Path("D:/Workspace-Terminal/EchoWarrior/active-test.lock")
 JAVA = Path("D:/Tools-Terminal/EchoWarrior/jdk-25/bin/java.exe")
 RUNTIME = GAMES / "pet-acceptance-no-sbl-repeat-control-20261211T052827Z/upgrade-fabric-server"
 CANDIDATE = GAMES / "no-sbl-final-20261211T051153Z/26.1.2-fabric-upgrade/mods/echo-warrior-under-test.jar"
+NEO_RUNTIME = CANDIDATE.parents[2] / "26.1.2-neoforge-upgrade"
+NEO_RELEASE = LOCK.parent / "no-sbl-final-20261211T051153Z/old/echo-warrior-neoforge-26.1.2-0.4.2.jar"
 HASHES = {
     "candidate": "a73e04a64c486a4007143ca6c480de0dbacd3b1b1f6f86a2271ef4e51607f6c5",
     "control": "c04f2c5ded19f32989e439be9b4a0529cd512ba4213df6d872ac2d12d5250ecd",
     "fabric-api": "7196f2d8700cf906676db98cc13cd4b98267c4ca4ba3e8c516e62070b21a5a3a",
     "geckolib": "3572efb3eb8aa199a323fca78398fdf84012babaece49da340de11d40f3aace5",
     "smartbrainlib": "067127f34fdb79b93245412865f35dc24dbcaa84fabb278f8dd464d8b5949099",
+}
+NEO_HASHES = {
+    "candidate": "6e34af208bf7e483afea675d0eaba2be1a2319db3071d1f977111e28e41d3bbf",
+    "control": "4f3f2afb8d39c78fa4d6e25fe9a4ac9c5b4675bcf48d824c7bfdbf6408222d36",
+    "geckolib": "e335e5392274016c0e50d52f867b8975c6ee9d21035b45e4baf853a4d2d9dd2d",
+    "smartbrainlib": "2899dac0a56d0d515e84cdf30c34ecb382218a4e5dd34a82973e1a66cf505747",
 }
 LEDGER = Path("dimensions/minecraft/overworld/data/echo_warrior/echo_bindings.dat")
 HEROES = ("roman_legionary", "aztec_warrior", "egyptian_archer", "guandao_warrior",
@@ -47,12 +55,12 @@ def anchor(index):
     return 32.5 + 3 * (index % 5), 32.5 + 3 * (index // 5)
 
 
-def binding(index):
+def binding(index, mode=1):
     hero = HEROES[index % len(HEROES)]
     relic = {"id": f"echo_warrior:{hero}_relic", "count": 1, "components": {"minecraft:custom_data": {
         "EchoWarriorRelicId": identity("relic", index), "EchoWarriorTraitsInitialized": True,
         "EchoWarriorSkillLayoutVersion": 2, "EchoWarriorEnabledSkills": 0,
-        "EchoWarriorActivityMode": 1, "EchoWarriorAlertMode": 0}}}
+        "EchoWarriorActivityMode": mode, "EchoWarriorAlertMode": 0}}}
     stack = {"id": "echo_warrior:test_echo_summoner", "count": 1, "components": {
         "minecraft:custom_data": {"EchoWarriorSummonerId": identity("summoner", index)},
         "minecraft:container": [{"slot": 7, "item": relic}]}}
@@ -91,24 +99,33 @@ def checksum(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def prepare(folder, variant, saved_world=None):
+def prepare(folder, variant, saved_world=None, *, loader="fabric", rows=None):
     folder.mkdir()
-    for name in ("libraries", "versions"):
-        shutil.copytree(RUNTIME / name, folder / name)
-    for name in ("fabric-server-launch.jar", "fabric-server-launcher.properties", "server.jar", "eula.txt"):
-        shutil.copy2(RUNTIME / name, folder / name)
+    if loader == "fabric":
+        runtime, hashes = RUNTIME, HASHES
+        sources = {name: next((runtime / "mods").glob(name + "-*.jar")) for name in ("fabric-api", "geckolib")}
+        sources[variant] = CANDIDATE if variant == "candidate" else next((runtime / "mods").glob("echo-warrior-*.jar"))
+        shutil.copytree(runtime / "versions", folder / "versions")
+        for name in ("fabric-server-launch.jar", "fabric-server-launcher.properties", "server.jar"):
+            shutil.copy2(runtime / name, folder / name)
+    elif loader == "neoforge":
+        runtime, hashes = NEO_RUNTIME, NEO_HASHES
+        sources = {"geckolib": next((runtime / "mods").glob("geckolib-*.jar")),
+                   variant: runtime / "mods/echo-warrior-under-test.jar" if variant == "candidate" else NEO_RELEASE}
+    else:
+        raise ValueError(loader)
+    shutil.copytree(runtime / "libraries", folder / "libraries")
+    shutil.copy2(runtime / "eula.txt", folder / "eula.txt")
     mods = folder / "mods"
     mods.mkdir()
-    sources = {name: next((RUNTIME / "mods").glob(name + "-*.jar")) for name in ("fabric-api", "geckolib")}
-    sources[variant] = CANDIDATE if variant == "candidate" else next((RUNTIME / "mods").glob("echo-warrior-*.jar"))
     if variant == "control":
-        sources["smartbrainlib"] = next((RUNTIME / "mods").glob("smartbrainlib-*.jar"))
+        sources["smartbrainlib"] = next((runtime / "mods").glob("smartbrainlib-*.jar"))
     artifacts = {}
     for key, src in sources.items():
         dest = mods / src.name
         shutil.copy2(src, dest)
         artifacts[dest.name] = checksum(dest)
-        if artifacts[dest.name] != HASHES[key]:
+        if artifacts[dest.name] != hashes[key]:
             raise ValueError(f"Unexpected {key} artifact {artifacts[dest.name]}")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -125,7 +142,9 @@ def prepare(folder, variant, saved_world=None):
     dest = folder / "world" / LEDGER
     dest.parent.mkdir(parents=True)
     version = read_nbt(RUNTIME / "acceptance-world" / LEDGER)["DataVersion"]
-    data = {"DataVersion": version, "data": {"schema_version": 1, "bindings": [binding(i) for i in range(20)]}}
+    if rows is None:
+        rows = [binding(i) for i in range(20)]
+    data = {"DataVersion": version, "data": {"schema_version": 1, "bindings": rows}}
     dest.write_bytes(gzip.compress(b"\x0a\0\0" + encode(data)[1], mtime=0))
     if read_nbt(dest) != data:
         raise ValueError("Generated fixture failed NBT round trip")
@@ -140,9 +159,14 @@ class Console:
 
     def __enter__(self):
         self.started = time.time()
+        if (self.folder / "fabric-server-launch.jar").is_file():
+            launch = ["-jar", "fabric-server-launch.jar"]
+        else:
+            [args] = (self.folder / "libraries/net/neoforged/neoforge").glob("*/win_args.txt")
+            launch = ["@" + str(args.relative_to(self.folder))]
         with self.log.open("wb") as stream:
             self.proc = subprocess.Popen([JAVA, "-Xms512M", "-Xmx2048M", "-XX:ActiveProcessorCount=4",
-                                          "-jar", "fabric-server-launch.jar", "nogui"], cwd=self.folder,
+                                          *launch, "nogui"], cwd=self.folder,
                                          stdin=subprocess.PIPE, stdout=stream, stderr=subprocess.STDOUT,
                                          creationflags=subprocess.CREATE_NO_WINDOW)
         try:
@@ -248,13 +272,13 @@ def uuid_array(identifier):
     return "[I;" + ",".join(map(str, struct.unpack(">4i", uuid.UUID(identifier).bytes))) + "]"
 
 
-def spawn_hero(index, *, wrong_id=False, generation=1):
-    x, z = anchor(index)
+def spawn_hero(index, *, wrong_id=False, generation=1, mode=1, position=None):
+    x, z = anchor(index) if position is None else position
     uid = uuid_array(identity("stale" if wrong_id else "entity", index))
     tags = ["ew_stale"] if wrong_id or generation != 1 else ["ew_hero", f"ew_{index}"]
     data = (f'UUID:{uid},Tags:{json.dumps(tags)},SummonerUuid:"{identity("summoner", index)}",'
             f'EchoOwner:{uuid_array(identity("offline-owner", 0))},PersistenceRequired:1b,'
-            f'BindingGeneration:{generation}L,ActivityMode:1,AlertMode:0,EnabledSkills:0,'
+            f'BindingGeneration:{generation}L,ActivityMode:{mode},AlertMode:0,EnabledSkills:0,'
             f'ActivityAnchorX:{x}d,ActivityAnchorY:64d,ActivityAnchorZ:{z}d')
     return f'summon echo_warrior:{HEROES[index % len(HEROES)]}_echo {x} 64 {z} {{{data}}}'
 
@@ -345,10 +369,12 @@ def exercise(server, result, save):
     save()
 
 
-def verify_saved(folder):
+def verify_saved(folder, expected=None):
     rows = read_nbt(folder / "world" / LEDGER)["data"]["bindings"]
-    wanted = {binding(i)["summoner_id"]: binding(i) for i in range(20)}
-    expect(len(rows), 20, "saved binding count")
+    if expected is None:
+        expected = [binding(i) for i in range(20)]
+    wanted = {row["summoner_id"]: row for row in expected}
+    expect(len(rows), len(wanted), "saved binding count")
     expect({r["summoner_id"] for r in rows}, set(wanted), "saved summoner IDs")
     for row in rows:
         before = wanted[row["summoner_id"]]
@@ -359,6 +385,8 @@ def verify_saved(folder):
         expect(relic["id"], original["id"], "saved relic type")
         expect(relic["components"]["minecraft:custom_data"]["EchoWarriorRelicId"],
                original["components"]["minecraft:custom_data"]["EchoWarriorRelicId"], "saved relic identity")
+        expect(relic["components"]["minecraft:custom_data"]["EchoWarriorActivityMode"],
+               original["components"]["minecraft:custom_data"]["EchoWarriorActivityMode"], "saved activity mode")
 
 
 def check_restart(folder, log, deadline):
@@ -385,9 +413,95 @@ def check_restart(folder, log, deadline):
             "saved_bindings_and_relics": 20}
 
 
+def load_area(server, x, *, load):
+    action = "add" if load else "remove"
+    server.commands(f"forceload {action} {x - 16} 16 {x + 31} 63")
+    condition = "if" if load else "unless"
+    until = time.monotonic() + 20
+    while time.monotonic() < until:
+        server.sprint(120)
+        output = server.commands(f"execute {condition} loaded {x} 64 32 run say EW_AREA_READY")
+        if "EW_AREA_READY" in output:
+            return
+        time.sleep(.25)
+    raise AssertionError(f"Arena at {x} did not reach loaded={load}")
+
+
+def mode_counts(server, x, group):
+    expect(server.count(f"@e[type=armor_stand,tag=ew_marker_{x}]"), 1, "vanilla persistent reference")
+    counts = {}
+    for i, mode in group:
+        key = f'{HEROES[i % len(HEROES)]}/{"wait" if mode == 1 else "wander"}'
+        selector = f'@e[type=echo_warrior:{HEROES[i % len(HEROES)]}_echo,nbt={{SummonerUuid:"{identity("summoner", i)}"'
+        total = server.count(selector + "}]")
+        nearby = server.count(selector + f",ActivityMode:{mode}}},x={x + 7},y=64,z=39,distance=..24]")
+        counts[key] = {"total": total, "near_anchor_in_mode": nearby}
+    return counts
+
+
+def persistence_case(folder, report, variant, loader, deadline, result):
+    # Two species in each mode at both sites; the second site stays loaded until shutdown.
+    areas = {1024: [(0, 1), (2, 1), (6, 2), (8, 2)],
+             2048: [(12, 1), (14, 1), (18, 2), (20, 2)]}
+    rows = [binding(i, mode) for group in areas.values() for i, mode in group]
+    result["artifacts"] = prepare(folder, variant, loader=loader, rows=rows)
+    result["before"] = {}
+    with Console(folder, report / f"{folder.name}.log", deadline) as server:
+        server.commands("scoreboard objectives add ew_edge dummy")
+        for x, group in areas.items():
+            load_area(server, x, load=True)
+            server.commands(f"fill {x - 16} 63 16 {x + 31} 63 63 stone",
+                            f'summon armor_stand {x + 7} 64 39 {{Tags:["ew_marker_{x}"],NoGravity:1b}}')
+            for j, (i, mode) in enumerate(group):
+                server.commands(spawn_hero(i, mode=mode, position=(x + 5.5 + (j % 2) * 3, 38.5 + j // 2 * 3)))
+            server.sprint(100)
+            counts = mode_counts(server, x, group)
+            if any(r != {"total": 1, "near_anchor_in_mode": 1} for r in counts.values()):
+                raise AssertionError(f"Invalid precondition: {counts}")
+            result["before"][str(x)] = counts
+        server.commands("save-all flush")
+        load_area(server, 1024, load=False)
+        expect(server.count("@e[type=armor_stand,tag=ew_marker_1024]"), 0, "marker unloaded")
+        load_area(server, 1024, load=True)
+        server.sprint(200)
+        result["chunk_reload"] = mode_counts(server, 1024, areas[1024])
+        expect(mode_counts(server, 2048, areas[2048]), result["before"]["2048"], "untouched restart cohort")
+    verify_saved(folder, rows)
+    with Console(folder, report / f"{folder.name}-restart.log", deadline) as server:
+        server.sprint(200)
+        until = time.monotonic() + 10
+        while server.count("@e[type=armor_stand,tag=ew_marker_2048]") != 1 and time.monotonic() < until:
+            time.sleep(.2)
+        time.sleep(2)
+        server.sprint(200)
+        result["restart"] = mode_counts(server, 2048, areas[2048])
+    verify_saved(folder, rows)
+    result["verified_disk_bindings"] = len(rows)
+    return (result["chunk_reload"] == result["before"]["1024"]
+            and result["restart"] == result["before"]["2048"])
+
+
+def persistence_matrix(root, report, state, deadline, save):
+    for loader, variant in (("fabric", "candidate"), ("neoforge", "candidate"), ("neoforge", "control")):
+        key = f"{loader}-{variant}"
+        state["current"] = key
+        result = state["variants"][key] = {}
+        save()
+        try:
+            result["passed"] = persistence_case(root / key, report, variant, loader, deadline, result)
+        except Exception:
+            result.update(passed=False, fixture_error=traceback.format_exc())
+        save()
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Persistence matrix budget exceeded")
+    state["state"] = "passed" if all(item["passed"] for item in state["variants"].values()) else "failed"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_id", help="unique edge-YYYYMMDDTHHMMSSZ name")
+    parser.add_argument("--persistence", action="store_true",
+                        help="compare offline wait/wander after actual chunk unload and process restart")
     args = parser.parse_args()
     if os.environ.get("COMPUTERNAME") != "FOXY-NODE" or not re.fullmatch(r"edge-\d{8}T\d{6}Z", args.run_id):
         raise ValueError("This fixture requires FOXY-NODE and a fresh run ID")
@@ -407,6 +521,11 @@ def main():
         try:
             lease.write(json.dumps({"pid": os.getpid(), "run": args.run_id}))
             lease.flush()
+            if args.persistence:
+                persistence_matrix(root, report, state, started + 300, save)
+                if state["state"] != "passed":
+                    raise SystemExit("Persistence assertions failed. Inspect each cohort in status.json.")
+                return
             deadline = started + 600
             for variant in ("candidate", "control"):
                 folder = root / variant

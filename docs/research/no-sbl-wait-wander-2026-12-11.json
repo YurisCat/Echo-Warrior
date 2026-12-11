@@ -1,0 +1,257 @@
+{
+  "state": "failed",
+  "run": "edge-20261211T132526Z",
+  "host": "FOXY-NODE",
+  "variants": {
+    "fabric-candidate": {
+      "artifacts": {
+        "fabric-api-0.155.2+26.1.2.jar": "7196f2d8700cf906676db98cc13cd4b98267c4ca4ba3e8c516e62070b21a5a3a",
+        "geckolib-fabric-26.1.2-5.5.2.jar": "3572efb3eb8aa199a323fca78398fdf84012babaece49da340de11d40f3aace5",
+        "echo-warrior-under-test.jar": "a73e04a64c486a4007143ca6c480de0dbacd3b1b1f6f86a2271ef4e51607f6c5"
+      },
+      "before": {
+        "1024": {
+          "roman_legionary/wait": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "egyptian_archer/wait": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "roman_legionary/wander": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "egyptian_archer/wander": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          }
+        },
+        "2048": {
+          "roman_legionary/wait": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "egyptian_archer/wait": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "roman_legionary/wander": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "egyptian_archer/wander": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          }
+        }
+      },
+      "chunk_reload": {
+        "roman_legionary/wait": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "egyptian_archer/wait": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "roman_legionary/wander": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "egyptian_archer/wander": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        }
+      },
+      "restart": {
+        "roman_legionary/wait": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "egyptian_archer/wait": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "roman_legionary/wander": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "egyptian_archer/wander": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        }
+      },
+      "verified_disk_bindings": 8,
+      "passed": false
+    },
+    "neoforge-candidate": {
+      "artifacts": {
+        "geckolib-neoforge-26.1.2-5.5.2.jar": "e335e5392274016c0e50d52f867b8975c6ee9d21035b45e4baf853a4d2d9dd2d",
+        "echo-warrior-under-test.jar": "6e34af208bf7e483afea675d0eaba2be1a2319db3071d1f977111e28e41d3bbf"
+      },
+      "before": {
+        "1024": {
+          "roman_legionary/wait": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "egyptian_archer/wait": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "roman_legionary/wander": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "egyptian_archer/wander": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          }
+        },
+        "2048": {
+          "roman_legionary/wait": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "egyptian_archer/wait": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "roman_legionary/wander": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "egyptian_archer/wander": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          }
+        }
+      },
+      "chunk_reload": {
+        "roman_legionary/wait": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "egyptian_archer/wait": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "roman_legionary/wander": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "egyptian_archer/wander": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        }
+      },
+      "restart": {
+        "roman_legionary/wait": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "egyptian_archer/wait": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "roman_legionary/wander": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "egyptian_archer/wander": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        }
+      },
+      "verified_disk_bindings": 8,
+      "passed": false
+    },
+    "neoforge-control": {
+      "artifacts": {
+        "geckolib-neoforge-26.1.2-5.5.2.jar": "e335e5392274016c0e50d52f867b8975c6ee9d21035b45e4baf853a4d2d9dd2d",
+        "echo-warrior-neoforge-26.1.2-0.4.2.jar": "4f3f2afb8d39c78fa4d6e25fe9a4ac9c5b4675bcf48d824c7bfdbf6408222d36",
+        "smartbrainlib-neoforge-26.1.2-2.0.0.jar": "2899dac0a56d0d515e84cdf30c34ecb382218a4e5dd34a82973e1a66cf505747"
+      },
+      "before": {
+        "1024": {
+          "roman_legionary/wait": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "egyptian_archer/wait": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "roman_legionary/wander": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "egyptian_archer/wander": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          }
+        },
+        "2048": {
+          "roman_legionary/wait": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "egyptian_archer/wait": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "roman_legionary/wander": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          },
+          "egyptian_archer/wander": {
+            "total": 1,
+            "near_anchor_in_mode": 1
+          }
+        }
+      },
+      "chunk_reload": {
+        "roman_legionary/wait": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "egyptian_archer/wait": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "roman_legionary/wander": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "egyptian_archer/wander": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        }
+      },
+      "restart": {
+        "roman_legionary/wait": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "egyptian_archer/wait": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "roman_legionary/wander": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        },
+        "egyptian_archer/wander": {
+          "total": 0,
+          "near_anchor_in_mode": 0
+        }
+      },
+      "verified_disk_bindings": 8,
+      "passed": false
+    }
+  },
+  "current": "neoforge-control",
+  "elapsed_seconds": 110.75
+}
