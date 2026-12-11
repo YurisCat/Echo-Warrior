@@ -32,6 +32,17 @@ def quote(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def fabric_checksum(runtime: Path, url: str, download) -> str:
+    # Owner, guest and reconnect share this isolated runtime and the same official Maven URLs.
+    path = runtime / "fabric-checksums" / hashlib.sha256(url.encode("utf-8")).hexdigest()
+    download(url, path)
+    value = path.read_text(encoding="ascii", errors="replace").split()
+    if not value or not re.fullmatch(r"[0-9a-fA-F]{40}", value[0]):
+        path.unlink()
+        raise ValueError(f"Invalid official Fabric library checksum: {url}")
+    return value[0]
+
+
 def install_fabric_libraries(profile: dict, runtime: Path, downloader, checksum_reader) -> None:
     """Fabric Maven-only entries have no downloads field; never swallow a failed probe."""
     for library in profile["libraries"]:
@@ -187,10 +198,7 @@ def main() -> None:
         profile_path = runtime / f"versions/{profile_id}/{profile_id}.json"
         download(f"https://meta.fabricmc.net/v2/versions/loader/{args.minecraft}/{loader_version}/profile/json", profile_path)
         profile = json.loads(profile_path.read_text())
-        def checksum_reader(url):
-            with urllib.request.urlopen(url, timeout=45) as response:
-                return response.read().decode("ascii")
-        install_fabric_libraries(profile, runtime, download, checksum_reader)
+        install_fabric_libraries(profile, runtime, download, lambda url: fabric_checksum(runtime, url, download))
         # The inherited profile needs the same official vanilla JAR under its ID.
         # Copy the already checksum-verified file instead of downloading it twice.
         shutil.copy2(vanilla_path.with_suffix(".jar"), profile_path.with_suffix(".jar"))

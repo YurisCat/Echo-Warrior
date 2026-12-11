@@ -8,6 +8,8 @@ Version 0.2.1 adds Traditional Chinese, Japanese, Russian, Brazilian Portuguese,
 
 ## Requirements
 
+Builds from `codex/no-sbl` run on all four supported Minecraft versions without SmartBrainLib. The published 0.4.2 packages still require it.
+
 Minecraft 26.1.2 packages require Java 25 and GeckoLib 5.5.2.
 
 - Fabric package: Fabric Loader 0.19.3 and Fabric API 0.155.2+26.1.2.

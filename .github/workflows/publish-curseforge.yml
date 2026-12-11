@@ -94,6 +94,7 @@ jobs:
           chmod +x versions/26.3/gradlew
           versions/26.3/gradlew -p versions/26.3 clean dualBuild --no-daemon --stacktrace
           python3 scripts/check-26.3-baseline.py
+          python3 scripts/check-echo-ai-packages.py
           python3 scripts/test_compatibility_263_baseline.py
           python3 scripts/check-viking-release.py
           python3 scripts/test_modern_shutdown.py
