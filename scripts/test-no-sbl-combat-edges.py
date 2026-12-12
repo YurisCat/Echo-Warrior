@@ -157,6 +157,8 @@ def prepare_instance(folder, loader, runtime, sources, hashes, saved_world, rows
 
 
 class Console:
+    command_timeout = 12
+
     def __init__(self, folder, log, deadline, minecraft="26.1.2"):
         self.folder, self.log, self.deadline = folder, log, deadline
         self.minecraft = minecraft
@@ -206,7 +208,7 @@ class Console:
         mark = f"EW_EDGE_BATCH_{self.seq}_END"
         offset = self.log.stat().st_size
         self.send([*commands, "say " + mark])
-        text, _ = self.wait(offset, mark, 12)
+        text, _ = self.wait(offset, mark, self.command_timeout)
         if re.search(r"Unknown or incomplete|Incorrect argument|<--\[HERE\]|Failed to execute|No entity was found", text):
             raise RuntimeError(f"Rejected fixture command: {text[-1600:]}")
         return text

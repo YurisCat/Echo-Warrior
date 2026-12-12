@@ -28,16 +28,20 @@ HASH = {
 
 
 class ForgeConsole(edges.Console):
+    version = VERSION
+    heap_mib = 2048
+    startup_timeout = 120
+
     def __enter__(self):
         self.started = time.time()
-        args = f"@libraries/net/minecraftforge/forge/{VERSION}/win_args.txt"
+        args = f"@libraries/net/minecraftforge/forge/{self.version}/win_args.txt"
         with self.log.open("wb") as stream:
-            self.proc = subprocess.Popen([JAVA, "-Xms512M", "-Xmx2048M", "-XX:ActiveProcessorCount=4",
+            self.proc = subprocess.Popen([JAVA, "-Xms512M", f"-Xmx{self.heap_mib}M", "-XX:ActiveProcessorCount=4",
                                           args, "nogui"], cwd=self.folder, stdin=subprocess.PIPE,
                                          stdout=stream, stderr=subprocess.STDOUT,
                                          creationflags=subprocess.CREATE_NO_WINDOW)
         try:
-            self.wait(0, r"Done \([^)]+\)!", 120)
+            self.wait(0, r"Done \([^)]+\)!", self.startup_timeout)
         except BaseException:
             self.close()
             raise

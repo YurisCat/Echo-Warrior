@@ -41,7 +41,8 @@ def install(runtime):
     assert (runtime / "versions" / PROFILE / (PROFILE + ".json")).is_file()
 
 
-def prepare(instance, runtime, variant, old_jar, source, *, name="Echo1201Forge", endpoint=None, observer=None):
+def prepare(instance, runtime, variant, old_jar, source, *, name="Echo1201Forge", endpoint=None, observer=None,
+            profile=PROFILE, heap_mib=3072, extra_jvm_args=()):
     instance.mkdir()
     if endpoint is None:
         world = instance / "saves/CATTEST"
@@ -81,11 +82,11 @@ def prepare(instance, runtime, variant, old_jar, source, *, name="Echo1201Forge"
     java = perf.SOURCES / "no-sbl-final-20261211T051153Z/.toolchains/jdk-17/bin/java.exe"
     identity = "00000000000000000000000000001201" if not endpoint else uuid.UUID(
         bytes=hashlib.md5(("OfflinePlayer:" + name).encode()).digest(), version=3).hex
-    cmd = get_minecraft_command(PROFILE, runtime, {
+    cmd = get_minecraft_command(profile, runtime, {
         "executablePath": str(java), "username": name, "uuid": identity, "token": "0",
         "gameDirectory": str(instance), **({"quickPlayMultiplayer": endpoint} if endpoint else {"quickPlaySingleplayer": "CATTEST"}),
-        "jvmArguments": ["-Xms512M", "-Xmx3072M", "-XX:ActiveProcessorCount=4", "-Decho_warrior.acceptance_client=true",
-                         "-Decho_warrior.acceptance_queue=" + str(q)]})
+        "jvmArguments": ["-Xms512M", f"-Xmx{heap_mib}M", "-XX:ActiveProcessorCount=4", "-Decho_warrior.acceptance_client=true",
+                         "-Decho_warrior.acceptance_queue=" + str(q), *extra_jvm_args]})
     cmd[cmd.index("--assetsDir") + 1] = str(BASE / "assets")
     cmd[cmd.index("--userType") + 1] = "legacy"
     for flag in ("--clientId", "--xuid"):
@@ -94,7 +95,7 @@ def prepare(instance, runtime, variant, old_jar, source, *, name="Echo1201Forge"
     args = instance / "client-arguments.txt"
     args.write_text("\n".join('"' + a.replace("\\", "\\\\").replace('"', '\\"') + '"' for a in cmd[1:]),
                     encoding="utf-8")
-    pet.atomic(instance / "launch.json", {"production": True, "minecraft": "1.20.1", "profile": PROFILE,
+    pet.atomic(instance / "launch.json", {"production": True, "minecraft": "1.20.1", "profile": profile,
                "loader": "forge", "username": name, "java": str(java), "run_directory": str(instance),
                "argument_file": str(args), "argument_sha256": perf.edges.checksum(args),
                "acceptance_queue": str(q), "artifacts": artifacts, "multiplayer_server": endpoint})
@@ -107,11 +108,17 @@ def client_action(instance, proc, action, timeout=35):
     pet.atomic(q / f"{seq:05d}.json", action)
     out = q / f"{seq:05d}-result.json"
     until = time.monotonic() + timeout
-    while not out.is_file():
+    while True:
+        if out.is_file():
+            try:
+                r = json.loads(out.read_text(encoding="utf-8"))
+                break
+            except (json.JSONDecodeError, PermissionError):
+                # The 1.20.1 client writes the reply in place on the render thread.
+                pass
         if proc.poll() is not None or time.monotonic() >= until:
             raise RuntimeError(f"Client action {action} failed before delivery; process={proc.poll()}")
         time.sleep(.1)
-    r = json.loads(out.read_text(encoding="utf-8"))
     if not r["passed"]:
         raise RuntimeError(str(r))
     return r
