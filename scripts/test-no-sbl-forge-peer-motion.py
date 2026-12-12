@@ -147,7 +147,7 @@ def trial(server, clients, kind, report):
     return summary
 
 
-def build_observer(root, source):
+def build_observer(root, source, *, mod_id="peer_motion_qa", display_name="Peer Motion QA"):
     output = root / "observer-classes"
     output.mkdir()
     libs = RUNTIME / "libraries"
@@ -162,11 +162,11 @@ def build_observer(root, source):
     with (root / "observer-build.log").open("wb") as log:
         subprocess.run([perf.JAVA.with_name("javac.exe"), "@" + str(args)], stdout=log, stderr=subprocess.STDOUT,
                        check=True, timeout=40, creationflags=subprocess.CREATE_NO_WINDOW)
-    jar = root / "peer-motion-qa.jar"
+    jar = root / (mod_id.replace("_", "-") + ".jar")
     with zipfile.ZipFile(jar, "w", zipfile.ZIP_DEFLATED) as bundle:
         bundle.writestr("pack.mcmeta", json.dumps({"pack": {"pack_format": 15, "description": "Local motion observation"}}))
         bundle.writestr("META-INF/mods.toml", 'modLoader="javafml"\nloaderVersion="[47,48)"\nlicense="All Rights Reserved"\n'
-                        '[[mods]]\nmodId="peer_motion_qa"\nversion="1"\ndisplayName="Peer Motion QA"\n'
+                        f'[[mods]]\nmodId="{mod_id}"\nversion="1"\ndisplayName="{display_name}"\n'
                         'displayTest="IGNORE_SERVER_VERSION"\ndescription="Local test client observer"\n')
         for path in output.rglob("*.class"):
             bundle.write(path, path.relative_to(output))

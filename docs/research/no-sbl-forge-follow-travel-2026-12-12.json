@@ -1,0 +1,650 @@
+{
+  "run": "travel-20261212T113645Z",
+  "node": "FOXY-NODE",
+  "minecraft": "1.20.1",
+  "forge": "47.4.28",
+  "terrain": "normal overworld",
+  "start_xz": [
+    28061.5,
+    27910.5
+  ],
+  "end_xz": [
+    28061.5,
+    28102.5
+  ],
+  "render_fps_cap": 60,
+  "driver_sha256": "3a21b22ff69beac0c72a23e1ceaa78803aa4f945bec476b30f6581c849c834b3",
+  "source_world": "D:\\Games-Terminal\\EchoWarrior\\perf-20261212T095153Z\\baseline\\world",
+  "cases": {
+    "branch-5": {
+      "artifacts": {
+        "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+        "echo-warrior-forge-1.20.1-0.4.2.jar": "a31145e5b502a3c3326e426a00f1b6044d24eddd355e4f26ce6b57fc26b6f525"
+      },
+      "initial_heroes": {
+        "c3267a6d-6cb3-40c1-9a7c-90dfe02299b0": {
+          "type": "echo_warrior:roman_legionary_echo",
+          "distance": 1.5
+        },
+        "40773444-aa45-4ec3-ae73-ae3de8b79d19": {
+          "type": "echo_warrior:aztec_warrior_echo",
+          "distance": 1.5
+        },
+        "821482d1-ce93-4c3f-a5ec-b9a25e2504d9": {
+          "type": "echo_warrior:egyptian_archer_echo",
+          "distance": 1.5
+        },
+        "5cd60579-cf68-4268-beaa-937c46d402e7": {
+          "type": "echo_warrior:guandao_warrior_echo",
+          "distance": 1.5
+        },
+        "c0ef71e8-0340-4e6a-b0d4-0b91990b6e04": {
+          "type": "echo_warrior:japanese_samurai_echo",
+          "distance": 1.5
+        }
+      },
+      "warnings": [
+        "[19:36:51] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 2762ms or 55 ticks behind"
+      ],
+      "joined_left": [
+        1,
+        1
+      ],
+      "server_log_sha256": "78e105a29769078a35749484c44946044db5a40d39537755d85d67b2ff787c44",
+      "saved_bindings": [
+        {
+          "entity": "821482d1-ce93-4c3f-a5ec-b9a25e2504d9",
+          "controller": "1a01f11e-3cd6-3164-a222-39a5e2d42147",
+          "active": true,
+          "generation": 1,
+          "mode": 0
+        },
+        {
+          "entity": "40773444-aa45-4ec3-ae73-ae3de8b79d19",
+          "controller": "1a01f11e-3cd6-3164-a222-39a5e2d42147",
+          "active": true,
+          "generation": 1,
+          "mode": 0
+        },
+        {
+          "entity": "c3267a6d-6cb3-40c1-9a7c-90dfe02299b0",
+          "controller": "1a01f11e-3cd6-3164-a222-39a5e2d42147",
+          "active": true,
+          "generation": 1,
+          "mode": 0
+        },
+        {
+          "entity": "c0ef71e8-0340-4e6a-b0d4-0b91990b6e04",
+          "controller": "1a01f11e-3cd6-3164-a222-39a5e2d42147",
+          "active": true,
+          "generation": 1,
+          "mode": 0
+        },
+        {
+          "entity": "5cd60579-cf68-4268-beaa-937c46d402e7",
+          "controller": "1a01f11e-3cd6-3164-a222-39a5e2d42147",
+          "active": true,
+          "generation": 1,
+          "mode": 0
+        }
+      ],
+      "fresh": {
+        "seconds": 36.06,
+        "blocks": 192.13,
+        "samples": 19,
+        "median_mspt": 4.469,
+        "max_window_mspt": 6.495,
+        "min_window_tps": 20.0,
+        "frame_ms": {
+          "50": 16.78,
+          "95": 19.26,
+          "99": 21.64,
+          "100": 80.38
+        },
+        "all_original_heroes_visible_every_sample": true,
+        "arrival_heroes": {
+          "c3267a6d-6cb3-40c1-9a7c-90dfe02299b0": {
+            "type": "echo_warrior:roman_legionary_echo",
+            "distance": 16.83
+          },
+          "40773444-aa45-4ec3-ae73-ae3de8b79d19": {
+            "type": "echo_warrior:aztec_warrior_echo",
+            "distance": 3.13
+          },
+          "821482d1-ce93-4c3f-a5ec-b9a25e2504d9": {
+            "type": "echo_warrior:egyptian_archer_echo",
+            "distance": 1.72
+          },
+          "5cd60579-cf68-4268-beaa-937c46d402e7": {
+            "type": "echo_warrior:guandao_warrior_echo",
+            "distance": 10.07
+          },
+          "c0ef71e8-0340-4e6a-b0d4-0b91990b6e04": {
+            "type": "echo_warrior:japanese_samurai_echo",
+            "distance": 5.54
+          }
+        },
+        "arrival_original_ids": true,
+        "max_sampled_distance": 32.74,
+        "median_sampled_distance": 16.38,
+        "windows_mspt": [
+          5.351,
+          4.791,
+          5.322,
+          6.254,
+          6.495,
+          5.053,
+          5.096,
+          4.469,
+          4.524,
+          4.268,
+          4.345,
+          3.827,
+          4.111,
+          4.378,
+          4.828,
+          4.407,
+          3.921,
+          4.206,
+          4.441
+        ],
+        "trace_sha256": "46c71e675960d3d04536423f2ade830184fb975474a0abfb57ec3220e3e8d963",
+        "movement_start_local": "19:37:04.498",
+        "movement_end_local": "19:37:40.553",
+        "frames": 2138,
+        "frame_cap_observed_fps": 59.3,
+        "warning_while_running": []
+      },
+      "return": {
+        "seconds": 36.54,
+        "blocks": 192.69,
+        "samples": 19,
+        "median_mspt": 3.711,
+        "max_window_mspt": 4.043,
+        "min_window_tps": 20.0,
+        "frame_ms": {
+          "50": 16.73,
+          "95": 18.83,
+          "99": 20.54,
+          "100": 42.14
+        },
+        "all_original_heroes_visible_every_sample": true,
+        "arrival_heroes": {
+          "c3267a6d-6cb3-40c1-9a7c-90dfe02299b0": {
+            "type": "echo_warrior:roman_legionary_echo",
+            "distance": 17.56
+          },
+          "40773444-aa45-4ec3-ae73-ae3de8b79d19": {
+            "type": "echo_warrior:aztec_warrior_echo",
+            "distance": 2.04
+          },
+          "821482d1-ce93-4c3f-a5ec-b9a25e2504d9": {
+            "type": "echo_warrior:egyptian_archer_echo",
+            "distance": 3.11
+          },
+          "5cd60579-cf68-4268-beaa-937c46d402e7": {
+            "type": "echo_warrior:guandao_warrior_echo",
+            "distance": 6.47
+          },
+          "c0ef71e8-0340-4e6a-b0d4-0b91990b6e04": {
+            "type": "echo_warrior:japanese_samurai_echo",
+            "distance": 11.39
+          }
+        },
+        "arrival_original_ids": true,
+        "max_sampled_distance": 32.33,
+        "median_sampled_distance": 16.17,
+        "windows_mspt": [
+          3.837,
+          3.991,
+          3.955,
+          3.836,
+          3.291,
+          3.401,
+          3.364,
+          3.398,
+          3.575,
+          4.043,
+          3.777,
+          3.81,
+          3.316,
+          3.448,
+          3.771,
+          3.882,
+          3.711,
+          3.509,
+          3.608
+        ],
+        "trace_sha256": "18e7220f28b9292654740ceee2812489f0f81142d033a840afac20b5eeed2576",
+        "movement_start_local": "19:37:43.803",
+        "movement_end_local": "19:38:20.344",
+        "frames": 2173,
+        "frame_cap_observed_fps": 59.5,
+        "warning_while_running": []
+      }
+    },
+    "release042-0": {
+      "artifacts": {
+        "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+        "echo-warrior-forge-1.20.1-0.4.2.jar": "81b49edd98d61bcf3ba146a835c732ec71508c3fb91b5d06c13579f449ac1a3b",
+        "SmartBrainLib-forge-1.20.1-1.15.jar": "f441f0d103d0691befbd1fd99decc55915dae73e112ee7efefd82d45aee253e6"
+      },
+      "initial_heroes": {},
+      "warnings": [
+        "[19:39:14] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 3058ms or 61 ticks behind"
+      ],
+      "joined_left": [
+        1,
+        1
+      ],
+      "server_log_sha256": "7be08e7484844838efafa5a455f48b4a295e4cd47a50e0549d6642f79cc2d731",
+      "fresh": {
+        "seconds": 36.04,
+        "blocks": 192.13,
+        "samples": 19,
+        "median_mspt": 3.755,
+        "max_window_mspt": 9.379,
+        "min_window_tps": 20.0,
+        "frame_ms": {
+          "50": 16.66,
+          "95": 19.53,
+          "99": 25.12,
+          "100": 85.48
+        },
+        "all_original_heroes_visible_every_sample": true,
+        "arrival_heroes": {},
+        "arrival_original_ids": true,
+        "max_sampled_distance": null,
+        "median_sampled_distance": null,
+        "windows_mspt": [
+          9.379,
+          6.496,
+          5.207,
+          5.17,
+          3.773,
+          3.68,
+          3.758,
+          3.49,
+          3.161,
+          3.537,
+          3.953,
+          3.605,
+          3.989,
+          3.665,
+          3.755,
+          3.33,
+          3.506,
+          3.662,
+          3.967
+        ],
+        "trace_sha256": "3a64908584d3512c5cf8037ff1a57cddd4b901ab10d95304a765264b206722d0",
+        "movement_start_local": "19:39:23.306",
+        "movement_end_local": "19:39:59.347",
+        "frames": 2123,
+        "frame_cap_observed_fps": 58.9,
+        "warning_while_running": []
+      },
+      "return": {
+        "seconds": 36.15,
+        "blocks": 192.64,
+        "samples": 19,
+        "median_mspt": 2.731,
+        "max_window_mspt": 3.618,
+        "min_window_tps": 20.0,
+        "frame_ms": {
+          "50": 16.66,
+          "95": 18.75,
+          "99": 21.35,
+          "100": 37.25
+        },
+        "all_original_heroes_visible_every_sample": true,
+        "arrival_heroes": {},
+        "arrival_original_ids": true,
+        "max_sampled_distance": null,
+        "median_sampled_distance": null,
+        "windows_mspt": [
+          3.618,
+          2.964,
+          3.3,
+          3.199,
+          3.047,
+          2.969,
+          2.625,
+          2.411,
+          2.856,
+          2.815,
+          2.415,
+          2.692,
+          2.722,
+          2.578,
+          2.731,
+          2.721,
+          2.414,
+          2.625,
+          2.927
+        ],
+        "trace_sha256": "5ebbd34b60689b8bfdd8df230df0692deabf0be1702a5d538a82ee55a6477abf",
+        "movement_start_local": "19:40:02.653",
+        "movement_end_local": "19:40:38.801",
+        "frames": 2148,
+        "frame_cap_observed_fps": 59.4,
+        "warning_while_running": []
+      }
+    },
+    "release042-5": {
+      "artifacts": {
+        "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+        "echo-warrior-forge-1.20.1-0.4.2.jar": "81b49edd98d61bcf3ba146a835c732ec71508c3fb91b5d06c13579f449ac1a3b",
+        "SmartBrainLib-forge-1.20.1-1.15.jar": "f441f0d103d0691befbd1fd99decc55915dae73e112ee7efefd82d45aee253e6"
+      },
+      "initial_heroes": {
+        "29794ca9-b9c3-4500-8258-f0fa8d3f0233": {
+          "type": "echo_warrior:roman_legionary_echo",
+          "distance": 1.5
+        },
+        "aadf073c-3e1f-4c12-999a-77100da15617": {
+          "type": "echo_warrior:aztec_warrior_echo",
+          "distance": 1.5
+        },
+        "90147a00-100c-4ff1-8a7e-afbb7373ecc8": {
+          "type": "echo_warrior:egyptian_archer_echo",
+          "distance": 1.5
+        },
+        "e897016d-1fbd-4fdb-a141-503e24b36d9b": {
+          "type": "echo_warrior:guandao_warrior_echo",
+          "distance": 1.5
+        },
+        "c482e47d-2b92-4097-bcf9-35cd42d61f53": {
+          "type": "echo_warrior:japanese_samurai_echo",
+          "distance": 1.5
+        }
+      },
+      "warnings": [
+        "[19:41:31] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 3066ms or 61 ticks behind"
+      ],
+      "joined_left": [
+        1,
+        1
+      ],
+      "server_log_sha256": "5b450132f887c8bbb7002e301112b1e0ed87d34195dbf5cea06c62e3b50cf582",
+      "saved_bindings": [
+        {
+          "entity": "e897016d-1fbd-4fdb-a141-503e24b36d9b",
+          "controller": "1a01f11e-3cd6-3164-a222-39a5e2d42147",
+          "active": true,
+          "generation": 1,
+          "mode": 0
+        },
+        {
+          "entity": "29794ca9-b9c3-4500-8258-f0fa8d3f0233",
+          "controller": "1a01f11e-3cd6-3164-a222-39a5e2d42147",
+          "active": true,
+          "generation": 1,
+          "mode": 0
+        },
+        {
+          "entity": "aadf073c-3e1f-4c12-999a-77100da15617",
+          "controller": "1a01f11e-3cd6-3164-a222-39a5e2d42147",
+          "active": true,
+          "generation": 1,
+          "mode": 0
+        },
+        {
+          "entity": "90147a00-100c-4ff1-8a7e-afbb7373ecc8",
+          "controller": "1a01f11e-3cd6-3164-a222-39a5e2d42147",
+          "active": true,
+          "generation": 1,
+          "mode": 0
+        },
+        {
+          "entity": "c482e47d-2b92-4097-bcf9-35cd42d61f53",
+          "controller": "1a01f11e-3cd6-3164-a222-39a5e2d42147",
+          "active": true,
+          "generation": 1,
+          "mode": 0
+        }
+      ],
+      "fresh": {
+        "seconds": 36.05,
+        "blocks": 192.13,
+        "samples": 19,
+        "median_mspt": 5.225,
+        "max_window_mspt": 7.973,
+        "min_window_tps": 20.0,
+        "frame_ms": {
+          "50": 16.59,
+          "95": 19.36,
+          "99": 25.75,
+          "100": 58.35
+        },
+        "all_original_heroes_visible_every_sample": true,
+        "arrival_heroes": {
+          "29794ca9-b9c3-4500-8258-f0fa8d3f0233": {
+            "type": "echo_warrior:roman_legionary_echo",
+            "distance": 16.39
+          },
+          "aadf073c-3e1f-4c12-999a-77100da15617": {
+            "type": "echo_warrior:aztec_warrior_echo",
+            "distance": 4.33
+          },
+          "90147a00-100c-4ff1-8a7e-afbb7373ecc8": {
+            "type": "echo_warrior:egyptian_archer_echo",
+            "distance": 17.43
+          },
+          "e897016d-1fbd-4fdb-a141-503e24b36d9b": {
+            "type": "echo_warrior:guandao_warrior_echo",
+            "distance": 17.88
+          },
+          "c482e47d-2b92-4097-bcf9-35cd42d61f53": {
+            "type": "echo_warrior:japanese_samurai_echo",
+            "distance": 18.56
+          }
+        },
+        "arrival_original_ids": true,
+        "max_sampled_distance": 32.62,
+        "median_sampled_distance": 18.11,
+        "windows_mspt": [
+          7.973,
+          5.285,
+          6.255,
+          7.057,
+          6.816,
+          6.122,
+          6.002,
+          5.085,
+          4.906,
+          4.727,
+          4.739,
+          4.418,
+          4.556,
+          4.323,
+          4.633,
+          5.225,
+          5.316,
+          5.358,
+          4.358
+        ],
+        "trace_sha256": "40f588e49eb7706db2e8c33dd9ecdbe90631c5b7a88655fabdf11eed71dc2ae8",
+        "movement_start_local": "19:41:44.882",
+        "movement_end_local": "19:42:20.929",
+        "frames": 2123,
+        "frame_cap_observed_fps": 58.9,
+        "warning_while_running": []
+      },
+      "return": {
+        "seconds": 36.15,
+        "blocks": 192.64,
+        "samples": 19,
+        "median_mspt": 3.712,
+        "max_window_mspt": 4.12,
+        "min_window_tps": 20.0,
+        "frame_ms": {
+          "50": 16.61,
+          "95": 18.76,
+          "99": 19.39,
+          "100": 34.75
+        },
+        "all_original_heroes_visible_every_sample": true,
+        "arrival_heroes": {
+          "29794ca9-b9c3-4500-8258-f0fa8d3f0233": {
+            "type": "echo_warrior:roman_legionary_echo",
+            "distance": 4.39
+          },
+          "aadf073c-3e1f-4c12-999a-77100da15617": {
+            "type": "echo_warrior:aztec_warrior_echo",
+            "distance": 15.47
+          },
+          "90147a00-100c-4ff1-8a7e-afbb7373ecc8": {
+            "type": "echo_warrior:egyptian_archer_echo",
+            "distance": 2.76
+          },
+          "e897016d-1fbd-4fdb-a141-503e24b36d9b": {
+            "type": "echo_warrior:guandao_warrior_echo",
+            "distance": 3.71
+          },
+          "c482e47d-2b92-4097-bcf9-35cd42d61f53": {
+            "type": "echo_warrior:japanese_samurai_echo",
+            "distance": 11.06
+          }
+        },
+        "arrival_original_ids": true,
+        "max_sampled_distance": 32.53,
+        "median_sampled_distance": 17.79,
+        "windows_mspt": [
+          4.067,
+          3.77,
+          4.02,
+          3.964,
+          3.822,
+          3.712,
+          3.692,
+          3.684,
+          3.758,
+          3.754,
+          3.574,
+          3.52,
+          3.479,
+          3.371,
+          3.514,
+          3.615,
+          3.612,
+          3.952,
+          4.12
+        ],
+        "trace_sha256": "684cf1062ad0a4be615c101c6f0f0ac0a0952d12b78a0389f7392a2906bb6d40",
+        "movement_start_local": "19:42:24.232",
+        "movement_end_local": "19:43:00.382",
+        "frames": 2154,
+        "frame_cap_observed_fps": 59.6,
+        "warning_while_running": []
+      }
+    },
+    "branch-0": {
+      "artifacts": {
+        "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+        "echo-warrior-forge-1.20.1-0.4.2.jar": "a31145e5b502a3c3326e426a00f1b6044d24eddd355e4f26ce6b57fc26b6f525"
+      },
+      "initial_heroes": {},
+      "warnings": [
+        "[19:43:53] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 3271ms or 65 ticks behind"
+      ],
+      "joined_left": [
+        1,
+        1
+      ],
+      "server_log_sha256": "a8c1cf86d2cba22256c2b823e7bb4d5e6f520b68c1df4406648fd95ae5150380",
+      "fresh": {
+        "seconds": 36.04,
+        "blocks": 192.13,
+        "samples": 19,
+        "median_mspt": 3.658,
+        "max_window_mspt": 7.782,
+        "min_window_tps": 20.0,
+        "frame_ms": {
+          "50": 16.72,
+          "95": 19.11,
+          "99": 24.93,
+          "100": 105.02
+        },
+        "all_original_heroes_visible_every_sample": true,
+        "arrival_heroes": {},
+        "arrival_original_ids": true,
+        "max_sampled_distance": null,
+        "median_sampled_distance": null,
+        "windows_mspt": [
+          7.782,
+          7.49,
+          5.274,
+          5.865,
+          4.856,
+          4.36,
+          3.687,
+          3.561,
+          3.214,
+          3.311,
+          3.079,
+          3.001,
+          2.873,
+          2.889,
+          3.087,
+          3.698,
+          3.658,
+          3.507,
+          3.85
+        ],
+        "trace_sha256": "850edc60dc92d652d674ce7eeea24e77424eb5daa5c15943c56f0297f6bb5edc",
+        "movement_start_local": "19:44:02.351",
+        "movement_end_local": "19:44:38.394",
+        "frames": 2122,
+        "frame_cap_observed_fps": 58.9,
+        "warning_while_running": []
+      },
+      "return": {
+        "seconds": 36.16,
+        "blocks": 192.64,
+        "samples": 19,
+        "median_mspt": 2.735,
+        "max_window_mspt": 3.396,
+        "min_window_tps": 20.0,
+        "frame_ms": {
+          "50": 16.7,
+          "95": 18.64,
+          "99": 19.43,
+          "100": 32.69
+        },
+        "all_original_heroes_visible_every_sample": true,
+        "arrival_heroes": {},
+        "arrival_original_ids": true,
+        "max_sampled_distance": null,
+        "median_sampled_distance": null,
+        "windows_mspt": [
+          3.396,
+          2.88,
+          2.89,
+          2.845,
+          2.836,
+          2.735,
+          2.794,
+          2.64,
+          2.74,
+          2.756,
+          2.587,
+          2.537,
+          2.476,
+          2.517,
+          2.578,
+          2.728,
+          2.677,
+          2.726,
+          3.008
+        ],
+        "trace_sha256": "476db021ec6eb3adc30dee96905622e08fd6803e290807c439a9f3b07f72c06f",
+        "movement_start_local": "19:44:41.646",
+        "movement_end_local": "19:45:17.802",
+        "frames": 2152,
+        "frame_cap_observed_fps": 59.5,
+        "warning_while_running": []
+      }
+    }
+  }
+}
