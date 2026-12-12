@@ -14,6 +14,7 @@ import subprocess
 import sys
 import time
 import traceback
+import uuid
 
 from acceptance_nbt import read_nbt
 
@@ -40,22 +41,27 @@ def install(runtime):
     assert (runtime / "versions" / PROFILE / (PROFILE + ".json")).is_file()
 
 
-def prepare(instance, runtime, variant, old_jar, source):
+def prepare(instance, runtime, variant, old_jar, source, *, name="Echo1201Forge", endpoint=None, observer=None):
     instance.mkdir()
-    world = instance / "saves/CATTEST"
-    shutil.copytree(source, world, ignore=shutil.ignore_patterns("session.lock"))
-    level = world / "level.dat"
-    data = gzip.decompress(level.read_bytes())
-    key = b"\x01\x00\rallowCommands"
-    if data.count(key) != 1:
-        raise ValueError("Ambiguous allowCommands setting in the copied benchmark world")
-    level.write_bytes(gzip.compress(re.sub(key + b"[\x00\x01]", key + b"\x01", data)))
-    assert read_nbt(level)["Data"]["allowCommands"]
+    if endpoint is None:
+        world = instance / "saves/CATTEST"
+        shutil.copytree(source, world, ignore=shutil.ignore_patterns("session.lock"))
+        level = world / "level.dat"
+        data = gzip.decompress(level.read_bytes())
+        key = b"\x01\x00\rallowCommands"
+        if data.count(key) != 1:
+            raise ValueError("Ambiguous allowCommands setting in the copied benchmark world")
+        level.write_bytes(gzip.compress(re.sub(key + b"[\x00\x01]", key + b"\x01", data)))
+        assert read_nbt(level)["Data"]["allowCommands"]
     mods = instance / "mods"
     mods.mkdir()
-    inputs = {"gecko": next(perf.MODS.glob("geckolib-*.jar")),
-              variant: old_jar if variant == "release040" else perf.MIGRATION / "candidate/echo-warrior-forge-1.20.1-0.4.2.jar"}
-    if variant == "release040":
+    inputs = {"gecko": next(perf.MODS.glob("geckolib-*.jar"))}
+    if (variant == "baseline") != (observer is not None):
+        raise ValueError("The no-Echo control needs one independent observer; Echo packages include their own")
+    if variant != "baseline":
+        inputs[variant] = {"release040": old_jar, "branch": perf.MIGRATION / "candidate/echo-warrior-forge-1.20.1-0.4.2.jar",
+                           "release042": perf.MIGRATION / "old/echo-warrior-forge-1.20.1-0.4.2.jar"}[variant]
+    if variant.startswith("release"):
         inputs["sbl"] = next(perf.MODS.glob("SmartBrainLib-*.jar"))
     artifacts = {}
     for key, src in inputs.items():
@@ -63,15 +69,21 @@ def prepare(instance, runtime, variant, old_jar, source):
         shutil.copy2(src, dest)
         artifacts[src.name] = perf.edges.checksum(dest)
         assert artifacts[src.name] == perf.HASH[key]
+    if observer is not None:
+        dest = mods / observer.name
+        shutil.copy2(observer, dest)
+        artifacts[dest.name] = perf.edges.checksum(dest)
+        assert artifacts[dest.name] == perf.edges.checksum(observer)
     q = instance / "acceptance-queue"
     q.mkdir()
     (instance / "options.txt").write_text("version:3465\nonboardAccessibility:false\nlang:en_us\npauseOnLostFocus:false\n"
                                           "renderDistance:5\nsimulationDistance:5\nmaxFps:60\nsoundCategory_master:0.0\n")
     java = perf.SOURCES / "no-sbl-final-20261211T051153Z/.toolchains/jdk-17/bin/java.exe"
-    name = "Echo1201Forge"
+    identity = "00000000000000000000000000001201" if not endpoint else uuid.UUID(
+        bytes=hashlib.md5(("OfflinePlayer:" + name).encode()).digest(), version=3).hex
     cmd = get_minecraft_command(PROFILE, runtime, {
-        "executablePath": str(java), "username": name, "uuid": "00000000000000000000000000001201", "token": "0",
-        "gameDirectory": str(instance), "quickPlaySingleplayer": "CATTEST",
+        "executablePath": str(java), "username": name, "uuid": identity, "token": "0",
+        "gameDirectory": str(instance), **({"quickPlayMultiplayer": endpoint} if endpoint else {"quickPlaySingleplayer": "CATTEST"}),
         "jvmArguments": ["-Xms512M", "-Xmx3072M", "-XX:ActiveProcessorCount=4", "-Decho_warrior.acceptance_client=true",
                          "-Decho_warrior.acceptance_queue=" + str(q)]})
     cmd[cmd.index("--assetsDir") + 1] = str(BASE / "assets")
@@ -85,7 +97,7 @@ def prepare(instance, runtime, variant, old_jar, source):
     pet.atomic(instance / "launch.json", {"production": True, "minecraft": "1.20.1", "profile": PROFILE,
                "loader": "forge", "username": name, "java": str(java), "run_directory": str(instance),
                "argument_file": str(args), "argument_sha256": perf.edges.checksum(args),
-               "acceptance_queue": str(q), "artifacts": artifacts})
+               "acceptance_queue": str(q), "artifacts": artifacts, "multiplayer_server": endpoint})
     return artifacts
 
 
@@ -137,9 +149,9 @@ def summarize_samples(recording):
             "handler_stack_samples": handlers, "first_echo_method": dict(methods)}
 
 
-def case(root, runtime, variant, source, old_jar, report, result):
+def case(root, runtime, variant, source, old_jar, report, result, observer=None):
     instance = root / variant
-    result["artifacts"] = prepare(instance, runtime, variant, old_jar, source)
+    result["artifacts"] = prepare(instance, runtime, variant, old_jar, source, observer=observer)
     with (report / (variant + "-launch.log")).open("wb") as output:
         proc = subprocess.Popen(["powershell.exe", "-NoProfile", "-File", str(perf.SOURCES /
                                 "no-sbl-final-20261211T051153Z/scripts/run-test-client.ps1"), "-TargetVersion", "1.20.1",

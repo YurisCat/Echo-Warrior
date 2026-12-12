@@ -1,0 +1,685 @@
+{
+  "node": "FOXY-NODE",
+  "minecraft": "1.20.1",
+  "forge": "47.4.28",
+  "network": "loopback",
+  "source_head": "60c2f45",
+  "cases": {
+    "release040": {
+      "run": "peer-20261212T104234Z",
+      "server_artifacts": {
+        "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+        "echo-warrior-forge-1.20.1-0.4.0.jar": "e52cbc3dbc3fb83a4ca8777af535d9ed5c91025c08b7f658803b16976c78d80c",
+        "SmartBrainLib-forge-1.20.1-1.15.jar": "f441f0d103d0691befbd1fd99decc55915dae73e112ee7efefd82d45aee253e6"
+      },
+      "client_artifacts": {
+        "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+        "echo-warrior-forge-1.20.1-0.4.0.jar": "e52cbc3dbc3fb83a4ca8777af535d9ed5c91025c08b7f658803b16976c78d80c",
+        "SmartBrainLib-forge-1.20.1-1.15.jar": "f441f0d103d0691befbd1fd99decc55915dae73e112ee7efefd82d45aee253e6"
+      },
+      "server_overload_ms": [],
+      "normal_save": true,
+      "joins_and_leaves": [
+        2,
+        2
+      ],
+      "trials": {
+        "calibration": {
+          "EchoPetOwner": {
+            "n": 27,
+            "range_blocks": 8.0,
+            "max_rise_within_250ms": 2.667,
+            "rises_over_2_within_250ms": 3,
+            "max_gap_ms": 169,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 27,
+            "range_blocks": 8.0,
+            "max_rise_within_250ms": 8.0,
+            "rises_over_2_within_250ms": 1,
+            "max_gap_ms": 159,
+            "gaps_over_250ms": 0
+          },
+          "server": {
+            "n": 18,
+            "range_blocks": 8.0,
+            "max_rise_within_250ms": 0.0,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 451,
+            "gaps_over_250ms": 1
+          },
+          "trace_sha256": "25204c7e3962c712b45fea57788085af0733822079946beb169ac987fdce9817",
+          "forge_overall_mspt": 13.527
+        },
+        "loaded": {
+          "EchoPetOwner": {
+            "n": 74,
+            "range_blocks": 17.51,
+            "max_rise_within_250ms": 0.544,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 149,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 74,
+            "range_blocks": 17.589,
+            "max_rise_within_250ms": 0.363,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 147,
+            "gaps_over_250ms": 0
+          },
+          "server": {
+            "n": 57,
+            "range_blocks": 17.608,
+            "max_rise_within_250ms": 0.726,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 158,
+            "gaps_over_250ms": 0
+          },
+          "trace_sha256": "82d2c7068c41624592cda85de0b8cab447dc35c337a3d414ce439c3ddf5e6cbe",
+          "forge_overall_mspt": 2.822,
+          "observer_vs_mover": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.198
+          },
+          "observer_vs_server": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.121
+          }
+        },
+        "new_terrain": {
+          "EchoPetOwner": {
+            "n": 74,
+            "range_blocks": 17.473,
+            "max_rise_within_250ms": 2.779,
+            "rises_over_2_within_250ms": 2,
+            "max_gap_ms": 155,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 74,
+            "range_blocks": 17.608,
+            "max_rise_within_250ms": 0.363,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 111,
+            "gaps_over_250ms": 0
+          },
+          "server": {
+            "n": 45,
+            "range_blocks": 17.608,
+            "max_rise_within_250ms": 0.726,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 1525,
+            "gaps_over_250ms": 1
+          },
+          "trace_sha256": "44076ff058a32d62e02dcd4114a5cfaac7ff377d9a65ea86fa9ccc643781d83e",
+          "forge_overall_mspt": 3.167,
+          "observer_vs_mover": {
+            "hold_overlapping_ascent_ms": 1220,
+            "max_ascent_during_hold_blocks": 4.388
+          },
+          "observer_vs_server": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.112
+          }
+        },
+        "loaded_repeat": {
+          "EchoPetOwner": {
+            "n": 74,
+            "range_blocks": 17.508,
+            "max_rise_within_250ms": 0.484,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 104,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 74,
+            "range_blocks": 17.608,
+            "max_rise_within_250ms": 0.363,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 106,
+            "gaps_over_250ms": 0
+          },
+          "server": {
+            "n": 55,
+            "range_blocks": 17.589,
+            "max_rise_within_250ms": 0.544,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 200,
+            "gaps_over_250ms": 0
+          },
+          "trace_sha256": "58b6847900e967708f7d4e2ca099eb6d7e5d8574e202d0af7525de4270a49f8d",
+          "forge_overall_mspt": 2.315,
+          "observer_vs_mover": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.311
+          },
+          "observer_vs_server": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.158
+          }
+        }
+      }
+    },
+    "branch": {
+      "run": "peer-20261212T104234Z",
+      "server_artifacts": {
+        "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+        "echo-warrior-forge-1.20.1-0.4.2.jar": "a31145e5b502a3c3326e426a00f1b6044d24eddd355e4f26ce6b57fc26b6f525"
+      },
+      "client_artifacts": {
+        "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+        "echo-warrior-forge-1.20.1-0.4.2.jar": "a31145e5b502a3c3326e426a00f1b6044d24eddd355e4f26ce6b57fc26b6f525"
+      },
+      "server_overload_ms": [],
+      "normal_save": true,
+      "joins_and_leaves": [
+        2,
+        2
+      ],
+      "trials": {
+        "calibration": {
+          "EchoPetOwner": {
+            "n": 27,
+            "range_blocks": 8.0,
+            "max_rise_within_250ms": 5.333,
+            "rises_over_2_within_250ms": 2,
+            "max_gap_ms": 203,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 27,
+            "range_blocks": 8.0,
+            "max_rise_within_250ms": 0.0,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 590,
+            "gaps_over_250ms": 2
+          },
+          "server": {
+            "n": 17,
+            "range_blocks": 8.0,
+            "max_rise_within_250ms": 0.0,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 349,
+            "gaps_over_250ms": 1
+          },
+          "trace_sha256": "70fe140a2d99f5435ec7bb60ce1cbf341ef42667e58b992f938128c086d0d3e7",
+          "forge_overall_mspt": 9.755
+        },
+        "loaded": {
+          "EchoPetOwner": {
+            "n": 74,
+            "range_blocks": 17.51,
+            "max_rise_within_250ms": 0.363,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 123,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 74,
+            "range_blocks": 17.589,
+            "max_rise_within_250ms": 0.544,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 150,
+            "gaps_over_250ms": 0
+          },
+          "server": {
+            "n": 56,
+            "range_blocks": 17.608,
+            "max_rise_within_250ms": 0.544,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 208,
+            "gaps_over_250ms": 0
+          },
+          "trace_sha256": "dacd0dd019e422486ed2e3a36087a246c67e8f57761c666630687bed16eeafd1",
+          "forge_overall_mspt": 3.4,
+          "observer_vs_mover": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.298
+          },
+          "observer_vs_server": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.152
+          }
+        },
+        "new_terrain": {
+          "EchoPetOwner": {
+            "n": 74,
+            "range_blocks": 17.51,
+            "max_rise_within_250ms": 3.99,
+            "rises_over_2_within_250ms": 1,
+            "max_gap_ms": 144,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 74,
+            "range_blocks": 17.589,
+            "max_rise_within_250ms": 0.363,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 133,
+            "gaps_over_250ms": 0
+          },
+          "server": {
+            "n": 48,
+            "range_blocks": 17.589,
+            "max_rise_within_250ms": 0.726,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 1668,
+            "gaps_over_250ms": 1
+          },
+          "trace_sha256": "f7ad4de731a6b9c44feed86c0d357014aba3f315b436a4337c90ce07887d7e2b",
+          "forge_overall_mspt": 3.727,
+          "observer_vs_mover": {
+            "hold_overlapping_ascent_ms": 1402,
+            "max_ascent_during_hold_blocks": 5.08
+          },
+          "observer_vs_server": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.226
+          }
+        },
+        "loaded_repeat": {
+          "EchoPetOwner": {
+            "n": 74,
+            "range_blocks": 17.473,
+            "max_rise_within_250ms": 0.544,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 138,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 74,
+            "range_blocks": 17.589,
+            "max_rise_within_250ms": 0.544,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 149,
+            "gaps_over_250ms": 0
+          },
+          "server": {
+            "n": 58,
+            "range_blocks": 17.589,
+            "max_rise_within_250ms": 0.544,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 158,
+            "gaps_over_250ms": 0
+          },
+          "trace_sha256": "42d59e8e87762cf89d75c17a91d8e1f1dfd81cc0a1a5c3d946d2c84eec98011b",
+          "forge_overall_mspt": 2.727,
+          "observer_vs_mover": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.342
+          },
+          "observer_vs_server": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.217
+          }
+        }
+      }
+    },
+    "release042": {
+      "run": "peer-20261212T104234Z",
+      "server_artifacts": {
+        "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+        "echo-warrior-forge-1.20.1-0.4.2.jar": "81b49edd98d61bcf3ba146a835c732ec71508c3fb91b5d06c13579f449ac1a3b",
+        "SmartBrainLib-forge-1.20.1-1.15.jar": "f441f0d103d0691befbd1fd99decc55915dae73e112ee7efefd82d45aee253e6"
+      },
+      "client_artifacts": {
+        "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+        "echo-warrior-forge-1.20.1-0.4.2.jar": "81b49edd98d61bcf3ba146a835c732ec71508c3fb91b5d06c13579f449ac1a3b",
+        "SmartBrainLib-forge-1.20.1-1.15.jar": "f441f0d103d0691befbd1fd99decc55915dae73e112ee7efefd82d45aee253e6"
+      },
+      "server_overload_ms": [],
+      "normal_save": true,
+      "joins_and_leaves": [
+        2,
+        2
+      ],
+      "trials": {
+        "calibration": {
+          "EchoPetOwner": {
+            "n": 27,
+            "range_blocks": 8.0,
+            "max_rise_within_250ms": 5.333,
+            "rises_over_2_within_250ms": 2,
+            "max_gap_ms": 180,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 27,
+            "range_blocks": 8.0,
+            "max_rise_within_250ms": 8.0,
+            "rises_over_2_within_250ms": 1,
+            "max_gap_ms": 167,
+            "gaps_over_250ms": 0
+          },
+          "server": {
+            "n": 16,
+            "range_blocks": 8.0,
+            "max_rise_within_250ms": 0.0,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 329,
+            "gaps_over_250ms": 3
+          },
+          "trace_sha256": "dfd0ad31e1f75d916c0dce0ba019f8e35e96dcd71f3228e07e9a8292684a586d",
+          "forge_overall_mspt": 14.443
+        },
+        "loaded": {
+          "EchoPetOwner": {
+            "n": 74,
+            "range_blocks": 17.51,
+            "max_rise_within_250ms": 0.665,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 148,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 74,
+            "range_blocks": 17.608,
+            "max_rise_within_250ms": 0.712,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 168,
+            "gaps_over_250ms": 0
+          },
+          "server": {
+            "n": 57,
+            "range_blocks": 17.608,
+            "max_rise_within_250ms": 0.907,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 270,
+            "gaps_over_250ms": 1
+          },
+          "trace_sha256": "e4fc6e9354eaf94702bf73b81904e3b2e70b79c482d34fac5b526e74f9a0ff6e",
+          "forge_overall_mspt": 4.055,
+          "observer_vs_mover": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.213
+          },
+          "observer_vs_server": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.151
+          }
+        },
+        "new_terrain": {
+          "EchoPetOwner": {
+            "n": 74,
+            "range_blocks": 17.508,
+            "max_rise_within_250ms": 3.487,
+            "rises_over_2_within_250ms": 2,
+            "max_gap_ms": 160,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 74,
+            "range_blocks": 17.608,
+            "max_rise_within_250ms": 0.544,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 125,
+            "gaps_over_250ms": 0
+          },
+          "server": {
+            "n": 44,
+            "range_blocks": 17.548,
+            "max_rise_within_250ms": 0.726,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 1878,
+            "gaps_over_250ms": 1
+          },
+          "trace_sha256": "be071a5ccc5bfa589588408c54a4bf04f9a611648132b94a3adbc2f31921f365",
+          "forge_overall_mspt": 4.16,
+          "observer_vs_mover": {
+            "hold_overlapping_ascent_ms": 1443,
+            "max_ascent_during_hold_blocks": 5.301
+          },
+          "observer_vs_server": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.191
+          }
+        },
+        "loaded_repeat": {
+          "EchoPetOwner": {
+            "n": 74,
+            "range_blocks": 17.528,
+            "max_rise_within_250ms": 0.516,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 125,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 74,
+            "range_blocks": 17.589,
+            "max_rise_within_250ms": 0.544,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 135,
+            "gaps_over_250ms": 0
+          },
+          "server": {
+            "n": 58,
+            "range_blocks": 17.489,
+            "max_rise_within_250ms": 0.726,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 221,
+            "gaps_over_250ms": 0
+          },
+          "trace_sha256": "d18943f1c3ce9cd0a21152d8f58c958a5392820e00189929a63b880eecaa62c0",
+          "forge_overall_mspt": 2.906,
+          "observer_vs_mover": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.22
+          },
+          "observer_vs_server": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.164
+          }
+        }
+      }
+    },
+    "baseline": {
+      "run": "peer-20261212T105136Z",
+      "server_artifacts": {
+        "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106"
+      },
+      "client_artifacts": {
+        "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+        "peer-motion-qa.jar": "5fa1d4b55d5cc23530e37282130105ac58a7ad86f10481b44651df1d013a53e3"
+      },
+      "server_overload_ms": [],
+      "normal_save": true,
+      "joins_and_leaves": [
+        2,
+        2
+      ],
+      "trials": {
+        "calibration": {
+          "EchoPetOwner": {
+            "n": 27,
+            "range_blocks": 8.0,
+            "max_rise_within_250ms": 5.333,
+            "rises_over_2_within_250ms": 2,
+            "max_gap_ms": 196,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 27,
+            "range_blocks": 8.0,
+            "max_rise_within_250ms": 8.0,
+            "rises_over_2_within_250ms": 1,
+            "max_gap_ms": 325,
+            "gaps_over_250ms": 1
+          },
+          "server": {
+            "n": 17,
+            "range_blocks": 8.0,
+            "max_rise_within_250ms": 8.0,
+            "rises_over_2_within_250ms": 1,
+            "max_gap_ms": 317,
+            "gaps_over_250ms": 1
+          },
+          "trace_sha256": "351df7d1a5d5aee0c528aff7880fa16e6ccf5a65b01b92f233605805f6145c4a",
+          "forge_overall_mspt": 10.904
+        },
+        "loaded": {
+          "EchoPetOwner": {
+            "n": 74,
+            "range_blocks": 17.471,
+            "max_rise_within_250ms": 0.441,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 133,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 74,
+            "range_blocks": 17.589,
+            "max_rise_within_250ms": 0.363,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 117,
+            "gaps_over_250ms": 0
+          },
+          "server": {
+            "n": 56,
+            "range_blocks": 17.589,
+            "max_rise_within_250ms": 0.726,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 176,
+            "gaps_over_250ms": 0
+          },
+          "trace_sha256": "14ff8f631b0b25d60f3dc8e81ae5939217e72f8fc6364199ce92fb6156703fe4",
+          "forge_overall_mspt": 3.099,
+          "observer_vs_mover": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.228
+          },
+          "observer_vs_server": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.1
+          }
+        },
+        "new_terrain": {
+          "EchoPetOwner": {
+            "n": 74,
+            "range_blocks": 17.503,
+            "max_rise_within_250ms": 2.879,
+            "rises_over_2_within_250ms": 1,
+            "max_gap_ms": 112,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 74,
+            "range_blocks": 17.589,
+            "max_rise_within_250ms": 0.363,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 145,
+            "gaps_over_250ms": 0
+          },
+          "server": {
+            "n": 48,
+            "range_blocks": 17.548,
+            "max_rise_within_250ms": 0.544,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 1447,
+            "gaps_over_250ms": 1
+          },
+          "trace_sha256": "c9550d877cf15ba24ff38a4db306938c110e7ec286bd1e9e210acb86ade11852",
+          "forge_overall_mspt": 3.334,
+          "observer_vs_mover": {
+            "hold_overlapping_ascent_ms": 1199,
+            "max_ascent_during_hold_blocks": 4.39
+          },
+          "observer_vs_server": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.165
+          }
+        },
+        "loaded_repeat": {
+          "EchoPetOwner": {
+            "n": 74,
+            "range_blocks": 17.455,
+            "max_rise_within_250ms": 0.471,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 109,
+            "gaps_over_250ms": 0
+          },
+          "EchoPetGuest": {
+            "n": 74,
+            "range_blocks": 17.589,
+            "max_rise_within_250ms": 0.363,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 103,
+            "gaps_over_250ms": 0
+          },
+          "server": {
+            "n": 55,
+            "range_blocks": 17.608,
+            "max_rise_within_250ms": 0.726,
+            "rises_over_2_within_250ms": 0,
+            "max_gap_ms": 158,
+            "gaps_over_250ms": 0
+          },
+          "trace_sha256": "3d8df93fee68e8767c997887b7a5496291ce79c2ea040b461e7f12f549ef2611",
+          "forge_overall_mspt": 2.596,
+          "observer_vs_mover": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.272
+          },
+          "observer_vs_server": {
+            "hold_overlapping_ascent_ms": 0,
+            "max_ascent_during_hold_blocks": 0.173
+          }
+        }
+      }
+    }
+  },
+  "raw_evidence": "build/no-sbl-qa/<run>/evidence",
+  "sample_columns": [
+    "time_ms",
+    "x",
+    "y"
+  ],
+  "snapshot_interval_ms": 100,
+  "loaded_then_fresh_then_loaded": true,
+  "summoned_heroes": 0,
+  "reference_observer_source_sha256": "7848dff9595eec39cba2a936f0fe84b84eaa6b641298686f16a3bc2bf3b7e6e8",
+  "singleplayer_reference": {
+    "artifacts": {
+      "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+      "peer-motion-qa.jar": "5fa1d4b55d5cc23530e37282130105ac58a7ad86f10481b44651df1d013a53e3"
+    },
+    "stationary": {
+      "mspt": [
+        15.215,
+        4.476,
+        2.819,
+        2.454
+      ],
+      "median_mspt": 3.6475,
+      "teleport_receipt_seconds": []
+    },
+    "new_terrain": {
+      "mspt": [
+        10.226,
+        13.242,
+        7.562,
+        10.198
+      ],
+      "median_mspt": 10.212,
+      "teleport_receipt_seconds": [
+        3.591,
+        2.008,
+        2.125,
+        1.8
+      ]
+    },
+    "player": "Echo1201Forge",
+    "jfr": "D:\\Games-Terminal\\EchoWarrior\\peer-20261212T105136Z\\integrated\\baseline\\debug\\client-2026-12-12-185259.jfr",
+    "server_thread_samples": 523,
+    "echo_stack_samples": 0,
+    "handler_stack_samples": 0,
+    "first_echo_method": {},
+    "passed": true,
+    "run": "peer-20261212T105136Z",
+    "jfr_sha256": "794bf6b61f957416a031d447663c459a73816d82f8caa7ecdf1845696d3632d5",
+    "overload_ms": [
+      3284
+    ]
+  }
+}
