@@ -1,0 +1,514 @@
+{
+  "branch": "codex/no-sbl",
+  "node": "FOXY-NODE",
+  "gameplay_source_head": "9b43d60",
+  "inbox_snapshot_utc": "2026-12-11T15:28:54.453Z",
+  "inbox_threads": 107,
+  "inbox_rows": 345,
+  "player_version_reply_ids": [
+    "cf/100105181",
+    "cf/100104323"
+  ],
+  "forge_dedicated": {
+    "run": "perf-20261212T095832Z",
+    "forge": "1.20.1-47.4.28",
+    "cases": {
+      "release040": {
+        "artifacts": {
+          "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+          "echo-warrior-forge-1.20.1-0.4.0.jar": "e52cbc3dbc3fb83a4ca8777af535d9ed5c91025c08b7f658803b16976c78d80c",
+          "SmartBrainLib-forge-1.20.1-1.15.jar": "f441f0d103d0691befbd1fd99decc55915dae73e112ee7efefd82d45aee253e6"
+        },
+        "online_players": 0,
+        "idle": {
+          "windows_mspt": [
+            2.958,
+            2.148,
+            0.901,
+            0.569
+          ],
+          "median_mspt": 1.5245000000000002
+        },
+        "new_terrain_seconds": [
+          1.831,
+          2.191,
+          3.134
+        ],
+        "entities_72": {
+          "windows_mspt": [
+            2.143,
+            1.811,
+            1.802,
+            1.69
+          ],
+          "median_mspt": 1.8065
+        },
+        "passed": true
+      },
+      "branch": {
+        "artifacts": {
+          "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+          "echo-warrior-forge-1.20.1-0.4.2.jar": "a31145e5b502a3c3326e426a00f1b6044d24eddd355e4f26ce6b57fc26b6f525"
+        },
+        "online_players": 0,
+        "idle": {
+          "windows_mspt": [
+            2.411,
+            2.431,
+            0.805,
+            0.85
+          ],
+          "median_mspt": 1.6305
+        },
+        "new_terrain_seconds": [
+          2.006,
+          2.169,
+          3.131
+        ],
+        "entities_72": {
+          "windows_mspt": [
+            2.213,
+            1.935,
+            1.802,
+            1.985
+          ],
+          "median_mspt": 1.96
+        },
+        "passed": true
+      },
+      "baseline": {
+        "artifacts": {
+          "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106"
+        },
+        "online_players": 0,
+        "idle": {
+          "windows_mspt": [
+            2.751,
+            2.777,
+            1.013,
+            0.79
+          ],
+          "median_mspt": 1.882
+        },
+        "new_terrain_seconds": [
+          1.892,
+          2.144,
+          3.142
+        ],
+        "entities_72": {
+          "windows_mspt": [
+            2.009,
+            1.5,
+            1.864,
+            1.519
+          ],
+          "median_mspt": 1.6915
+        },
+        "passed": true
+      },
+      "release042": {
+        "artifacts": {
+          "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+          "echo-warrior-forge-1.20.1-0.4.2.jar": "81b49edd98d61bcf3ba146a835c732ec71508c3fb91b5d06c13579f449ac1a3b",
+          "SmartBrainLib-forge-1.20.1-1.15.jar": "f441f0d103d0691befbd1fd99decc55915dae73e112ee7efefd82d45aee253e6"
+        },
+        "online_players": 0,
+        "idle": {
+          "windows_mspt": [
+            2.628,
+            2.508,
+            0.77,
+            0.75
+          ],
+          "median_mspt": 1.639
+        },
+        "new_terrain_seconds": [
+          2.012,
+          1.936,
+          3.18
+        ],
+        "entities_72": {
+          "windows_mspt": [
+            2.19,
+            2.075,
+            1.901,
+            1.816
+          ],
+          "median_mspt": 1.988
+        },
+        "passed": true
+      }
+    },
+    "state": "passed",
+    "log_observations": {
+      "release040": {
+        "sha256": "e4aec661a3c62a29dcde95fe098ac9c5dc8c145b6804c4a118c7d7dc08f2a640",
+        "all_dimensions_saved": true,
+        "overload_ms": []
+      },
+      "branch": {
+        "sha256": "425acef95ed1deb8527db3d06922995b1b78d51856af7e7edfb622f0e3695339",
+        "all_dimensions_saved": true,
+        "overload_ms": []
+      },
+      "baseline": {
+        "sha256": "eac238d8166de4caeaeb51e06d865cc60d7779d0734cc833949cceaf8e8de358",
+        "all_dimensions_saved": true,
+        "overload_ms": [
+          2023
+        ]
+      },
+      "release042": {
+        "sha256": "8a03d523b4949a90cd2923826c18bc7527576ec2a8e0e1791e05ec066e026d55",
+        "all_dimensions_saved": true,
+        "overload_ms": [
+          2175
+        ]
+      }
+    }
+  },
+  "forge_singleplayer": {
+    "run": "explore-20261212T100838Z",
+    "state": "passed",
+    "phase": "finished",
+    "cases": {
+      "release040": {
+        "artifacts": {
+          "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+          "echo-warrior-forge-1.20.1-0.4.0.jar": "e52cbc3dbc3fb83a4ca8777af535d9ed5c91025c08b7f658803b16976c78d80c",
+          "SmartBrainLib-forge-1.20.1-1.15.jar": "f441f0d103d0691befbd1fd99decc55915dae73e112ee7efefd82d45aee253e6"
+        },
+        "stationary": {
+          "mspt": [
+            16.73,
+            4.121,
+            2.579,
+            3.166
+          ],
+          "median_mspt": 3.6435000000000004,
+          "teleport_receipt_seconds": []
+        },
+        "new_terrain": {
+          "mspt": [
+            10.39,
+            13.794,
+            9.559,
+            5.143
+          ],
+          "median_mspt": 9.974499999999999,
+          "teleport_receipt_seconds": [
+            3.164,
+            2.062,
+            1.969,
+            1.561
+          ]
+        },
+        "player": "Echo1201Forge",
+        "jfr": "D:\\Games-Terminal\\EchoWarrior\\explore-20261212T100838Z\\release040\\debug\\client-2026-12-12-180903.jfr",
+        "server_thread_samples": 456,
+        "echo_stack_samples": 5,
+        "passed": true
+      },
+      "branch": {
+        "artifacts": {
+          "geckolib-forge-1.20.1-4.8.4.jar": "33765775385857e7be6dca712d37f1cf05b48d052b86a8453c93631009ea1106",
+          "echo-warrior-forge-1.20.1-0.4.2.jar": "a31145e5b502a3c3326e426a00f1b6044d24eddd355e4f26ce6b57fc26b6f525"
+        },
+        "stationary": {
+          "mspt": [
+            20.254,
+            6.763,
+            2.967,
+            2.603
+          ],
+          "median_mspt": 4.865,
+          "teleport_receipt_seconds": []
+        },
+        "new_terrain": {
+          "mspt": [
+            9.264,
+            12.778,
+            8.469,
+            8.477
+          ],
+          "median_mspt": 8.8705,
+          "teleport_receipt_seconds": [
+            3.559,
+            1.776,
+            1.941,
+            1.907
+          ]
+        },
+        "player": "Echo1201Forge",
+        "jfr": "D:\\Games-Terminal\\EchoWarrior\\explore-20261212T100838Z\\branch\\debug\\client-2026-12-12-181047.jfr",
+        "server_thread_samples": 490,
+        "echo_stack_samples": 10,
+        "passed": true
+      }
+    },
+    "world_source": "D:\\Games-Terminal\\EchoWarrior\\perf-20261212T095153Z\\baseline\\world",
+    "profiles": {
+      "release040": {
+        "server_thread_samples": 456,
+        "echo_stack_samples": 5,
+        "handler_stack_samples": 4,
+        "first_echo_method": {
+          "com.yuriscat.echowarrior.compat.item.EchoTalentSystem1201.tickLevel": 1,
+          "com.yuriscat.echowarrior.compat.item.EchoAccessorySystem1201.tickLevel": 1,
+          "com.yuriscat.echowarrior.compat.world.BattlefieldSystem1201.tick": 1,
+          "com.yuriscat.echowarrior.compat.world.BattlefieldSavedData1201.get": 1,
+          "com.yuriscat.echowarrior.compat.world.EchoCompassSystem1201.compasses": 1
+        },
+        "jfr_sha256": "97df7ff3c50b8d59a90dd83fc6c41ab150e638860b26d7304cb521732505e9f3"
+      },
+      "branch": {
+        "server_thread_samples": 490,
+        "echo_stack_samples": 10,
+        "handler_stack_samples": 8,
+        "first_echo_method": {
+          "com.yuriscat.echowarrior.compat.world.EchoCompassSystem1201.compasses": 1,
+          "com.yuriscat.echowarrior.compat.entity.EchoAuraAuditSystem1201.tick": 5,
+          "com.yuriscat.echowarrior.compat.world.EchoCompassSystem1201.tick": 1,
+          "com.yuriscat.echowarrior.compat.world.BattlefieldSavedData1201.noteNaturalChunkLoad": 1,
+          "com.yuriscat.echowarrior.compat.integration.TbfBridge1201.tick": 1,
+          "com.yuriscat.echowarrior.compat.world.BattlefieldSystem1201.forgetChunk": 1
+        },
+        "jfr_sha256": "4bfbc6b374ef50bae75fef45a6ea31a6a8b1d0247bbbe53f83558d9edf491f6d"
+      }
+    },
+    "around_lag_warning": {
+      "release040": {
+        "warning_local": "18:09:29.996",
+        "window_before_s": 5,
+        "window_after_s": 1,
+        "park_events": 17,
+        "park_ms": 290.3,
+        "with_server_chunk_cache_ms": 160.9,
+        "with_echo_frame_ms": 0
+      },
+      "branch": {
+        "warning_local": "18:11:13.756",
+        "window_before_s": 5,
+        "window_after_s": 1,
+        "park_events": 25,
+        "park_ms": 489.6,
+        "with_server_chunk_cache_ms": 384.6,
+        "with_echo_frame_ms": 0
+      }
+    },
+    "log_observations": {
+      "release040": {
+        "sha256": "83f61137c5893235708dcca151d61db11a4fe69afd674f58d739b7494bc89b4b",
+        "all_dimensions_saved": true,
+        "overload_ms": [
+          2883
+        ]
+      },
+      "branch": {
+        "sha256": "12574ca298397de1415811db37ac66e8cfcdbd8d1496a2d24552762ade2103cd",
+        "all_dimensions_saved": true,
+        "overload_ms": [
+          3307
+        ]
+      }
+    }
+  },
+  "two_player_restart": {
+    "run": "mixed-20261212T100529Z",
+    "artifacts": {
+      "echo-warrior-fabric-26.1.2-0.4.2.jar": "92fdb68a9ef43837aa55ae2fa15e2fed1cc5ae35590d335e0834b79a8294472e",
+      "fabric-api-0.155.2+26.1.2.jar": "7196f2d8700cf906676db98cc13cd4b98267c4ca4ba3e8c516e62070b21a5a3a",
+      "geckolib-fabric-26.1.2-5.5.2.jar": "3572efb3eb8aa199a323fca78398fdf84012babaece49da340de11d40f3aace5"
+    },
+    "state": "passed",
+    "phase": "finished",
+    "deadlines": {
+      "roman_legionary": 6843,
+      "aztec_warrior": 6993,
+      "egyptian_archer": 7143,
+      "guandao_warrior": 7293,
+      "japanese_samurai": 7443
+    },
+    "first": {
+      "records": {
+        "japanese_samurai": {
+          "owner": "dab15ffd-8811-3921-854c-556812241d2b",
+          "binding": "9c5dce63-6104-4f97-b70b-f7352ce514f4",
+          "entity": "8922d3f3-87a4-415f-a9e4-fd2622b203fc",
+          "generation": 1,
+          "relic": "b9648db3-d8d9-4a5c-bb61-6a2d200a1c21",
+          "mode": 1,
+          "fuel": 900,
+          "accessory": "echo_warrior:plate_armor_accessory",
+          "deadline": 7443,
+          "active": true
+        },
+        "roman_legionary": {
+          "owner": "dab15ffd-8811-3921-854c-556812241d2b",
+          "binding": "ac21abc5-cee6-4aec-898b-49c7ee4a797c",
+          "entity": "4089e586-76f5-4db8-949a-d7430c6aba9d",
+          "generation": 1,
+          "relic": "64d6f22c-f72b-41dc-9e58-2fd6292143ad",
+          "mode": 0,
+          "fuel": 900,
+          "accessory": "echo_warrior:plate_armor_accessory",
+          "deadline": 6843,
+          "active": true
+        },
+        "egyptian_archer": {
+          "owner": "dab15ffd-8811-3921-854c-556812241d2b",
+          "binding": "97fed2d5-d96c-4f4a-b603-f7b2e6fe0a6b",
+          "entity": "3b3df1e7-5620-46a3-a10a-d97aa61ee888",
+          "generation": 1,
+          "relic": "798de86e-1447-40d0-ac0c-64cd6c0babc4",
+          "mode": 2,
+          "fuel": 900,
+          "accessory": "echo_warrior:spiked_armor_accessory",
+          "deadline": 7143,
+          "active": true
+        },
+        "guandao_warrior": {
+          "owner": "cd237c3b-b60a-3b34-b5fd-7c8510e68790",
+          "binding": "5a5f5714-3106-48b3-bc82-4a9e9950f3e8",
+          "entity": "99e35626-9e32-4bdf-84b6-e41ca5e11213",
+          "generation": 1,
+          "relic": "f4a5adae-7ef2-419a-b136-5d62dabd6aff",
+          "mode": 0,
+          "fuel": 900,
+          "accessory": "echo_warrior:battle_worn_whetstone_accessory",
+          "deadline": 7293,
+          "active": true
+        },
+        "aztec_warrior": {
+          "owner": "cd237c3b-b60a-3b34-b5fd-7c8510e68790",
+          "binding": "fb5888c5-4b20-44f1-9b13-076a37d1e87a",
+          "entity": "82ad3099-3244-4ad2-912e-45c6449d73ed",
+          "generation": 1,
+          "relic": "35131f43-6904-415d-81d4-c836de9bfae8",
+          "mode": 1,
+          "fuel": 900,
+          "accessory": "echo_warrior:chainmail_armor_accessory",
+          "deadline": 6993,
+          "active": true
+        }
+      },
+      "world_tick": 1092,
+      "visible_to_each_client": 5,
+      "normal_shutdown": true
+    },
+    "stopped_world_tick": 1163,
+    "second": {
+      "records": {
+        "japanese_samurai": {
+          "owner": "dab15ffd-8811-3921-854c-556812241d2b",
+          "binding": "9c5dce63-6104-4f97-b70b-f7352ce514f4",
+          "entity": "8922d3f3-87a4-415f-a9e4-fd2622b203fc",
+          "generation": 1,
+          "relic": "b9648db3-d8d9-4a5c-bb61-6a2d200a1c21",
+          "mode": 1,
+          "fuel": 900,
+          "accessory": "echo_warrior:plate_armor_accessory",
+          "deadline": 7443,
+          "active": true
+        },
+        "roman_legionary": {
+          "owner": "dab15ffd-8811-3921-854c-556812241d2b",
+          "binding": "ac21abc5-cee6-4aec-898b-49c7ee4a797c",
+          "entity": "4089e586-76f5-4db8-949a-d7430c6aba9d",
+          "generation": 1,
+          "relic": "64d6f22c-f72b-41dc-9e58-2fd6292143ad",
+          "mode": 0,
+          "fuel": 900,
+          "accessory": "echo_warrior:plate_armor_accessory",
+          "deadline": 6843,
+          "active": true
+        },
+        "egyptian_archer": {
+          "owner": "dab15ffd-8811-3921-854c-556812241d2b",
+          "binding": "97fed2d5-d96c-4f4a-b603-f7b2e6fe0a6b",
+          "entity": "3b3df1e7-5620-46a3-a10a-d97aa61ee888",
+          "generation": 1,
+          "relic": "798de86e-1447-40d0-ac0c-64cd6c0babc4",
+          "mode": 2,
+          "fuel": 900,
+          "accessory": "echo_warrior:spiked_armor_accessory",
+          "deadline": 7143,
+          "active": true
+        },
+        "guandao_warrior": {
+          "owner": "cd237c3b-b60a-3b34-b5fd-7c8510e68790",
+          "binding": "5a5f5714-3106-48b3-bc82-4a9e9950f3e8",
+          "entity": "99e35626-9e32-4bdf-84b6-e41ca5e11213",
+          "generation": 1,
+          "relic": "f4a5adae-7ef2-419a-b136-5d62dabd6aff",
+          "mode": 0,
+          "fuel": 900,
+          "accessory": "echo_warrior:battle_worn_whetstone_accessory",
+          "deadline": 7293,
+          "active": true
+        },
+        "aztec_warrior": {
+          "owner": "cd237c3b-b60a-3b34-b5fd-7c8510e68790",
+          "binding": "fb5888c5-4b20-44f1-9b13-076a37d1e87a",
+          "entity": "82ad3099-3244-4ad2-912e-45c6449d73ed",
+          "generation": 1,
+          "relic": "35131f43-6904-415d-81d4-c836de9bfae8",
+          "mode": 1,
+          "fuel": 900,
+          "accessory": "echo_warrior:chainmail_armor_accessory",
+          "deadline": 6993,
+          "active": true
+        }
+      },
+      "world_tick": 1844,
+      "visible_to_each_client": 5,
+      "normal_shutdown": true
+    },
+    "log_observations": {
+      "first": {
+        "sha256": "964beb407b229fd59c0fe8c70342f90c70ff4b6517b00097090eebb078e8fad3",
+        "all_dimensions_saved": true,
+        "overload_ms": [],
+        "joins": 2,
+        "leaves": 2
+      },
+      "second": {
+        "sha256": "ab512c555d8051b7c3387e065b2120b3d04f4bc5da99da39fbf1e1e79dcbdef2",
+        "all_dimensions_saved": true,
+        "overload_ms": [],
+        "joins": 2,
+        "leaves": 2
+      }
+    }
+  },
+  "arrow_unload": {
+    "run": "arrow-20261212T100755Z",
+    "state": "passed",
+    "artifacts": {
+      "geckolib-fabric-26.1.2-5.5.2.jar": "3572efb3eb8aa199a323fca78398fdf84012babaece49da340de11d40f3aace5",
+      "fabric-api-0.155.2+26.1.2.jar": "7196f2d8700cf906676db98cc13cd4b98267c4ca4ba3e8c516e62070b21a5a3a",
+      "echo-warrior-fabric-26.1.2-0.4.2.jar": "92fdb68a9ef43837aa55ae2fa15e2fed1cc5ae35590d335e0834b79a8294472e"
+    },
+    "positive_control_hp": [
+      100.0,
+      95.08
+    ],
+    "flight": "[18:07:38] [Server thread/WARN]: [net.minecraft.advancements.criterion.NbtPredicate] Serialization errors:\nEgyptianArcherArrowEntity['Egyptian Archer Arrow'/4, l='ServerLevel[world]', x=1032.43, y=65.55, z=36.49]: Failed to encode value '0 minecraft:air' to field 'item': Value must be within range [1;99]: 0; Item must not be minecraft:air\r\n[18:07:38] [Server thread/INFO]: Egyptian Archer Arrow has the following entity data: [I; 16708924, -41073179, -1101231315, 1912584738]\r\n[18:07:38] [Server thread/WARN]: [net.minecraft.advancements.criterion.NbtPredicate] Serialization errors:\nEgyptianArcherArrowEntity['Egyptian Archer Arrow'/4, l='ServerLevel[world]', x=1032.43, y=65.55, z=36.49]: Failed to encode value '0 minecraft:air' to field 'item': Value must be within range [1;99]: 0; Item must not be minecraft:air\r\n[18:07:38] [Server thread/INFO]: Egyptian Archer Arrow has the following entity data: [2.1700535528670275d, -0.05558528734423408d, -0.008774312541156728d]\r\n[18:07:38] [Server thread/INFO]: [Not Secure] [Server] EW_EDGE_BATCH_43_END\r\n",
+    "guard_hp": 95.08,
+    "surviving_archers": 1,
+    "reloaded_shots": 0,
+    "post_restart_shots": 0,
+    "log_observations": {
+      "initial": {
+        "sha256": "bddbd311b6588b46586cd53b5cba5ef802cf2ad980400b5c921fde2b5e6f30c2",
+        "all_dimensions_saved": true,
+        "overload_ms": []
+      },
+      "restart": {
+        "sha256": "6554332821c70a23dca2c080cdd43e83beb1d9da948797c33b8a40c75bb12b02",
+        "all_dimensions_saved": true,
+        "overload_ms": []
+      }
+    }
+  }
+}

@@ -70,7 +70,7 @@ def prepare_client(root, role, candidate, artifacts, suffix=""):
     return out
 
 
-def start_owner(root, owner, guest, log):
+def start_client(root, owner, guest, log, role="owner"):
     pair = owner.parent / "pair.json"
     atomic(pair, {"run_root": str(root), "minecraft": "26.1.2", "server": "127.0.0.1:25671",
                   "max_clients": 2, "launches": [{"path": str(p), "sha256": digest(p)} for p in (owner, guest)]})
@@ -79,7 +79,8 @@ def start_owner(root, owner, guest, log):
         return subprocess.Popen(
             ["powershell.exe", "-NoProfile", "-File", str(SOURCES / TEMPLATE / "scripts/run-test-client.ps1"),
              "-TargetVersion", "Current", "-Loader", "Fabric", "-Production", "-PreparedProductionLaunch",
-             str(owner), "-MultiplayerTestManifest", str(pair), "-AcceptancePlayer", OWNER],
+             str(owner if role == "owner" else guest), "-MultiplayerTestManifest", str(pair),
+             "-AcceptancePlayer", OWNER if role == "owner" else "EchoPetGuest"],
             stdout=stream, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
 
 
@@ -285,7 +286,7 @@ def run(run_id, travel=False, candidate=None, sha256=None):
         if case.server_state()["artifacts"] != artifacts:
             raise ValueError("Wrong server artifact set")
         phase("first-login")
-        client = start_owner(root, owner, guest, report / "first-launch.log")
+        client = start_client(root, owner, guest, report / "first-launch.log")
         join(case, client)
         phase("summoner-menus")
         status["before_travel" if travel else "before_logout"] = setup(case)
@@ -309,7 +310,7 @@ def run(run_id, travel=False, candidate=None, sha256=None):
             time.sleep(.4)
         phase("second-login")
         owner = prepare_client(root, "owner", candidate, artifacts, "-second")
-        client = start_owner(root, owner, guest, report / "second-launch.log")
+        client = start_client(root, owner, guest, report / "second-launch.log")
         second = join(case, client)
         status["returning_player"] = second["uuid"]
         until = time.monotonic() + 18
