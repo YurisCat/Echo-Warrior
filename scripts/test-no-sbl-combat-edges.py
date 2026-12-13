@@ -75,7 +75,9 @@ def nbt_string(value):
 
 
 def encode(value):
-    """Only the five tag types used in this synthetic SavedData fixture."""
+    """Encode the tag types used in synthetic SavedData, including legacy UUIDs."""
+    if isinstance(value, uuid.UUID):
+        return 11, struct.pack(">i", 4) + value.bytes
     if isinstance(value, bool):
         return 1, bytes([value])
     if isinstance(value, int):
