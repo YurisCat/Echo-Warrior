@@ -8,7 +8,11 @@ Version 0.2.1 adds Traditional Chinese, Japanese, Russian, Brazilian Portuguese,
 
 ## Installing 0.5.0
 
-**Echo Warrior no longer requires SmartBrainLib.** Keep it installed if another mod needs it. The published 0.4.2 builds still require it. [Read the author’s note and upgrade instructions](CHANGELOG.md).
+**As of Echo Warrior 0.5.0 (December 13, 2026, 08:07 UTC), [SmartBrainLib (SBL)](https://www.curseforge.com/minecraft/mc-mods/smartbrainlib) is no longer required.** Keep SBL installed if you use Echo Warrior 0.4.2 or another mod in your pack still needs it.
+
+SBL did nothing wrong. I haven’t received any bug reports that clearly identify SBL as the cause. I’m trying a simpler setup to make installation easier and see whether fewer dependencies can help the game run more smoothly.
+
+[Read the author’s note and upgrade instructions](CHANGELOG.md) · [Download 0.5.0](https://github.com/YurisCat/Echo-Warrior/releases/tag/v0.5.0)
 
 Choose the JAR for your Minecraft version and loader. Install GeckoLib separately. Fabric also needs Fabric API. Use matching versions on the client and server. Back up your world before updating and restart both sides.
 

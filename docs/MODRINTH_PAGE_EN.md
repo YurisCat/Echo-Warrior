@@ -31,7 +31,11 @@ Choose the file for your Minecraft version and loader. These are the tested depe
 | 1.21.1 | Fabric / NeoForge | 21 | 4.9.2 | 0.116.17+1.21.1 |
 | 1.20.1 | Fabric / Forge | 17 | 4.8.4 | 0.92.12+1.20.1 |
 
-Install [GeckoLib](https://modrinth.com/mod/geckolib) for your Minecraft version and loader. Fabric also requires [Fabric API](https://modrinth.com/mod/fabric-api). Echo Warrior 0.5.0 no longer requires SmartBrainLib. Keep it installed if you use 0.4.2 or another mod needs it.
+Install [GeckoLib](https://modrinth.com/mod/geckolib) for your Minecraft version and loader. Fabric also requires [Fabric API](https://modrinth.com/mod/fabric-api).
+
+**As of Echo Warrior 0.5.0 (December 13, 2026, 08:07 UTC), [SmartBrainLib (SBL)](https://modrinth.com/mod/smartbrainlib) is no longer required.** Keep SBL installed if you use Echo Warrior 0.4.2 or another mod in your pack still needs it.
+
+SBL did nothing wrong. I haven’t received any bug reports that clearly identify SBL as the cause. I’m trying a simpler setup to make installation easier and see whether fewer dependencies can help the game run more smoothly.
 
 For multiplayer, install matching Echo Warrior and dependency versions on both the client and server.
 

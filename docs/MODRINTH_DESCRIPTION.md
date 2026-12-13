@@ -47,7 +47,11 @@ Choose the file for your exact Minecraft version and loader:
 | 1.21.1 | Fabric / NeoForge | 21 |
 | 1.20.1 | Fabric / Forge | 17 |
 
-Install **GeckoLib** for the same Minecraft version and loader. Fabric also requires **Fabric API**. Echo Warrior 0.5.0 no longer requires SmartBrainLib. Keep it if another mod needs it or you are still using 0.4.2.
+Install **GeckoLib** for the same Minecraft version and loader. Fabric also requires **Fabric API**.
+
+**As of Echo Warrior 0.5.0 (December 13, 2026, 08:07 UTC), [SmartBrainLib (SBL)](https://modrinth.com/mod/smartbrainlib) is no longer required.** Keep SBL installed if you use Echo Warrior 0.4.2 or another mod in your pack still needs it.
+
+SBL did nothing wrong. I haven’t received any bug reports that clearly identify SBL as the cause. I’m trying a simpler setup to make installation easier and see whether fewer dependencies can help the game run more smoothly.
 
 For multiplayer, install matching Echo Warrior and dependency versions on both the client and server. Back up worlds before updating, and do not open a newer Minecraft save in an older game version.
 
@@ -101,9 +105,11 @@ Echo Warrior uses a mixed license: original code and technical tooling use Apach
 
 ### 安装
 
+SBL 没有做错什么。我没有收到能明确将问题归因于 SBL 的错误报告。想让大家安装起来更方便，也想试试减少前置能否让游戏运行得更流畅。
+
 选择与 Minecraft 版本和加载器完全匹配的文件：26.1.2 和 26.3 支持 Fabric／NeoForge，使用 Java 25；1.21.1 支持 Fabric／NeoForge，使用 Java 21；1.20.1 支持 Fabric／Forge，使用 Java 17。
 
-请单独安装同版本、同加载器的 GeckoLib。Fabric 版还需要 Fabric API。英灵回响 0.5.0 不再需要 SmartBrainLib。若仍使用 0.4.2 或其他模组需要它，请保留。多人游戏的客户端和服务端都应安装匹配的模组及前置。更新前备份世界，不要用旧版 Minecraft 打开新版存档。
+请单独安装同版本、同加载器的 GeckoLib。Fabric 版还需要 Fabric API。从英灵回响 0.5.0（北京时间 2026 年 12 月 13 日 16:07）起，不再需要 SmartBrainLib（SBL）。若仍使用 0.4.2 或其他模组需要它，请保留。多人游戏的客户端和服务端都应安装匹配的模组及前置。更新前备份世界，不要用旧版 Minecraft 打开新版存档。
 
 ### 人工创作与 AI 辅助
 
