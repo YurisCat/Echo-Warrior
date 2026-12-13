@@ -16,11 +16,13 @@ All notable development changes to Echo Warrior are recorded here.
 
 大约一个月前，我试着做了英灵回响的 PE 版。一路磕磕绊绊，总算勉强做完了。做完以后我才想，咦，我这次真的需要 SBL 吗？回头一看，选它多少有点惯性。其实我一直希望前置能少一个是一个，大家装起来、玩起来都更方便，我自己也能更好地掌握英灵的行为逻辑。
 
-后来，有人在我的视频评论区和 MC 百科留言，说听说 SBL 可能带病毒，或者会让游戏变卡，所以一直没装英灵回响，问我能不能去掉这个前置。这样的指控很严重。我追问有没有更具体的证据，得到的答复是没有。
+后来，有几位玩家在我的视频评论区和 MC 百科问我，能不能去掉 SBL 这个前置。他们听说 SBL 可能带病毒，或是会让游戏变卡，所以不太愿意装英灵回响。我觉得这可是很严重的指控，就追问了一句，有没有更具体的证据？他们说没有。
 
 我也特地去查了，还把 SBL 和英灵回响一起放进大型整合包和几个 RPG 包里玩。我没有查到支持病毒说法的证据。在我测试的这些整合包里，日志也没有显示卡顿是由 SBL 或英灵回响引起的。我能确认的就这么多。
 
-**我去掉 SBL 前置，是想让大家安装更方便，也让自己对项目有更多掌控。这个决定和那些未经证实的病毒或性能问题无关。** 我怕自己一声不吭地把它去掉，反倒让大家以为那些说法得到了证实。万一那只是谣言，我不想在旁边干看着，更不想自己也成了传播谣言的人。
+所以我想把这件事说清楚。**我决定去掉 SBL 前置，是为了让大家安装起来更方便，也让自己对项目有更多掌控。这个决定和上面那些关于病毒或卡顿的说法无关。**
+
+我怕自己一声不吭地把它去掉，反倒让大家以为我也发现了 SBL 有问题。万一那只是谣言，我不想在旁边干看着，更不想自己也成了传播谣言的人。
 
 朋友说我太敏感了。我只是不想伤害别人 :3
 
@@ -40,11 +42,13 @@ Last year, I hired a programmer to make the Furnace Sprite. He recommended SBL b
 
 About a month ago, I tried making a Pocket Edition version of Echo Warrior. It was a bumpy ride, but I got it working in the end. That was when I finally asked myself whether I actually needed SBL this time. I’d picked it partly out of habit. I’ve always wanted to keep the list of dependencies short so it’s easier for people to install the mod and get playing. I’d also like more direct control over how my Echoes behave.
 
-Later, a few people in my video comments and on MC百科 (mcmod.cn) told me they’d held off on trying Echo Warrior because they’d heard SBL might contain a virus or slow down the game. They asked if I could remove it. Those are serious claims. When I asked if they had any concrete evidence, they told me they didn’t.
+Later, a few people in my video comments and on MC百科 (mcmod.cn) told me they were reluctant to install Echo Warrior because they’d heard SBL might contain a virus or slow down the game. They asked if I could remove it. Those are serious claims. When I asked if they had any concrete evidence, they told me they didn’t.
 
 I looked into it myself. I also played with SBL and Echo Warrior together in a large modpack and several RPG packs. I found no evidence to support the virus claim, and nothing in my test logs traced the lag to either mod. That’s as far as my findings go.
 
-**I made this change to give you one less thing to install and to take more of the project into my own hands. Those unverified claims about security or performance had nothing to do with it.** I worried that if I quietly dropped SBL, people might take that as confirmation. If it’s a rumor, I don’t want to stand by and watch it spread or help it along myself.
+**I made this change to give you one less thing to install and to take more of the project into my own hands. Those unverified claims about security or performance had nothing to do with it.**
+
+I worried that if I quietly dropped SBL, people might take that as confirmation. If it’s a rumor, I don’t want to stand by and watch it spread or help it along myself.
 
 A friend says I’m too sensitive. I just don’t want to hurt anyone :3
 
