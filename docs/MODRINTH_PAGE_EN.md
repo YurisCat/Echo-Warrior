@@ -22,15 +22,16 @@ The mod also adds craftable Echo Accessories and a Talent system. Combine them t
 
 ## Required Dependencies
 
-Choose the file for your exact Minecraft version and mod loader. Echo Warrior 0.2.2 supports these six combinations:
+Choose the file for your Minecraft version and loader. These are the tested dependency versions for Echo Warrior 0.5.0.
 
-| Minecraft | Loaders | Java | GeckoLib | SmartBrainLib | Fabric API (Fabric only) |
-| --- | --- | --- | --- | --- | --- |
-| 26.1.2 | Fabric / NeoForge | 25 | 5.5.2 | 2.0.0 | 0.155.2+26.1.2 |
-| 1.21.1 | Fabric / NeoForge | 21 | 4.9.2 | 1.16.11 | 0.116.17+1.21.1 |
-| 1.20.1 | Fabric / Forge | 17 | 4.8.4 | 1.15 | 0.92.12+1.20.1 |
+| Minecraft | Loaders | Java | GeckoLib | Fabric API (Fabric only) |
+| --- | --- | --- | --- | --- |
+| 26.1.2 | Fabric / NeoForge | 25 | 5.5.2 | 0.155.2+26.1.2 |
+| 26.3 | Fabric / NeoForge | 25 | 5.5.7 | 0.166.2+26.3 |
+| 1.21.1 | Fabric / NeoForge | 21 | 4.9.2 | 0.116.17+1.21.1 |
+| 1.20.1 | Fabric / Forge | 17 | 4.8.4 | 0.92.12+1.20.1 |
 
-Install [GeckoLib](https://modrinth.com/mod/geckolib) and [SmartBrainLib](https://modrinth.com/mod/smartbrainlib) for the same Minecraft version and loader. Fabric also requires [Fabric API](https://modrinth.com/mod/fabric-api). The versions above are the tested dependency baselines; dependencies are installed separately.
+Install [GeckoLib](https://modrinth.com/mod/geckolib) for your Minecraft version and loader. Fabric also requires [Fabric API](https://modrinth.com/mod/fabric-api). Echo Warrior 0.5.0 no longer requires SmartBrainLib. Keep it installed if you use 0.4.2 or another mod needs it.
 
 For multiplayer, install matching Echo Warrior and dependency versions on both the client and server.
 
@@ -38,7 +39,7 @@ For multiplayer, install matching Echo Warrior and dependency versions on both t
 
 ### The Echoes
 
-The initial release features five distinct Echoes:
+Choose from six Echoes.
 
 Roman Legionary — A shield-bearing defender who holds the front line.
 
@@ -49,6 +50,8 @@ Egyptian Archer — A mobile ranged fighter who switches arrow types, fires voll
 Chinese Guandao Warrior — A heavily armored area fighter who builds power during combat and drives forward with a four-hit combo.
 
 Japanese Samurai — A highly mobile single-target duelist built around dodges, dashes, and afterimages.
+
+Viking Berserker — A dual-axe fighter who builds Rage and pulls enemies closer with Hook Axe.
 
 ### Echo Summoner
 

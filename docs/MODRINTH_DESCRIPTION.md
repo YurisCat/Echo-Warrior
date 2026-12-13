@@ -16,15 +16,16 @@ Follow the Echo Compass to ancient battlefield dig sites, brush suspicious groun
 
 Each battlefield contains one guaranteed relic. Archaeology can also uncover accessories, Legacies, supplies, and collectible Knowledge Fragments.
 
-### Five distinct warriors
+### Six distinct warriors
 
 - **Roman Legionary:** a shield-bearing defender with protective skills.
 - **Aztec Warrior:** a heavy melee hunter with sweeping attacks and bleeding.
 - **Egyptian Archer:** a mobile ranged fighter with selectable arrow types and volleys.
 - **Chinese Guandao Warrior:** an armored area fighter with growing combat power and a four-hit combo.
 - **Japanese Samurai:** a mobile duelist with dodges, dashes, and afterimages.
+- **Viking Berserker** builds Rage with paired axes and pulls enemies closer with Hook Axe.
 
-Echoes gain experience from kills they help secure and can reach level 30. Relic talents and 25 accessories let you customize their abilities.
+Echoes gain experience from kills they help secure. Relic talents and 30 accessories let you customize their abilities.
 
 ### Getting started
 
@@ -42,10 +43,11 @@ Choose the file for your exact Minecraft version and loader:
 | Minecraft | Loaders | Java |
 | --- | --- | --- |
 | 26.1.2 | Fabric / NeoForge | 25 |
+| 26.3 | Fabric / NeoForge | 25 |
 | 1.21.1 | Fabric / NeoForge | 21 |
 | 1.20.1 | Fabric / Forge | 17 |
 
-Install **GeckoLib** and **SmartBrainLib** for the same Minecraft version and loader. Fabric also requires **Fabric API**. These dependencies remain separate from the mod.
+Install **GeckoLib** for the same Minecraft version and loader. Fabric also requires **Fabric API**. Echo Warrior 0.5.0 no longer requires SmartBrainLib. Keep it if another mod needs it or you are still using 0.4.2.
 
 For multiplayer, install matching Echo Warrior and dependency versions on both the client and server. Back up worlds before updating, and do not open a newer Minecraft save in an older game version.
 
@@ -77,15 +79,16 @@ Echo Warrior uses a mixed license: original code and technical tooling use Apach
 
 每处战场都有一件保底遗物，也可能挖出饰品、传承、补给和可收集的知识碎片。
 
-### 五位各有特色的战士
+### 六位各有特色的战士
 
 - **罗马军团兵**：手持盾牌、擅长防护的前排战士。
 - **阿兹特克勇士**：使用沉重横扫与流血攻击的近战猎手。
 - **埃及弓箭手**：能够切换箭型、齐射并灵活走位的远程战士。
 - **中国关刀战士**：以重甲、范围攻击和四段连招见长，战斗中不断强化。
 - **日本武士**：围绕闪避、突进与残影展开的高机动决斗者。
+- **维京狂战士**挥舞双斧积攒怒气，用钩斧拉近敌人。
 
-英灵从参与击杀中获得经验，最高成长至 30 级；遗物天赋和 25 件饰品提供不同的搭配选择。
+英灵从参与击杀中获得经验，遗物天赋和 30 件饰品提供不同的搭配选择。
 
 ### 开始游玩
 
@@ -98,9 +101,9 @@ Echo Warrior uses a mixed license: original code and technical tooling use Apach
 
 ### 安装
 
-选择与 Minecraft 版本和加载器完全匹配的文件：26.1.2 支持 Fabric／NeoForge，使用 Java 25；1.21.1 支持 Fabric／NeoForge，使用 Java 21；1.20.1 支持 Fabric／Forge，使用 Java 17。
+选择与 Minecraft 版本和加载器完全匹配的文件：26.1.2 和 26.3 支持 Fabric／NeoForge，使用 Java 25；1.21.1 支持 Fabric／NeoForge，使用 Java 21；1.20.1 支持 Fabric／Forge，使用 Java 17。
 
-所有包均需安装同版本、同加载器的 GeckoLib 和 SmartBrainLib；Fabric 还需 Fabric API。前置独立安装。多人游戏的客户端和服务端都应安装匹配的模组及前置。更新前备份世界，不要用旧版 Minecraft 打开新版存档。
+请单独安装同版本、同加载器的 GeckoLib。Fabric 版还需要 Fabric API。英灵回响 0.5.0 不再需要 SmartBrainLib。若仍使用 0.4.2 或其他模组需要它，请保留。多人游戏的客户端和服务端都应安装匹配的模组及前置。更新前备份世界，不要用旧版 Minecraft 打开新版存档。
 
 ### 人工创作与 AI 辅助
 

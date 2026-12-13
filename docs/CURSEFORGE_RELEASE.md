@@ -11,7 +11,7 @@
 
 2026-11-13 新增 26.3 后的后续发布使用八包矩阵；0.3.0 及此前的六包历史记录不改写。0.3.1 已统一四线版本号，完成正式八包及发布前回归，并获作者明确授权推送和发布；实际平台结果以对应发行记录为准。
 
-SmartBrainLib 与 GeckoLib 始终外置；Fabric 另需 Fabric API。不制作跨加载器通用单包。
+从 0.5.0 起，仅将 GeckoLib 登记为每个包的必需前置，Fabric 版另需 Fabric API。检查八个包及上传元数据均未要求或内嵌 SmartBrainLib。正式 0.4.2 保留原依赖关系。
 
 同一工作流现支持 Modrinth：八份 JAR 共用一次构建及同一组 SHA-256，平台元数据分别生成。手动输入 `publish` 仍只控制 CF，`publish_modrinth` 独立控制 MR；`manual_release` 只适用于 CF。登记 `MODRINTH_PROJECT_ID` 后，未来版本标签才自动启用 MR。MR 预检在任何平台 POST 之前完成，配置或已有版本冲突会先阻止两平台上传。首次补发 MR 时关闭 CF，不重推旧标签。详见 `docs/MODRINTH_RELEASE.md`。
 
@@ -37,6 +37,7 @@ python scripts/check-26.3-baseline.py
 python scripts/test_compatibility_263_baseline.py
 
 python scripts/check-localization.py --release-gate
+python scripts/check-echo-ai-packages.py
 python scripts/test_curseforge_release.py
 python scripts/prepare-curseforge-release.py --release-type release --require-jars
 ```

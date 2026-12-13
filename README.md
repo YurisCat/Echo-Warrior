@@ -6,23 +6,20 @@ Version 0.2.0 adds the complete Minecraft 1.21.1 Fabric and NeoForge compatibili
 
 Version 0.2.1 adds Traditional Chinese, Japanese, Russian, Brazilian Portuguese, European Spanish, and neutral Latin American Spanish translations to both Minecraft lines, with a Hong Kong Traditional Chinese alias and text-layout fixes for longer translations. It does not add gameplay content.
 
-## Requirements
+## Installing 0.5.0
 
-Builds from `codex/no-sbl` run on all four supported Minecraft versions without SmartBrainLib. The published 0.4.2 packages still require it.
+**Echo Warrior no longer requires SmartBrainLib.** Keep it installed if another mod needs it. The published 0.4.2 builds still require it. [Read the author’s note and upgrade instructions](CHANGELOG.md).
 
-Minecraft 26.1.2 packages require Java 25 and GeckoLib 5.5.2.
+Choose the JAR for your Minecraft version and loader. Install GeckoLib separately. Fabric also needs Fabric API. Use matching versions on the client and server. Back up your world before updating and restart both sides.
 
-- Fabric package: Fabric Loader 0.19.3 and Fabric API 0.155.2+26.1.2.
-- NeoForge package: NeoForge 26.1.2.100.
+| Minecraft | Loaders | Java | GeckoLib | Fabric API (Fabric only) |
+| --- | --- | --- | --- | --- |
+| 26.1.2 | Fabric / NeoForge | 25 | 5.5.2 | 0.155.2+26.1.2 |
+| 26.3 | Fabric / NeoForge | 25 | 5.5.7 | 0.166.2+26.3 |
+| 1.21.1 | Fabric / NeoForge | 21 | 4.9.2 | 0.116.17+1.21.1 |
+| 1.20.1 | Fabric / Forge | 17 | 4.8.4 | 0.92.12+1.20.1 |
 
-Minecraft 1.21.1 compatibility packages require Java 21 and GeckoLib 4.9.2.
-
-- Fabric package: Fabric Loader 0.19.5 and Fabric API 0.116.17+1.21.1.
-- NeoForge package: NeoForge 21.1.250.
-
-The 1.21.1 scope includes all five Echo Warriors, their relics, summoner UI and persistence, growth and talents, five Legacies, 25 accessories, recipes, combat behavior, models and animations, plus battlefield archaeology, the Echo Compass, 40 knowledge pages, the 44-page tutorial manual, and the Echo Salvage Chest. It does not implicitly promote deferred post-MVP ideas or promise direct downgrade compatibility for 26.1.2 saves.
-
-Install only the JAR matching the chosen loader. Client and server should use the same loader and matching Echo Warrior version. Dependency JARs remain separate and are not bundled inside Echo Warrior.
+The tested loaders are Fabric Loader 0.19.3 and NeoForge 26.1.2.100 for 26.1.2, Fabric Loader 0.20.1 and NeoForge 26.3.0.103 for 26.3, Fabric Loader 0.19.5 and NeoForge 21.1.250 for 1.21.1, and Fabric Loader 0.19.5 and Forge 47.4.10 for 1.20.1. Keep each world on its matching Minecraft version.
 
 ## License
 

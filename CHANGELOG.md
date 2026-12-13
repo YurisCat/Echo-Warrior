@@ -4,6 +4,56 @@ All notable development changes to Echo Warrior are recorded here.
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-13
+
+### 去除 SBL 更新
+
+从 0.5.0 起，英灵回响的所有版本都不再需要 **SmartBrainLib（SBL）**。GeckoLib 仍是必需前置，Fabric 版还需要 Fabric API。如果整合包里的其他模组仍然需要 SBL，留着它就好。
+
+#### 我想多说几句
+
+去年，我请了一位程序员帮我做熔炉精灵。他向我推荐了 SBL，说用它能做得快一些，我欣然同意了。后来熔炉精灵跑得好好的，我们结清了报酬，那次合作也就暂时告一段落了。今年我开始自己用 AI 辅助做模组，想起上次用得挺顺手，自然而然又选了 SBL。
+
+大约一个月前，我试着做了英灵回响的 PE 版。一路磕磕绊绊，总算勉强做完了。做完以后我才想，咦，我这次真的需要 SBL 吗？回头一看，选它多少有点惯性。其实我一直希望前置能少一个是一个，大家装起来、玩起来都更方便，我自己也能更好地掌握英灵的行为逻辑。
+
+后来，有人在我的视频评论区和 MC 百科留言，说听说 SBL 可能带病毒，或者会让游戏变卡，所以一直没装英灵回响，问我能不能去掉这个前置。这样的指控很严重。我追问有没有更具体的证据，得到的答复是没有。
+
+我也特地去查了，还把 SBL 和英灵回响一起放进大型整合包和几个 RPG 包里玩。我没有查到支持病毒说法的证据。在我测试的这些整合包里，日志也没有显示卡顿是由 SBL 或英灵回响引起的。我能确认的就这么多。
+
+**我去掉 SBL 前置，是想让大家安装更方便，也让自己对项目有更多掌控。这个决定和那些未经证实的病毒或性能问题无关。** 我怕自己一声不吭地把它去掉，反倒让大家以为那些说法得到了证实。万一那只是谣言，我不想在旁边干看着，更不想自己也成了传播谣言的人。
+
+朋友说我太敏感了。我只是不想伤害别人 :3
+
+#### 其他修复与升级说明
+
+- **1.21.1** 修复关刀战士追到静止目标附近后，有时停在约两格外不出刀的问题。
+- **26.1.2 和 26.3** 修复等待或闲逛的英灵在区块重载或服务器重启后可能消失的问题。旧存档中符合条件的英灵会在原区块加载后恢复，无需再次消耗燃料。
+- 可以沿用原存档。请先备份世界，再同步更新客户端与服务端并重启。1.20.1 Forge 已处理移除 SBL 后旧存档遗留的记忆类型注册项。
+
+### One fewer dependency in Echo Warrior 0.5.0
+
+All eight builds now run without **SmartBrainLib (SBL)**. You still need GeckoLib and, on Fabric, Fabric API. If another mod in your pack needs SBL, keep it installed.
+
+#### A note from me
+
+Last year, I hired a programmer to make the Furnace Sprite. He recommended SBL because it would speed up his work. I was happy to give it a try. The little guy ran just fine, I paid the programmer, and we wrapped up that project for the time being. This year, when I started making mods myself with help from AI, I reached for SBL again almost without thinking.
+
+About a month ago, I tried making a Pocket Edition version of Echo Warrior. It was a bumpy ride, but I got it working in the end. That was when I finally asked myself whether I actually needed SBL this time. I’d picked it partly out of habit. I’ve always wanted to keep the list of dependencies short so it’s easier for people to install the mod and get playing. I’d also like more direct control over how my Echoes behave.
+
+Later, a few people in my video comments and on MC百科 (mcmod.cn) told me they’d held off on trying Echo Warrior because they’d heard SBL might contain a virus or slow down the game. They asked if I could remove it. Those are serious claims. When I asked if they had any concrete evidence, they told me they didn’t.
+
+I looked into it myself. I also played with SBL and Echo Warrior together in a large modpack and several RPG packs. I found no evidence to support the virus claim, and nothing in my test logs traced the lag to either mod. That’s as far as my findings go.
+
+**I made this change to give you one less thing to install and to take more of the project into my own hands. Those unverified claims about security or performance had nothing to do with it.** I worried that if I quietly dropped SBL, people might take that as confirmation. If it’s a rumor, I don’t want to stand by and watch it spread or help it along myself.
+
+A friend says I’m too sensitive. I just don’t want to hurt anyone :3
+
+#### Other fixes and upgrading
+
+- **1.21.1** fixes a case where a Guandao Warrior would stop about two blocks from a stationary target and never swing.
+- **26.1.2 and 26.3** fix waiting and wandering Echoes disappearing after a chunk reload or server restart. Eligible Echoes in older saves return when their original chunk loads, at no extra fuel cost.
+- You can keep your world. Back it up, update both client and server, and restart them. Forge 1.20.1 also handles the old memory type registrations left in existing saves when SBL is removed.
+
 ## 0.4.2 - 2026-12-08
 
 ### Supported versions
