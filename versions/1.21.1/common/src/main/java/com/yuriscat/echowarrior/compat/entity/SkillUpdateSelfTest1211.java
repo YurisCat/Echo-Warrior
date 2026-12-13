@@ -1,5 +1,7 @@
 package com.yuriscat.echowarrior.compat.entity;
 
+import com.yuriscat.echowarrior.ai.EchoGoalFixture;
+import com.yuriscat.echowarrior.ai.EchoMeleeGoal;
 import com.yuriscat.echowarrior.compat.EchoWarrior1211;
 import com.yuriscat.echowarrior.compat.ModDamageTypes1211;
 import com.yuriscat.echowarrior.compat.ModEffects1211;
@@ -97,6 +99,7 @@ public final class SkillUpdateSelfTest1211 {
             testBleeding(level, now, zombie);
             testViking(level, owner, fixtures);
             testFormation(level, fixtures);
+            testGuandaoReach(level, fixtures);
             testGuandaoTooltipSnapshot(level, fixtures);
             testLiveLegionArmor(level, fixtures);
             testLegionPlayerRelease(level, owner, fixtures);
@@ -627,6 +630,46 @@ public final class SkillUpdateSelfTest1211 {
         }
     }
 
+
+    private static void testGuandaoReach(ServerLevel level, List<LivingEntity> fixtures) {
+        var hero = (GuandaoWarriorEchoEntity1211)create(level, "echo_warrior:guandao_warrior_echo", fixtures);
+        var target = create(level, "minecraft:husk", fixtures);
+        var relic = new ItemStack(BuiltInRegistries.ITEM.get(EchoWarrior1211.id("guandao_warrior_relic")));
+        // Single-target mode exercises the registered goal without a world-wide sector query.
+        EchoRelicState1211.toggleSkill(relic, GuandaoWarriorEchoEntity1211.SKILL_CRESCENT_BLADE);
+        hero.applyRelicState(relic, false);
+        hero.setPos(8.5, 160, 8.5);
+        hero.setYBodyRot(0);
+        target.setPos(8.5, 160, 10.7);
+        hero.setTarget(target);
+        var attack = EchoGoalFixture.installed(hero, EchoMeleeGoal.class);
+        check(!hero.isWithinMeleeAttackRange(target) && attack.canUse(), "Guandao starts at pursuit stop beyond vanilla reach");
+        float before = target.getHealth();
+        attack.start();
+        target.setPos(8.5, 160, 11.9);
+        for (int tick = 0; tick < 9; tick++) attack.tick();
+        check(target.getHealth() == before, "Guandao windup cannot hit early");
+        attack.tick();
+        check(target.getHealth() < before && !attack.canUse(), "Guandao hits at 3.4 and keeps cooldown");
+
+        target.invulnerableTime = 0;
+        before = target.getHealth();
+        attack.start();
+        target.setPos(8.5, 160, 12.1);
+        check(!attack.canStartAgainstCurrentTarget(), "Guandao rejects 3.6 outside radius plus half width");
+        for (int tick = 0; tick <= 9; tick++) attack.tick();
+        check(target.getHealth() == before, "Guandao rechecks reach at impact");
+        target.setPos(8.5, 164, 10.7);
+        check(!attack.canStartAgainstCurrentTarget(), "Guandao cannot hit across disjoint vertical boxes");
+        target.setPos(8.5, 160, 10.7);
+        check(attack.canStartAgainstCurrentTarget(), "Guandao reacquires a legal target");
+        EchoCombatState1211.of(hero).restrictReach(level.getGameTime());
+        check(!attack.canStartAgainstCurrentTarget(), "Guandao respects temporary reach reduction");
+        target.setPos(8.5, 160, 9.0);
+        check(attack.canStartAgainstCurrentTarget(), "Guandao can still hit at contact");
+        attack.stop();
+        EchoWarrior1211.LOGGER.info("GUANDAO REACH SELFTEST PASSED start=2.2 hit=3.4 reject=3.6 vertical=checked restricted=checked");
+    }
 
     private static void testGuandaoTooltipSnapshot(ServerLevel level, List<LivingEntity> fixtures) throws ReflectiveOperationException {
         var guandao = (GuandaoWarriorEchoEntity1211)create(level, "echo_warrior:guandao_warrior_echo", fixtures);

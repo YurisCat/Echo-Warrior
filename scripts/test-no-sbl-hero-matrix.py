@@ -273,7 +273,9 @@ def interrupt_attacks(folder, report, mc, record, save):
     if mc == "1.20.1":
         raise ValueError("Tick-controlled test needs 1.21.1 or newer")
     record["phase"] = "interrupt"
-    indices = (0, 1, 3)
+    # The 1.21.1 Aztec still needs contact when movement is pinned.
+    distances = {0: 1, 1: 1 if mc == "1.21.1" else 2, 3: 2}
+    indices = tuple(distances)
     save()
     with Server(folder, report / f"{folder.name}.log", time.monotonic() + 300, mc) as server:
         server.commands("scoreboard objectives add ew_edge dummy", "time set midnight", "forceload add 1024 16 1071 47")
@@ -289,7 +291,7 @@ def interrupt_attacks(folder, report, mc, record, save):
             observed = record[trial] = {}
             for i in indices:
                 x, z = origin(i)
-                server.commands(f"tp @e[tag=ew_{i}] {x}.5 64 {z}.5 -90 0", mob(i, "original", 1 if i == 0 else 2))
+                server.commands(f"tp @e[tag=ew_{i}] {x}.5 64 {z}.5 -90 0", mob(i, "original", distances[i]))
             server.sprint(10)
             for i in indices:
                 target = server.commands(f"execute as @e[tag=ew_{i}] on target if entity @s[tag=enemy_{i}] run say EW_LOCKED")
@@ -308,13 +310,16 @@ def interrupt_attacks(folder, report, mc, record, save):
                 e.expect(hp, first if i == 0 else 2000, "intervention before delayed impact")
                 observed[e.HEROES[i]] = {"before": hp / 100}
             if trial == "wall":
-                x, z = origin(0)
-                server.commands(f"tp @e[tag=enemy_0] {x+2}.5 64 {z}.5", *(wall(i, "stone") for i in indices))
+                for i in indices:
+                    x, z = origin(i)
+                    if distances[i] == 1:
+                        server.commands(f"tp @e[tag=enemy_{i}] {x+2}.5 64 {z}.5")
+                server.commands(*(wall(i, "stone") for i in indices))
             elif trial == "switch":
                 for i in indices:
                     x, z = origin(i)
                     server.commands(f"tp @e[tag=enemy_{i}] {x+10}.5 64 {z}.5",
-                                    f'summon husk {x+(1 if i == 0 else 2)}.5 64 {z}.5 {{Tags:["probe","new_{i}"],NoAI:1b,PersistenceRequired:1b}}')
+                                    f'summon husk {x+distances[i]}.5 64 {z}.5 {{Tags:["probe","new_{i}"],NoAI:1b,PersistenceRequired:1b}}')
             server.sprint(13)
             for i in indices:
                 obs = observed[e.HEROES[i]]
@@ -328,8 +333,11 @@ def interrupt_attacks(folder, report, mc, record, save):
                     obs["passed"] &= obs["new_hp"] == 20
             save()
             if trial == "wall":
-                x, z = origin(0)
-                server.commands(*(wall(i, "air") for i in indices), f"tp @e[tag=enemy_0] {x+1}.5 64 {z}.5")
+                server.commands(*(wall(i, "air") for i in indices))
+                for i in indices:
+                    if distances[i] == 1:
+                        x, z = origin(i)
+                        server.commands(f"tp @e[tag=enemy_{i}] {x+1}.5 64 {z}.5")
             if trial != "positive":
                 server.sprint(110)
                 for i in indices:
@@ -380,6 +388,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run")
     parser.add_argument("package", type=Path)
+    parser.add_argument("--package-sha256", default=PLAYTEST, help="Expected SHA-256 of an updated playtest ZIP")
     parser.add_argument("lines", choices=LINES, nargs="+")
     parser.add_argument("--official", action="store_true")
     parser.add_argument("--interrupt", action="store_true")
@@ -392,8 +401,8 @@ def main():
     root, report = e.GAMES / args.run, e.REPORTS / args.run
     root.mkdir()
     report.mkdir()
-    e.expect(e.checksum(args.package), PLAYTEST, "playtest archive")
-    state = {"run": args.run, "zip": PLAYTEST, "official": args.official, "interrupt": args.interrupt,
+    e.expect(e.checksum(args.package), args.package_sha256.lower(), "playtest archive")
+    state = {"run": args.run, "zip": args.package_sha256.lower(), "official": args.official, "interrupt": args.interrupt,
              "forge_47428": args.forge_47428, "state": "running", "cases": {}}
     def save():
         temp = report / "result.tmp"

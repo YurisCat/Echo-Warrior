@@ -248,7 +248,7 @@ public final class GuandaoWarriorEchoEntity1211 extends PathfinderMob
 		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.0, 2, () -> !isFollowMovementSuppressed()));
 		this.goalSelector.addGoal(3, new EchoFollowOwner1211<>(this));
 		this.goalSelector.addGoal(1, new EchoMeleeGoal(this, 9, this::meleeAttackInterval,
-				target -> canPerformMeleeHit(target) && isWithinMeleeAttackRange(target), target -> canAttack(target) && getSensing().hasLineOfSight(target) && isWithinMeleeAttackRange(target),
+				this::canPerformMeleeHit, this::canPerformMeleeHit,
 				this::startMeleeAttackAnimation, this::doHurtTarget));
 	}
 
@@ -279,6 +279,11 @@ public final class GuandaoWarriorEchoEntity1211 extends PathfinderMob
 		if (isComboActive() || !target.isAlive() || !this.canAttack(target) || !this.hasLineOfSight(target)) return false;
 		if (getAnimationActionStateForDiagnostics() == ANIMATION_ACTION_HURT
 				&& this.level().getGameTime() < this.hurtAnimationUntil) return false;
+		// Normal swings use the blade's horizontal reach. The temporary reach debuff still uses the reduced mob box.
+		AABB body = this.getBoundingBox();
+		AABB victim = target.getBoundingBox();
+		if (victim.maxY <= body.minY || victim.minY >= body.maxY) return false;
+		if (EchoMeleeReach1211.restricted(this) && !isWithinMeleeAttackRange(target)) return false;
 		double reach = NORMAL_RADIUS + target.getBbWidth() * 0.5;
 		if (horizontalDistanceSqr(this.position(), target.position()) > reach * reach) return false;
 		long now = this.level().getGameTime();

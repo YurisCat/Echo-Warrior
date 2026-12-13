@@ -49,6 +49,14 @@ def prepare_client(folder, loader, server_folder):
     return desc["username"]
 
 
+def enemy_position(server):
+    coords = []
+    for axis in (0, 2):
+        coords.append(server.score("execute store result score value ew_edge run "
+                                   f"data get entity @e[tag=ew_enemy,limit=1] Pos[{axis}] 1000") / 1000)
+    return coords
+
+
 def challenge(server, act, player, record, slot, skills, hp, moving_pairs=0):
     custom = ("EchoWarriorTraitsInitialized:1b,EchoWarriorTraitMask:0,EchoWarriorActivityMode:0,"
               f'EchoWarriorAlertMode:0,EchoWarriorSkillLayoutVersion:2,EchoWarriorRelicId:"{uuid.uuid4()}"')
@@ -83,23 +91,33 @@ def challenge(server, act, player, record, slot, skills, hp, moving_pairs=0):
     distances = (2, 6) * moving_pairs if moving_pairs else (2, 6, 1)
     for distance in distances:
         start_x = 1030.5 + distance
-        server.commands(f"tp {player} 1030.5 64 22.5 0 0")
-        server.commands(f"tp {hero} 1030.5 64 26.5 -90 0",
+        # A nearby idle husk can take its first hit before the AI ever moves.
+        # Keep the hero above the solid roof until the husk starts pursuing the player.
+        hero_y = 71 if moving_pairs else 64
+        server.commands(f"tp {player} 1030.5 64 22.5 0 0",
+                        f"tp {hero} 1030.5 {hero_y} 26.5 -90 0",
                         f'summon husk {start_x} 64 26.5 {{Tags:["ew_enemy"],Health:{hp}f,'
                         f'NoAI:{int(not moving_pairs)}b,IsBaby:0b,PersistenceRequired:1b}}')
         e.expect(server.health(), hp * 100, "target health")
         observations = []
+        if moving_pairs:
+            for warmup in range(5, 101, 5):
+                server.sprint(5)
+                start = enemy_position(server)
+                if math.dist(start, [start_x, 26.5]) > 0.05:
+                    break
+            else:
+                raise AssertionError("Husk did not begin moving before engagement")
+            e.expect(server.health(), hp * 100, "unhurt before engagement")
+            server.commands(f"execute at @e[tag=ew_enemy,limit=1] run tp {hero} ~-{distance} ~ ~ -90 0")
+            observations.append({"tick": 0, "warmup_ticks": warmup, "position": start})
         displacement = 0
         for ticks in range(10, 161, 10):
             server.sprint(10)
             reply = server.commands(f"execute as @e[tag=ew_enemy] on attacker if entity @s[type={KIND}] run say EW_GUANDAO_HIT")
             health = server.health() / 100
             if moving_pairs and health == hp and displacement <= 0.05:
-                coords = []
-                for axis in (0, 2):
-                    coords.append(server.score("execute store result score value ew_edge run "
-                                               f"data get entity @e[tag=ew_enemy,limit=1] Pos[{axis}] 1000") / 1000)
-                displacement = round(math.dist(coords, [start_x, 26.5]), 3)
+                displacement = round(math.dist(enemy_position(server), start), 3)
                 observations.append({"tick": ticks, "hp": health, "movement": displacement})
             if "EW_GUANDAO_HIT" in reply and health < hp:
                 observations.append({"tick": ticks, "hp": health, "confirmed_hit": True})
@@ -178,6 +196,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("run")
     parser.add_argument("package", type=Path)
+    parser.add_argument("--package-sha256", default=matrix.PLAYTEST, help="Expected SHA-256 of an updated playtest ZIP")
     parser.add_argument("--loader", choices=["neoforge", "fabric"], default="neoforge")
     parser.add_argument("--official", action="store_true")
     parser.add_argument("--moving-pairs", type=int, default=1, choices=range(1, 11),
@@ -185,11 +204,12 @@ def main():
     args = parser.parse_args()
     if os.environ.get("COMPUTERNAME") != "FOXY-NODE" or not re.fullmatch(r"blade-\d{8}T\d{6}Z", args.run):
         raise ValueError("Fresh FOXY run required")
-    e.expect(e.checksum(args.package), matrix.PLAYTEST, "playtest archive")
+    e.expect(e.checksum(args.package), args.package_sha256.lower(), "playtest archive")
     root, report = e.GAMES / args.run, e.REPORTS / args.run
     root.mkdir()
     report.mkdir()
-    result = {"run": args.run, "state": "running", "loader": args.loader, "official": args.official, "cases": {}}
+    result = {"run": args.run, "zip": args.package_sha256.lower(), "state": "running",
+              "loader": args.loader, "official": args.official, "cases": {}}
     def save(phase):
         result["phase"] = phase
         pet.atomic(report / "result.json", result)

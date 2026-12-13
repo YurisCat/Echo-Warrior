@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>英灵回响 · 双人联机测试</title>
+<style>
+  :root { color-scheme:light; --ink:#222d2b; --sub:#53665f; --line:#d9ded7; --green:#11644f; --brick:#a43b27 }
+  * { box-sizing:border-box }
+  body { margin:0; background:#f3f3ec; color:var(--ink); font:15px/1.6 "DM Sans","Microsoft YaHei",system-ui,sans-serif }
+  main { width:min(940px, 94%); margin:28px auto 44px }
+  header { background:#183d37; color:#fffdf4; padding:24px 30px; border-radius:16px 16px 0 0 }
+  .top, .phase, .controls, .meter { display:flex; align-items:center; justify-content:space-between; gap:14px }
+  .brand { font-size:14px; font-weight:bold; color:#b3dbce; letter-spacing:.05em }
+  h1,h2,p { margin:0 }
+  h1 { font-size:clamp(25px,4vw,34px); line-height:1.4; margin:4px 0 }
+  header p { font-size:14px; color:#d6e9df }
+  .party { display:flex; gap:7px }
+  img { width:44px; height:44px; image-rendering:pixelated }
+  .party img { width:clamp(35px,6vw,54px); height:auto }
+  .meter { margin-top:16px; font-size:14px; color:#d6e9df }
+  progress { appearance:none; height:7px; flex:1; min-width:0; width:100%; border:0; border-radius:8px; overflow:hidden; background:#42615c }
+  progress::-webkit-progress-bar { background:#42615c }
+  progress::-webkit-progress-value { background:#91e4bf }
+  progress::-moz-progress-bar { background:#91e4bf }
+  .prep, section, footer { background:#fffefa; padding:18px 26px; border:1px solid var(--line) }
+  .prep { border-radius:0 0 13px 13px; color:var(--sub); font-size:14px }
+  .prep b { color:var(--ink) }
+  section, footer { margin-top:16px; border-radius:13px }
+  h2 { font-size:20px; line-height:1.35 }
+  .phase { margin-bottom:12px; gap:10px }
+  .phase h2 { flex:1 }
+  .phase span { font-variant-numeric:tabular-nums; font-weight:bold; color:var(--green); white-space:nowrap }
+  article { border-top:1px solid var(--line); padding:14px 0; display:grid; grid-template-columns:1fr auto; gap:8px 22px; align-items:center }
+  article:last-child { padding-bottom:1px }
+  h3 { font-size:16px; margin:0 0 3px; display:flex; align-items:center; gap:10px }
+  small { font-size:13px; font-weight:500; color:var(--sub); white-space:nowrap }
+  article p, footer p { color:var(--sub); font-size:14px }
+  article b { font-weight:600; color:var(--green) }
+  .choices { display:flex; gap:6px }
+  button, textarea { font:inherit }
+  button { cursor:pointer; padding:7px 12px; font-size:14px; font-weight:600; border-radius:8px; border:1px solid #c8d2ca; color:var(--green); background:white }
+  button:hover { background:#edf5ef }
+  button:focus-visible, textarea:focus-visible { outline:3px solid #d28b35; outline-offset:2px }
+  button[aria-pressed=true],#download { background:var(--green); border-color:var(--green); color:white }
+  .bad { color:var(--brick) }
+  .bad[aria-pressed=true] { background:var(--brick); border-color:var(--brick) }
+  .note { grid-column:1 / -1 }
+  textarea { display:block; width:100%; margin-top:7px; background:#fafbf7; border:1px solid #c9d3cb; border-radius:8px; padding:9px 12px; resize:vertical; font-size:14px; color:var(--ink) }
+  details { margin-top:7px; font-size:13px }
+  summary { color:var(--green); cursor:pointer; font-weight:600; width:fit-content }
+  code { display:block; overflow-wrap:anywhere; padding:5px 9px; background:#eff3ed; margin:4px 0; font:13px/1.6 "IBM Plex Mono",Consolas,monospace; user-select:all }
+  footer h2 { font-size:18px; margin-bottom:6px }
+  .controls { margin-top:12px; flex-wrap:wrap }
+  #download { padding:9px 18px }
+  #download:hover { background:#124d42 }
+  #saved { font-size:13px; color:var(--sub) }
+  @media(max-width:660px) {
+    body { font-size:14px }
+    main { margin:12px auto 24px }
+    header,.prep,section,footer { padding:16px }
+    .party img:last-child { display:none }
+    .party { gap:4px }
+    .phase img { width:34px; height:34px }
+    .phase h2 { font-size:17px }
+    article { grid-template-columns:1fr; gap:10px }
+    .choices button { flex:1; padding:9px }
+    .meter { gap:9px }
+    .phase span { font-size:13px }
+  }
+  @media print {
+    body,header { background:white; color:black }
+    main { width:100%; margin:0 }
+    section,footer,header,.prep { margin:0; padding:10px; border:0 }
+    .meter,.controls,summary,.party,textarea:placeholder-shown { display:none }
+    header p,.brand { color:black }
+    article { break-inside:avoid; padding:6px 0 }
+    button[aria-pressed=true] { outline:2px solid black }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="top">
+      <div>
+        <div class="brand">英灵回响 · 无 SBL 分支</div>
+        <h1>双人联机测试</h1>
+        <p>实测 150 分钟，预留 30 分钟复现与反馈。到 3 小时收工。</p>
+      </div>
+      <div class="party" aria-hidden="true"><img data-icon="guandao" alt=""><img data-icon="roman" alt=""><img data-icon="archer" alt=""></div>
+    </div>
+    <div class="meter">
+      <span id="count"></span><progress max="8" value="0" aria-label="已测用例"></progress><span id="issues"></span>
+    </div>
+  </header>
+  <div class="prep">
+    <b>两台电脑，一人记录。</b>甲开服，乙加入并录制观察视角。每个版本用独立测试世界，普通难度，允许指令。双方和专服各装对应目录里的一份 JAR，先移出旧版，按版本安装 GeckoLib。两包均显示 0.4.2。
+    <details>
+      <summary>建队、关闭友伤与准备物品</summary>
+      两人进服后，甲在只有你们两人的测试世界中依次执行。换世界后重做。
+      <code>/team add ew_test</code><code>/team modify ew_test friendlyFire false</code><code>/team join ew_test @a</code>
+      创造模式各取回声召唤器、遗物和一组灵魂沙。右键开菜单装入，再切回生存。潜行右键可召回在场英灵，菜单里的“收回”会让它离场。
+    </details>
+  </div>
+  <noscript>请在浏览器中启用 JavaScript，显示 8 条用例和记录按钮。</noscript>
+  <div id="plan"></div>
+  <footer>
+    <h2>最后 30 分钟 · 复现和回报</h2>
+    <p>异常最多再试一次。崩溃、掉档或英灵复制时先保留现场和存档副本。导出记录，附双方与服务端的 logs/latest.log、出错时间和短录像。超时的项目保留为未测。</p>
+    <textarea rows="2" id="summary" aria-label="联机环境和补充说明" placeholder="甲 / 乙昵称、联机方式、整合包或额外模组、补充说明"></textarea>
+    <div class="controls"><span id="saved" role="status"></span><button id="download">导出测试记录 .txt</button></div>
+  </footer>
+</main>
+<script>
+const icons = {
+  guandao: "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAdRJREFUOI2Nkk1rE0Ecxn8jLYgNpcF42EOHUQ9mQAM26KG9BARlYUGPkvRcBPsN7En8CGnxA2hvFgrrUQIL7aHFQmzopkhkUXBBVwwxfTkExkPMNBtT8TnNM8/zf50R/AfKwjHDfN3EYnAWYyNGgm+YS5YfiuNUkolhc6FQSFVaa7WADmvH0Lh15c/tFDf3v1vPxHCwlJJMJkO32wXg3YcjADqeRoLVGkB5H7NuYnHhX+0v7VZY3Lg9Vhs7wije3H/Oj5/XwdPnemwHUkpc1yWXy+G6LkoptMxxOdtCKZXSpJR/72D67XvMlk/y4DEASZJY0+CcJAlm5SnTbcdq9hnLwjHzMzGP7l3l8OMvawg/nyUaYLvtnL+DO1unwCQAuwsXAVj8Nmn1Z6fx+GWUhWOqWcxBrWYAA5h4c9XEm6uWH9RqpprFDP/MVAdfT0CXSuTzeQCmZq8BWK5LJV6dpAsLAM/zTL1ep9frsfdyxQaO4ujLJ+aevACgWCzi+74QnucZpRT511W22w7zM/0ZtczRuzvXb3Nnzy5z4GlWlomiqD+C1pqwskwjCOjIIkophNaEYdhPtvSQZhgSBAFyQdJUCq01URSdjQDg+36Kj2JU931f/AbGkbrIC71+uAAAAABJRU5ErkJggg==",
+  roman: "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAZBJREFUOI2Fk7FLw0AYxX8JpRqbG4polUKh0KEFodLipJt2cXMVXBV07F/gf+Dk4NhB8B9wULq5iFAUhEoXndQWQ4ckthbpOcScudrqN3159967d5f7DMbUOik5Dq/TNkax2DjRlhm0y5YPwG0vESwMfzihWSwUb5lSCer+ArOmq+3kDAWHidcfw2FK1mkbsSip7i+o/ig3x+JiEYCXl2d2Wn21HjVXZ0palkwmEtquK5VNAG4uzzW86/t0ez0DwBx3WQDZTAb3sYX72CKbyUyiERsVTcXjAHwMBthCBL3jkM/lFN5tNpXGDOOXCgUAbCGwhcD1PEVyPU/hAKVCgaRlyV8JADzX/beP1sQ7AKhV96hV9/6i/E5gC8F1o6Fhbceh7Tg8vb2xUS5PNpiKxzm7uGC1GPz/meISAOl0WuN8DAbqW3sHlbU1AI53t5U4rPe7e/ZPTgG4vLpS70AZrJOS88Y0eRmEejA+NYMo3pF9fRbC6sg+eWxmTZcDy1dDtPzdO0OhibUE0SSjWLRGR/oL6LSXK0SX1pAAAAAASUVORK5CYII=",
+  archer: "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAaRJREFUOI2lkU+IEmEYxn8TE0Q4YUH2x9ggYklpmUODq+CiGO1eiz10CengTYjyEu1l7VK3iMCbh2Xosif3mkuCFFYiLFIYiJvQaoUDISlKdZgOOt9YDdNC7+V7vvd9nofn/T74z5IsoHhDJkBSbaDXg47k2dmgX5UAZEt8fj4yIUUNKuOIs8HMrNXEHPSr0gG3eIVUkUKq6LqC7Db0zB1zFf9mcPrCKQBOnD0ksNus1dxHguHHr/9MIFkPaO3q0+wfGPW+AHDYd1L0erUGANfyy7Sar+wEn3dHU9T4y2hWaPNmEixoCdEYvH8kcPbK0uTcfiF6SiAj8NtaCTmpNkguGgCkNrpsPn3G1celKaUCwHftLgBbtxNcv7FC/qYfAP2ngazXg+wcTEzdIRCPE+0cBSDMDwCirAIQiKsogQx33kwT1EtI6ZjHTEaPi1id7jnClzXHF3/9vMYZ/wdx118ayLnyUAJMm2ZwafyJB9+yrB3JAghcau9B22bmykNJ4o9KxzwmwP17Kmvvbk0MLj5h/WFdiBzjORkp3pCpeEOmZepUvwCi34xjyf0OQgAAAABJRU5ErkJggg==",
+  follow: "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsklEQVR4nGNgoBAwInNEJTX/I/NfP7/OiE8cBFiQNRt6iDFomfLBFU7Iug4WN3EIZpAwlwSLvTj5nOHMgbX/YYYw4da8mRFdMwiA2CAxmKuYYBLImpEBsmZsYkwMFAImGOPa6U9YFYD8jE+MCUSAAuT8jlcohhRM8wUH1JkDa1E0QAMRHhMsMAmIIQwo0QUTB4W6CUMwmI+sGcUAUSwxsWs+RBw5JkAGDddoJBdQbADFAAChg2mgDSpMBgAAAABJRU5ErkJggg=="
+};
+const phases = [
+  {
+    title:"1.21.1 NeoForge 21.1.250", icon:"guandao",
+    cases:[
+      ["进服与召唤",15,"装 12 月 13 日修复包。甲召出低等级关刀，设为跟随、主动出击；乙先旁观。","两端各看到同一名关刀，菜单状态一致。"],
+      ["关刀追残血怪",20,"平地只留一只 12 生命尸壳，距关刀约 2 格、6 格各试一次，再换会移动的尸壳。","靠近后会挥刀并扣血。若近身可见却停手约 8 秒，记为异常。"],
+      ["墙角与换敌",15,"在实墙后放尸壳，再拆墙。出刀时让目标绕过墙角，随后引入第二只怪。","隔墙不掉血，恢复视线后能再打。两端对照挥刀、受击和转身。"],
+      ["单体与混战",20,"关掉连段和偃月刀，让两只怪并排，再开启偃月刀重试。最后恢复全部技能，乙带弓手参战。","关闭时只打主目标，开启时可扫中前方两只。队友和己方英灵不会互相追打。"]
+    ]
+  },
+  {
+    title:"1.20.1 Forge 47.4.28", icon:"follow",
+    cases:[
+      ["换包与双人出战",15,"换到 1.20.1 独立实例，重新建队。甲带军团兵，乙带弓手，各自操作召唤器。","双方都能看见两名英灵，切换自己的模式不会影响对方。"],
+      ["带英灵跑新区块",25,"先收回英灵跑一段，再各带英灵跑同一路线。最后跑进新区块，穿树林、过河、上坡。互换领跑和观察。","停下后英灵能跟上。若有回弹、卡顿或掉队，记下是哪一端看到了。"],
+      ["边跑边打与友伤",20,"分两轮引来僵尸和骷髅，交叉走位，队友互相轻击一次，清怪后继续跑。","两名英灵各有命中，弓手正常射击，队友不掉血，战后能脱战跟随。"],
+      ["断线重连与收回",20,"甲留在原地，乙让英灵等待，截图记录遗物和燃料后退出重进，再改跟随、收回、重召。","乙重连后仍有一只，收回后消失，重召后只有一只。遗物和设置保留，仅重召收召唤费，甲的英灵正常。"]
+    ]
+  }
+];
+const storageKey = "echo-coop-20261213-guandao";
+const rows = [];
+const summary = document.querySelector("#summary");
+const saved = document.querySelector("#saved");
+let data = {results:{}, summary:""};
+try {
+  const previous = JSON.parse(localStorage.getItem(storageKey));
+  if (previous?.results) data = previous;
+} catch {}
+summary.value = data.summary || "";
+
+function refresh() {
+  const completed = rows.filter(row => row.status).length;
+  const issues = rows.filter(row => row.status === "异常").length;
+  document.querySelector("#count").textContent = `已测 ${completed} / ${rows.length}`;
+  document.querySelector("#issues").textContent = `异常 ${issues}`;
+  document.querySelector("progress").value = completed;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(data));
+    saved.textContent = "记录保存在本机浏览器，重复点击可撤销选择。";
+  } catch {
+    saved.textContent = "浏览器未开启本地保存，请在关闭前导出。";
+  }
+}
+
+for (const phase of phases) {
+  const section = document.createElement("section");
+  const minutes = phase.cases.reduce((sum, item) => sum + item[1], 0);
+  section.innerHTML = `<div class="phase"><img data-icon="${phase.icon}" alt=""><h2>${phase.title}</h2><span>${minutes} 分钟</span></div>`;
+  for (const [title, duration, steps, expected] of phase.cases) {
+    const row = data.results[title] ||= {status:"", note:""};
+    rows.push(row);
+    const article = document.createElement("article");
+    article.innerHTML = `
+      <div><h3>${title}<small>${duration} 分钟</small></h3><p>${steps}</p><p><b>观察</b>　${expected}</p></div>
+      <div class="choices" role="group" aria-label="${title}"><button>通过</button><button class="bad">异常</button></div>
+      <div class="note"><textarea rows="2" aria-label="${title}的异常记录" placeholder="发生时间、谁看到的、实际表现、复现次数"></textarea></div>`;
+    if (title === "关刀追残血怪") {
+      article.firstElementChild.insertAdjacentHTML("beforeend", `<details><summary>快速生成测试目标</summary>
+        站在目标位置执行，每次只放一只。先等上一只消失，再试下一组。
+        <code>/summon minecraft:husk ~ ~ ~ {Health:12f,NoAI:1b,IsBaby:0b}</code>
+        <code>/summon minecraft:husk ~ ~ ~ {Health:12f,IsBaby:0b}</code></details>`);
+    }
+    const buttons = article.querySelectorAll("button");
+    const note = article.querySelector("textarea");
+    note.value = row.note;
+    function update() {
+      for (const button of buttons) button.setAttribute("aria-pressed", String(button.textContent === row.status));
+      note.parentElement.hidden = row.status !== "异常" && !row.note;
+    }
+    for (const button of buttons) {
+      button.onclick = () => {
+        row.status = row.status === button.textContent ? "" : button.textContent;
+        update();
+        refresh();
+        if (row.status === "异常") note.focus();
+      };
+    }
+    note.oninput = () => { row.note = note.value; refresh(); };
+    update();
+    section.append(article);
+  }
+  document.querySelector("#plan").append(section);
+}
+for (const image of document.querySelectorAll("[data-icon]")) image.src = "data:image/png;base64," + icons[image.dataset.icon];
+summary.oninput = () => { data.summary = summary.value; refresh(); };
+document.querySelector("#download").onclick = () => {
+  const lines = ["英灵回响 · 无 SBL 双人联机测试 · 2026-12-13 关刀修复版", new Date().toLocaleString(), summary.value];
+  for (const phase of phases) {
+    lines.push("", phase.title);
+    for (const [title] of phase.cases) {
+      const row = data.results[title];
+      lines.push(`[${row.status || "未测"}] ${title}`);
+      if (row.note.trim()) lines.push(row.note.trim());
+    }
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob(["\uFEFF",lines.join("\r\n")], {type:"text/plain;charset=utf-8"}));
+  link.download = "英灵回响-双人联机测试记录.txt";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+};
+refresh();
+</script>
+</body>
+</html>
