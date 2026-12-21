@@ -2,7 +2,7 @@
 
 [下载 Fabric 测试包](https://github.com/YurisCat/Echo-Warrior/raw/refs/heads/codex/tuner-ui-preview-20261221/testing/tuner-ui/echo-warrior-fabric-26.1.2-0.5.0-tuner-preview.20261221.jar) · [中英文更新日志](../../CHANGELOG.md)
 
-本次使用 Minecraft Java 26.1.2、Java 25、Fabric Loader 0.19.3、Fabric API 0.155.2+26.1.2 和 GeckoLib 5.5.2。用单独的测试存档，把下载的 JAR 放入 `mods`，请勿同时保留其他版本的英灵回响。多人测试时双方使用同一测试包。
+本次使用 Minecraft Java 26.1.2、Java 25、Fabric Loader 0.19.5（模组声明最低 0.19.3）、Fabric API 0.155.2+26.1.2 和 GeckoLib 5.5.2。用单独的测试存档，把下载的 JAR 放入 `mods`，请勿同时保留其他版本的英灵回响。多人测试时双方使用同一测试包。
 
 在创造栏搜索“英灵回响配置器”或执行 `/give @s echo_warrior:echo_tuner`。右键打开。**本次只验收操作与画面，设置断开连接后清空。**
 
