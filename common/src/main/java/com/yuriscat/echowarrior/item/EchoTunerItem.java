@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.function.Consumer;
 
-/** The dedicated server never loads a screen or receives any preview values. */
+/** Item use opens the local screen. The server checks permission on every configuration request. */
 public final class EchoTunerItem extends Item {
 	private static final int CONTROL_HINT_COLOR = 0x82999B;
 	private static Runnable openPreview = () -> {};

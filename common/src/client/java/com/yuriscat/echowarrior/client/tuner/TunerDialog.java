@@ -1,15 +1,22 @@
 package com.yuriscat.echowarrior.client.tuner;
 
 import com.yuriscat.echowarrior.ModSounds.Tuner;
-import net.minecraft.network.chat.Component;
+import com.yuriscat.echowarrior.EchoWarrior;
+import net.minecraft.client.Minecraft;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 import static com.yuriscat.echowarrior.client.tuner.EchoTunerScreen.*;
 import static com.yuriscat.echowarrior.client.tuner.TunerCanvas.*;
-import static com.yuriscat.echowarrior.client.tuner.TunerModel.*;
+import static com.yuriscat.echowarrior.config.TunerSchema.*;
 
 /** Modal actions share the artist's nine-slice and use text with a single hover outline. */
 final class TunerDialog {
@@ -22,18 +29,23 @@ final class TunerDialog {
 	private final List<Button> buttons = new ArrayList<>();
 	private String title, note;
 	private List<Key> differences = List.of();
+	private List<Path> presets = List.of();
 	private Map<Key, Double> before, after;
 	private Key choice;
 	private int offset;
-	private boolean bonuses;
+	private boolean bonuses, busy, expired;
+	private static final Executor FILES = task -> Thread.ofPlatform().daemon().name("Echo Tuner files").start(task);
+	TunerPresets.Picker picker = TunerPresets::choose;
 
 	TunerDialog(EchoTunerScreen screen) {
 		this.screen = screen;
 		this.model = screen.model();
 	}
 	boolean open() { return title != null; }
+	boolean busy() { return busy; }
 	void close() {
-		title = null; choice = null; differences = List.of(); offset = 0; bonuses = false;
+		title = null; choice = null; differences = List.of(); presets = List.of(); offset = 0; bonuses = false;
+		expired = false;
 		buttons.clear();
 	}
 	private void show(String title, String note) {
@@ -43,6 +55,13 @@ final class TunerDialog {
 		buttons.add(new Button(X + WIDTH - 26, Y + 6, 17, "×", this::dismiss, false));
 	}
 	private void dismiss() { close(); screen.audio.play(Tuner.PUSH); }
+	// Keep an input shield over the tablet if a server update invalidates the pending action.
+	void revisionChanged() {
+		if (!open()) return;
+		show(title, tr(screen.editable() ? "stale" : "denied"));
+		expired = true;
+		action(2, "dismiss", this::dismiss);
+	}
 	private void action(int i, String key, Runnable task) {
 		buttons.add(new Button(X + 10 + i * 92, 179, 88, tr(key), task, false));
 	}
@@ -54,29 +73,101 @@ final class TunerDialog {
 		before = model.baseline(); after = model.draft(); differences = model.changes();
 		if (leaving) action(0, "discard", () -> { model.discard(); screen.leave(); });
 		action(1, "cancel", this::dismiss);
-		action(2, "confirm", () -> {
-			model.save(); close();
-			if (leaving) screen.leave();
-			else { screen.audio.play(Tuner.SAVE); screen.toast(tr("saved")); }
-		});
+		action(2, "confirm", () -> { close(); screen.submit(leaving); });
 	}
-	void exportPreview() {
+	void exportSettings() {
 		show(tr("export"), tr("exportHint"));
-		optionButton(0, tr("exportSaved"), () -> export(true), false);
-		if (!model.changes().isEmpty()) optionButton(1, tr("exportDraft"), () -> export(false), false);
+		optionButton(0, tr("exportSaved"), () -> chooseFile(model.baseline()), false);
+		if (!model.changes().isEmpty()) optionButton(1, tr("exportDraft"), () -> chooseFile(model.draft()), false);
 		action(2, "cancel", this::dismiss);
 	}
-	private void export(boolean saved) {
-		model.exportPreview(saved); dismiss(); screen.toast(tr("exported"));
+
+	@FunctionalInterface private interface FileTask<T> { T run() throws IOException; }
+
+	private <T> void fileTask(FileTask<T> task, Consumer<T> complete, String errorKey, boolean requireSameRevision) {
+		if (busy) return;
+		busy = true;
+		long revision = model.revision();
+		var client = Minecraft.getInstance();
+		close();
+		screen.clearHint();
+		CompletableFuture.supplyAsync(() -> {
+			try { return task.run(); }
+			catch (IOException e) { throw new UncheckedIOException(e); }
+		}, FILES).whenCompleteAsync((value, failure) -> {
+			busy = false;
+			if (client.screen != screen) return;
+			if (failure != null) {
+				Throwable cause = failure.getCause() instanceof UncheckedIOException io ? io.getCause() : failure.getCause();
+				screen.audio.play(Tuner.DENY);
+				screen.toast(tr(cause instanceof TunerPresetFile.Changed ? "fileChangedLocal"
+						: cause instanceof TunerPresetFile.Protected && errorKey.equals("exportError") ? "fileProtected" : errorKey));
+			} else if (requireSameRevision && (!screen.editable() || revision != model.revision())) {
+				screen.toast(tr(screen.editable() ? "stale" : "denied"));
+			} else complete.accept(value);
+		}, client);
 	}
-	void importPreview() {
-		if (model.exported() == null) { screen.toast(tr("noExport")); return; }
-		var diff = TunerModel.diff(model.draft(), model.exported());
+
+	void importSettings() { chooseFile(null); }
+
+	private record Selection(Path path, boolean fallback, List<Path> files) {}
+	private void chooseFile(Map<Key, Double> export) {
+		boolean save = export != null;
+		String title = tr(save ? "export" : "import"), filter = tr("jsonFilter");
+		fileTask(() -> {
+			try { return new Selection(picker.choose(save, title, filter), false, List.of()); }
+			catch (IOException | RuntimeException | LinkageError unavailable) {
+				EchoWarrior.LOGGER.warn("Using the local Echo Tuner preset directory", unavailable);
+				return save ? new Selection(TunerPresets.fallbackExport(), true, List.of())
+						: new Selection(null, true, TunerPresets.files());
+			}
+		}, selection -> {
+			if (selection.fallback && !save) {
+				show(tr("import"), tr("fileFallback") + "\n" + tr(selection.files.isEmpty() ? "noExport" : "pickPreset"));
+				presets = selection.files;
+				fileButtons();
+				return;
+			}
+			if (selection.path == null) return;
+			if (!save) readPreset(selection.path);
+			else fileTask(() -> TunerPresetFile.select(selection.path), file -> {
+				if (file.replacing()) {
+					show(tr("overwriteTitle"), file.path().toString());
+					action(1, "cancel", this::dismiss);
+					action(2, "overwrite", () -> write(file, export, false));
+				} else write(file, export, selection.fallback);
+			}, "exportError", true);
+		}, save ? "exportError" : "badPreset", true);
+	}
+
+	private void write(TunerPresetFile file, Map<Key, Double> values, boolean fallback) {
+		fileTask(() -> {
+			file.write(TunerModel.encode(values));
+			return file.path();
+		}, written -> {
+			screen.audio.play(Tuner.PUSH);
+			screen.toast((fallback ? tr("fileFallback") + " " : "") + tr("exported", written.getFileName().toString()));
+		// An unrelated server edit cannot undo a local export that already reached disk.
+		}, "exportError", false);
+	}
+	private void fileButtons() {
+		buttons.subList(1, buttons.size()).clear();
+		for (int i = offset; i < Math.min(offset + VISIBLE_ROWS, presets.size()); i++) {
+			Path path = presets.get(i);
+			optionButton(i - offset, path.getFileName().toString(), () -> readPreset(path), false);
+		}
+		action(2, "cancel", this::dismiss);
+	}
+	void readPreset(Path file) {
+		fileTask(() -> TunerModel.decode(TunerPresetFile.read(file)), this::preview, "badPreset", true);
+	}
+	private void preview(Map<Key, Double> imported) {
+		var diff = TunerModel.diff(model.draft(), imported);
 		if (diff.isEmpty()) { screen.toast(tr("same")); return; }
 		show(tr("import"), tr("importHint"));
-		before = model.draft(); after = model.exported(); differences = diff;
+		before = model.draft(); after = imported; differences = diff;
 		action(1, "cancel", this::dismiss);
-		action(2, "load", () -> { model.importPreview(); dismiss(); screen.toast(tr("loaded")); });
+		action(2, "load", () -> { model.loadDraft(imported); dismiss(); screen.toast(tr("loaded")); });
 	}
 	void reset() {
 		show(tr("reset"), tr("resetHint"));
@@ -110,7 +201,11 @@ final class TunerDialog {
 		bonuses = true;
 		action(2, "dismiss", this::dismiss);
 	}
-	void scroll(int steps) { offset = Math.clamp(offset - steps, 0, Math.max(0,differences.size() - VISIBLE_ROWS)); }
+	private int count() { return presets.isEmpty() ? differences.size() : presets.size(); }
+	void scroll(int steps) {
+		offset = Math.clamp(offset - steps, 0, Math.max(0, count() - VISIBLE_ROWS));
+		if (!presets.isEmpty()) fileButtons();
+	}
 	Object contactAt(int mx, int my) {
 		for (Button b : buttons) if (b.hit(mx, my)) return b;
 		return null;
@@ -119,7 +214,7 @@ final class TunerDialog {
 		if (mx < X || mx >= X+WIDTH || my < Y || my >= Y+HEIGHT) { close(); return; }
 		for (Button b : buttons) {
 			if (b.hit(mx,my)) {
-				if (screen.editable() || b == buttons.getFirst() || bonuses) {
+				if (screen.editable() || b == buttons.getFirst() || bonuses || expired) {
 					screen.clearHint();
 					screen.effects.tap(mx, .65f);
 					b.action.run();
@@ -131,19 +226,17 @@ final class TunerDialog {
 	private String display(Key k, Map<Key,Double> state) {
 		return (k.hero() >= 0 ? tr(state.containsKey(k) ? "own" : "follow") + " " : "") + format(k.field(),k.read(state));
 	}
-	private void paragraph(TunerCanvas c, String text, int y) {
-		for (var line : c.font().split(Component.literal(text), WIDTH - 26)) {
-			c.g().text(c.font(), line, X + 13, y, GREEN, false);
-			y += 10;
-		}
+	private void paragraph(TunerCanvas c, String text, int y, int height) {
+		TunerCanvas.paragraph(c.font(), text, WIDTH - 26, height, 10).draw(c, X + 13, y);
 	}
 	void draw(TunerCanvas c) {
 		c.rect(0,0,W,H,0xaa010403);
 		c.window(X,Y,WIDTH,HEIGHT);
-		boolean scrolling = differences.size() > VISIBLE_ROWS;
+		boolean scrolling = count() > VISIBLE_ROWS;
 		c.label(title, X + 13, Y + 14, WIDTH - (scrolling ? 138 : 48), GREEN);
-		if (scrolling) c.center(tr("scroll",offset+1,offset+VISIBLE_ROWS,differences.size()), X+WIDTH-121,Y+14,86,GREEN);
-		if (!note.isEmpty()) paragraph(c,note,50);
+		if (scrolling) c.center(tr("scroll",offset+1,offset+VISIBLE_ROWS,count()), X+WIDTH-121,Y+14,86,GREEN);
+		if (!note.isEmpty()) paragraph(c,note,50,
+				!bonuses && differences.isEmpty() && buttons.stream().noneMatch(b -> b.y == 83) ? 123 : 30);
 		if (!differences.isEmpty()) {
 			for (int i = offset; i < Math.min(offset + VISIBLE_ROWS, differences.size()); i++) {
 				Key k = differences.get(i);
@@ -177,8 +270,8 @@ final class TunerDialog {
 		}
 		if (choice != null) {
 			String detail = optionDescription(choice.field(),selected);
-			if (!detail.isEmpty()) paragraph(c,detail,143);
-			if (choice.field().id().equals("weaponAreaEffectMode") && selected == 1) paragraph(c,tr("risk"),176);
+			if (choice.field().id().equals("weaponAreaEffectMode") && selected == 1) detail += "\n" + tr("risk");
+			if (!detail.isEmpty()) paragraph(c,detail,143,55);
 		}
 	}
 }

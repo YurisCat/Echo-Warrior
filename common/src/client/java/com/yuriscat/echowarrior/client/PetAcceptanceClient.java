@@ -2,6 +2,8 @@ package com.yuriscat.echowarrior.client;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.yuriscat.echowarrior.client.tuner.EchoTunerScreen;
+import com.yuriscat.echowarrior.client.tuner.TunerPreviewTest;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -56,6 +58,8 @@ public final class PetAcceptanceClient {
                     client.player.getInventory().setSelectedSlot(slot);
                 }
                 case "use" -> client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
+                case "tuner_click" -> TunerPreviewTest.press((EchoTunerScreen)client.screen,
+                        action.get("x").getAsInt(), action.get("y").getAsInt());
                 case "interact", "attack" -> {
                     UUID id = UUID.fromString(action.get("uuid").getAsString());
                     Entity target = null;
@@ -81,6 +85,7 @@ public final class PetAcceptanceClient {
             result.addProperty("time_ms", System.currentTimeMillis());
             result.addProperty("connected", client.player != null && client.level != null);
             result.addProperty("screen", client.screen == null ? "" : client.screen.getClass().getName());
+            if (client.screen instanceof EchoTunerScreen screen) TunerPreviewTest.recordSnapshot(screen, result);
             if (client.player != null && client.level != null) {
                 result.addProperty("player", client.player.getName().getString());
                 result.addProperty("uuid", client.player.getUUID().toString());

@@ -7,10 +7,12 @@ param(
     [ValidateSet('0.3.0','0.3.1')][string]$LegacyVersion='0.3.0',
     [ValidatePattern('^pet-main-[0-9]{8}T[0-9]{6}Z-[0-9]+$')][string]$LegacyRuntimeId='pet-main-20261113T013950Z-68344',
     [ValidatePattern('^pet-main-[0-9]{8}T[0-9]{6}Z-[0-9]+$')][string]$TargetRuntimeId='pet-main-20261113T062938Z-20980',
-    [ValidatePattern('^pet-acceptance-[A-Za-z0-9-]+$')][string]$LegacyFixtureRunId
+    [ValidatePattern('^pet-acceptance-[A-Za-z0-9-]+$')][string]$LegacyFixtureRunId,
+    [switch]$TunerOnly
 )
 $ErrorActionPreference='Stop'
 if($env:COMPUTERNAME -ne 'FOXY-NODE'){throw 'Real multiplayer acceptance belongs on FOXY-NODE'}
+if($TunerOnly -and $TargetMinecraft -ne '26.1.2'){throw 'The Echo Tuner is currently available on 26.1.2 only'}
 $Loaders=@($Loaders|ForEach-Object{$_ -split ','})
 if(-not $Loaders.Count -or @($Loaders|Where-Object{$_ -notin @('fabric','neoforge')}).Count){throw 'Invalid loader'}
 $source=Split-Path -Parent $PSScriptRoot
@@ -134,6 +136,13 @@ try {
         $legacyJar="$source\acceptance-legacy\$legacyName"
         if (-not (Test-Path -LiteralPath $legacyJar)) {$legacyJar="$oldRuntime\$loader\mods\$legacyName"}
         $newJar="$targetProject\$loader\build\libs\echo-warrior-$loader-$TargetMinecraft-$targetVersion.jar"
+        if ($TunerOnly) {
+            Start-Server "upgrade-$loader" $TargetMinecraft $loader $newJar
+            Start-Pair "upgrade-$loader" $TargetMinecraft $loader $newJar
+            Run-Case "upgrade-$loader" $loader 'tuner'
+            Wait-Closed
+            continue
+        }
         $prior=if($LegacyFixtureRunId){"D:\Games-Terminal\EchoWarrior\$LegacyFixtureRunId"}else{''}
         $priorEvidence="$prior\legacy-$loader-legacy-evidence-1"
         if($prior -and (Test-Path -LiteralPath "$priorEvidence\result.json")){

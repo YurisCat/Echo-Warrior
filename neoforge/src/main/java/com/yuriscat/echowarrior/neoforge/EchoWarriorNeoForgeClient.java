@@ -26,6 +26,8 @@ import com.yuriscat.echowarrior.client.RomanLegionaryEchoRenderer;
 import com.yuriscat.echowarrior.client.SummonerPreviewScreen;
 import com.yuriscat.echowarrior.client.SummonerRelicIconProperty;
 import com.yuriscat.echowarrior.client.tuner.TunerEffects;
+import com.yuriscat.echowarrior.client.tuner.EchoTunerScreen;
+import com.yuriscat.echowarrior.network.TunerPackets;
 import com.yuriscat.echowarrior.client.tuner.TunerTiltProperty;
 import com.yuriscat.echowarrior.client.TutorialManualScreen;
 import com.yuriscat.echowarrior.network.EchoCompassMessagePayload;
@@ -85,6 +87,7 @@ final class EchoWarriorNeoForgeClient {
 	}
 
 	private static void onClientPayloads(RegisterClientPayloadHandlersEvent event) {
+		event.register(TunerPackets.Reply.TYPE, (packet, context) -> EchoTunerScreen.receive(packet));
         event.register(com.yuriscat.echowarrior.network.EchoProgressionPayload.TYPE, (packet, context) -> packet.apply());
 		event.register(EchoCompassStatePayload.TYPE, (payload, context) -> EchoCompassClientState.accept(payload));
 		event.register(EchoCompassPulsePayload.TYPE, (payload, context) ->

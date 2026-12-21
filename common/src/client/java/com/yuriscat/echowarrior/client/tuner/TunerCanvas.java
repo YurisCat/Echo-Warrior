@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.client.tuner;
 
+import com.yuriscat.echowarrior.config.TunerSchema;
 import com.yuriscat.echowarrior.EchoWarrior;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -47,7 +48,7 @@ record TunerCanvas(GuiGraphicsExtractor g, Font font, int mouseX, int mouseY) {
 		g.blit(RenderPipelines.GUI_TEXTURED, texture("item/" + hero + "_relic"), x, y, 0, 0, 16, 16, 16, 16);
 	}
 
-	void fieldIcon(TunerModel.Field field, int x, int y) {
+	void fieldIcon(TunerSchema.Field field, int x, int y) {
 		// Transparent padding belongs to the drawing, including asymmetric offsets.
 		g.blit(RenderPipelines.GUI_TEXTURED, texture("gui/tuner/fields"), x, y,
 				(field.iconColumn() - 1) * 16, field.page() * 16, 16, 16, 128, 96);
@@ -105,6 +106,17 @@ record TunerCanvas(GuiGraphicsExtractor g, Font font, int mouseX, int mouseY) {
 		var text = Component.literal(s);
 		int wrap = width - suffix;
 		var lines = font.split(text, wrap);
+		if (lines.size() == 2 && font.width(lines.getLast()) * 3 < wrap) {
+			// A single Cyrillic or Latin letter on its own line is harder to read than a
+			// slightly smaller word. Balance longer unspaced labels (e.g. Japanese) instead.
+			if (actual + suffix <= width * 1.16f)
+				return new Wrapped(List.of(text.getVisualOrderText()), actual, (float)width / (actual + suffix));
+			int middle = (actual + 1) / 2;
+			for (int at = middle; at < wrap; at += 2) {
+				var balanced = font.split(text, at);
+				if (balanced.size() == 2) { lines = balanced; break; }
+			}
+		}
 		if (lines.size() > 2) {
 			int hi = actual;
 			while (wrap < hi) {
@@ -192,11 +204,36 @@ record TunerCanvas(GuiGraphicsExtractor g, Font font, int mouseX, int mouseY) {
 		tip(body, -1);
 	}
 
+	// Measure after wrapping with the active font. If a translation needs extra lines,
+	// reflow at a slightly smaller scale before reducing the whole paragraph further.
+	record Paragraph(List<FormattedCharSequence> lines, float scale, int pitch) {
+		int height() { return (int)Math.ceil(lines.size() * pitch * scale); }
+		void draw(TunerCanvas c, int x, int y) {
+			c.g.pose().pushMatrix();
+			c.g.pose().translate(x, y);
+			c.g.pose().scale(scale, scale);
+			for (int i = 0; i < lines.size(); i++) c.g.text(c.font, lines.get(i), 0, i * pitch, GREEN, false);
+			c.g.pose().popMatrix();
+		}
+	}
+
+	static Paragraph paragraph(Font font, String text, int width, int height, int pitch) {
+		var body = Component.literal(text);
+		int wrapWidth = width;
+		var lines = font.split(body, width);
+		while (lines.size() * pitch * width > height * wrapWidth && wrapWidth < width * 2) {
+			wrapWidth += Math.max(1, width / 16);
+			lines = font.split(body, wrapWidth);
+		}
+		float scale = Math.min((float)width / wrapWidth, (float)height / (pitch * Math.max(1, lines.size())));
+		return new Paragraph(lines, scale, pitch);
+	}
+
 	void tip(String body, int rowTop) {
 		if (body.isBlank()) return;
 		int w = Math.clamp(body.lines().mapToInt(font::width).max().orElse(0) + 18, 54, 223);
-		var lines = font.split(Component.literal(body), w - 18);
-		int h = 14 + 11 * lines.size();
+		var text = paragraph(font, body, w - 18, 168, 11);
+		int h = 14 + text.height();
 		Bounds b = tipBounds(mouseX, mouseY, w, h);
 		if (rowTop >= 0) {
 			// Keep the highlighted caption unobstructed, including tall multi-line explanations.
@@ -206,14 +243,14 @@ record TunerCanvas(GuiGraphicsExtractor g, Font font, int mouseX, int mouseY) {
 				b = new Bounds(b.x, Math.max(13, Math.min(rowTop - 2 - h,mouseY - 8 - h)), w, h);
 			} else {
 				w = Math.min(w, 172);
-				lines = font.split(Component.literal(body), w - 18);
-				h = 14 + 11 * lines.size();
+				text = paragraph(font, body, w - 18, 168, 11);
+				h = 14 + text.height();
 				b = new Bounds(405 - w, Math.clamp(mouseY - h / 2, 13, Math.max(13,196 - h)), w, h);
 			}
 		}
 		g.nextStratum();
 		window(b.x, b.y, w, h);
-		for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), b.x + 9, b.y + 9 + i * 11, GREEN, false);
+		text.draw(this, b.x + 9, b.y + 9);
 	}
 
 	static int controlColor(boolean hot, boolean held) {

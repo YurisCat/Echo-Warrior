@@ -58,6 +58,7 @@ public interface EchoWarriorEntity extends OwnableEntity {
 
 	default void applyModuleState() {
 		EchoAccessorySystem.apply(this);
+		if (this instanceof EquippedEchoMob mob) mob.refreshGear();
 	}
 
 	default void reflectModuleMeleeDamage(ServerLevel level, DamageSource source, float previousHealth) {

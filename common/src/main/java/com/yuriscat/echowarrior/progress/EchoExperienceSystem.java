@@ -2,6 +2,7 @@ package com.yuriscat.echowarrior.progress;
 
 import com.yuriscat.echowarrior.ModItems;
 import com.yuriscat.echowarrior.binding.EchoBindingSystem;
+import com.yuriscat.echowarrior.config.TunerConfig;
 import com.yuriscat.echowarrior.entity.EchoWarriorEntity;
 import com.yuriscat.echowarrior.item.EchoAccessorySystem;
 import com.yuriscat.echowarrior.item.EchoHeroType;
@@ -23,12 +24,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.item.ItemEntity;
 
 import java.util.Map;
+import java.util.HashMap;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
 public final class EchoExperienceSystem {
 	private static final long CREDIT_WINDOW_TICKS = 20L * 10L;
 	private static final Map<LivingEntity, Participation> LAST_ECHO_CREDIT = new WeakHashMap<>();
+	private static final Map<LivingEntity, Map<UUID, Participation>> ASSISTS = new WeakHashMap<>();
 
 	private EchoExperienceSystem() {
 	}
@@ -47,6 +50,14 @@ public final class EchoExperienceSystem {
 		EchoWarriorEntity echo = EchoAccessorySystem.resolveAttackingEcho(source);
 		if (echo != null) {
 			markParticipation(echo, victim);
+			if (TunerConfig.enabled("assistXP") && victim.isAlive() && victim != echo.livingEntity()) {
+				Participation hit = participationFor(echo);
+				if (hit != null) {
+					var hits = ASSISTS.computeIfAbsent(victim, unused -> new HashMap<>());
+					hits.values().removeIf(p -> hit.lastParticipationTick() - p.lastParticipationTick() > CREDIT_WINDOW_TICKS);
+					hits.put(hit.summonerUuid(), hit);
+				}
+			}
 		} else if (source.getEntity() != null) {
 			// Preserve recent Echo credit through entity-less follow-up damage such as
 			// falling, fire, lava, drowning, or Echo-applied damage-over-time effects.
@@ -63,6 +74,12 @@ public final class EchoExperienceSystem {
 		Participation credit = LAST_ECHO_CREDIT.remove(victim);
 		if (direct != null) {
 			credit = participationFor(direct);
+		}
+		var assists = ASSISTS.remove(victim);
+		if (TunerConfig.enabled("assistXP")) {
+			// A player's killing blow may precede the loader's after-damage callback.
+			if (direct == null && source.getEntity() != null) credit = null;
+			if (assists != null) awardAssists(level, victim, assists, credit);
 		}
 		if (credit == null || level.getGameTime() - credit.lastParticipationTick() > CREDIT_WINDOW_TICKS) return;
 		EchoWarriorEntity echo = EchoBindingSystem.findLoadedSpirit(level.getServer(), credit.summonerUuid());
@@ -90,6 +107,20 @@ public final class EchoExperienceSystem {
 				hasAccessory(level, credit.summonerUuid(), ModItems.TRAINING_NOTES_ACCESSORY));
 		ExperienceOrb.award(level, victim.position(), worldReward);
 		awardExperience(level, credit, growthReward);
+	}
+
+	private static void awardAssists(ServerLevel level, LivingEntity victim, Map<UUID, Participation> hits, Participation killer) {
+		if (victim instanceof ServerPlayer || victim instanceof EchoWarriorEntity || !victim.shouldDropExperience()
+				|| !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_DROPS)) return;
+		for (Participation hit : hits.values()) {
+			if (killer != null && killer.summonerUuid().equals(hit.summonerUuid())) continue;
+			if (level.getGameTime() - hit.lastParticipationTick() > CREDIT_WINDOW_TICKS) continue;
+			var echo = EchoBindingSystem.findLoadedSpirit(level.getServer(), hit.summonerUuid());
+			if (echo == null || !echo.livingEntity().isAlive() || !echo.livingEntity().getUUID().equals(hit.echoUuid())) continue;
+			int reward = victim.getExperienceReward(level, echo.livingEntity());
+			if (reward > 0) awardExperience(level, hit, scaledReward(reward,
+					hasAccessory(level, hit.summonerUuid(), ModItems.TRAINING_NOTES_ACCESSORY)));
+		}
 	}
 
 	private static int scaledReward(int base, boolean boosted) {

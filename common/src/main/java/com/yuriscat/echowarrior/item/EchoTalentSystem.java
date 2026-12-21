@@ -87,11 +87,19 @@ public final class EchoTalentSystem {
 	}
 
 	public static int attackIntervalTicks(EchoWarriorEntity echo, ItemStack relic) {
+		double rate = echo instanceof com.yuriscat.echowarrior.entity.EquippedEchoMob mob ? mob.weaponRate() : 1;
+		return attackIntervalTicks(relic, rate, isFullHealth(echo.livingEntity()));
+	}
+
+	public static int attackIntervalTicks(ItemStack relic, double rate, boolean fullHealth) {
 		int interval = EchoRelicState.attackIntervalTicks(relic);
-		if (!EchoRelicState.hasTrait(relic, EchoTrait.PERFECTIONIST) || !isFullHealth(echo.livingEntity())) return interval;
-		int minimum = echo.heroType() == EchoHeroType.JAPANESE_SAMURAI ? 24
-				: echo.heroType() == EchoHeroType.EGYPTIAN_ARCHER ? 24 : 4;
-		return Math.max(minimum, Math.round(interval / 1.10F));
+		EchoHeroType hero = EchoHeroType.fromRelic(relic);
+		boolean archer = EchoGear.archer(hero);
+		if (EchoRelicState.hasTrait(relic, EchoTrait.PERFECTIONIST) && fullHealth)
+			interval = Math.round(interval / 1.10F);
+		if (!archer) interval = (int)Math.round(interval / rate);
+		if (hero == EchoHeroType.JAPANESE_SAMURAI) return Math.clamp(interval, 24, 80);
+		return Math.max(archer ? 24 : 4, interval);
 	}
 
 	public static boolean hasNearbyTalent(Player player, EchoTrait trait) {

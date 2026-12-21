@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.client.tuner;
 
+import com.yuriscat.echowarrior.config.TunerSchema;
 import com.yuriscat.echowarrior.ModSounds.Tuner;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
@@ -43,7 +44,7 @@ final class TunerAudio {
 
 	void beginDrag() { nextTick = nextSnap = 0; }
 
-	void slide(TunerModel.Field field, double from, double to, boolean number, long millis) {
+	void slide(TunerSchema.Field field, double from, double to, boolean number, long millis) {
 		double before = Math.clamp(field.position(from), 0, 1);
 		double after = Math.clamp(field.position(to), 0, 1);
 		boolean crossed = field.split() && from != field.start() && (from - field.start()) * (to - field.start()) <= 0;

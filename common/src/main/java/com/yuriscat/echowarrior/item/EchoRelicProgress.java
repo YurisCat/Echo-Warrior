@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.item;
 
+import com.yuriscat.echowarrior.config.TunerConfig;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -10,6 +11,16 @@ public final class EchoRelicProgress {
 	private static final String EXPERIENCE_KEY = "EchoWarriorExperience";
 
 	private EchoRelicProgress() {
+	}
+
+	public static void applyDeathPenalty(ItemStack relic, int mode) {
+		if (mode == 0 || relic.isEmpty()) return;
+		// Never replace a higher stored level with the current server's lower display cap.
+		int level = storedLevel(relic);
+		CustomData.update(DataComponents.CUSTOM_DATA, relic, tag -> {
+			tag.putInt(EXPERIENCE_KEY, 0);
+			if (mode == 2) tag.putInt(LEVEL_KEY, Math.max(1, level - 1));
+		});
 	}
 
 	public static int storedLevel(ItemStack relic) {
@@ -27,27 +38,38 @@ public final class EchoRelicProgress {
 		if (level(relic) >= maxLevel()) {
 			return 0;
 		}
-		int stored = relic.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
-				.copyTag()
-				.getIntOr(EXPERIENCE_KEY, 0);
-		return Math.clamp(stored, 0, experienceNeeded(level(relic)) - 1);
+		// Lowering the XP price never deletes earned progress. The next award settles any surplus.
+		return Math.max(0, relic.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+				.copyTag().getIntOr(EXPERIENCE_KEY, 0));
 	}
 
 	public static int experienceNeeded(int level) {
-		return level >= maxLevel() ? 0 : 15 + 2 * Math.clamp(level, 1, maxLevel());
+		return level >= maxLevel() ? 0 : experienceCost(Math.max(1, level), xpRate());
+	}
+
+	// Use fixed point for the tuner's four decimal places, including exact half-way values.
+	private static long xpRate() { return Math.round(TunerConfig.value("xpNeed") * 10_000); }
+
+	private static int experienceCost(int level, long rate) {
+		return (int)Math.max(1L, ((15L + 2L * level) * rate + 5_000) / 10_000);
 	}
 
 	public static double maximumHealth(EchoHeroType heroType, int level) {
-		return heroType.baseMaximumHealth() * growthMultiplier(level);
+		return heroType.baseMaximumHealth() * growthMultiplier(level, "hpGrowth") * TunerConfig.value(heroType, "health");
 	}
 
 	public static double attackDamage(EchoHeroType heroType, int level) {
-		return heroType.baseAttackDamage() * growthMultiplier(level);
+		return heroType.baseAttackDamage() * growthMultiplier(level, "attackGrowth") * TunerConfig.value(heroType, "attack");
 	}
 
-	private static double growthMultiplier(int level) {
+	public static double armor(EchoHeroType heroType, int level) {
+		return heroType.baseArmor() * TunerConfig.value(heroType, "armor")
+				+ (Math.clamp(level, 1, maxLevel()) - 1) * TunerConfig.value("armorGrowth");
+	}
+
+	private static double growthMultiplier(int level, String growth) {
 		int clamped = Math.clamp(level, 1, maxLevel());
-		return 1.0 + (clamped - 1.0) / 29.0;
+		return 1.0 + (clamped - 1.0) / 29.0 * TunerConfig.value(growth);
 	}
 
 	public static ProgressResult addExperience(ItemStack relic, int amount) {
@@ -59,16 +81,18 @@ public final class EchoRelicProgress {
 
 		int newLevel = oldLevel;
 		long newExperience = (long) oldExperience + amount;
-		while (newLevel < maxLevel()) {
-			int needed = experienceNeeded(newLevel);
+		int maximum = maxLevel();
+		long rate = xpRate();
+		while (newLevel < maximum) {
+			int needed = experienceCost(newLevel, rate);
 			if (newExperience < needed) {
 				break;
 			}
 			newExperience -= needed;
 			newLevel++;
 		}
-		if (newLevel >= maxLevel()) {
-			newLevel = maxLevel();
+		if (newLevel >= maximum) {
+			newLevel = maximum;
 			newExperience = 0;
 		}
 

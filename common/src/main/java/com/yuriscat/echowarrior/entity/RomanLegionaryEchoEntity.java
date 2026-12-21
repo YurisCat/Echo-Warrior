@@ -77,7 +77,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-public final class RomanLegionaryEchoEntity extends PathfinderMob
+public final class RomanLegionaryEchoEntity extends EquippedEchoMob
 		implements EchoWarriorEntity, GeoEntity {
 	public static final byte VISUAL_NORMAL = 0;
 	public static final byte VISUAL_ALERT = 1;
@@ -484,7 +484,8 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 			float multiplier
 	) {
 		float damage = (float)this.getAttributeValue(Attributes.ATTACK_DAMAGE) * multiplier;
-		boolean hurt = target.hurtServer(level, source, damage);
+		beginStrike();
+		boolean hurt = strike(level, target, source, damage);
 		if (hurt) this.setLastHurtMob(target);
 		return hurt;
 	}
@@ -606,7 +607,7 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 		AABB ownBox = this.getBoundingBox();
 		AABB targetBox = target.getBoundingBox();
 		if (targetBox.maxY < ownBox.minY - 1.0 || targetBox.minY > ownBox.maxY + 1.0) return false;
-		return horizontalDistance(this.position(), target.position()) <= range + target.getBbWidth() * 0.5;
+		return horizontalDistance(this.position(), target.position()) <= heroType().attackReach(range) + target.getBbWidth() * 0.5;
 	}
 
 	private static double horizontalDistance(Vec3 first, Vec3 second) {
@@ -700,11 +701,9 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 			applySelectedCombatTarget(target);
 			enforceActivityBoundary(owner);
 		}
-		if (this.tickCount % 20 == 0) {
-			if (!relic.isEmpty()) {
-				applyRelicState(relic, false);
-				tickNaturalHealing(serverLevel, relic);
-			}
+		if (!relic.isEmpty()) {
+			if (this.tickCount % 20 == 0) applyRelicState(relic, false);
+			tickNaturalHealing(serverLevel, relic);
 		}
 		if (this.tickCount % 20 == 0 && this.getTarget() != null) {
 			EchoExperienceSystem.markParticipation(this, this.getTarget());
@@ -807,7 +806,8 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 		} else if (target instanceof Creeper creeper) {
 			if (this.distanceToSqr(target) > 3.0 || elapsed < 6L) return;
 			float damage = (float)this.getAttributeValue(Attributes.ATTACK_DAMAGE) * SHIELD_CREEPER_DAMAGE_MULTIPLIER;
-			if (creeper.hurtServer(level, level.damageSources().mobAttack(this), damage)) {
+			beginStrike();
+			if (strike(level, creeper, level.damageSources().mobAttack(this), damage)) {
 				this.setLastHurtMob(creeper);
 			}
 			CatGodCreeperSystem.disorientFromShieldCharge(level, creeper, SHIELD_CREEPER_DISORIENT_TICKS);
@@ -1012,7 +1012,7 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 		lowerShield();
 		float damage = (float)(this.legionAccumulatedDamage * EchoSkillScaling.legionRelease(EchoRelicProgress.level(activeRelic())));
 		double scale = Math.max(1.0, Math.sqrt(Math.max(0.0, this.legionAccumulatedDamage) / 20.0));
-		for (LivingEntity enemy : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(6.0), this::canReceiveLegionRelease)) {
+		for (LivingEntity enemy : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(EchoSkillScaling.radius(6.0)), this::canReceiveLegionRelease)) {
 			if (damage > 0.0F) enemy.hurtServer(level, level.damageSources().mobAttack(this), damage);
 			double distance = Math.max(0.5, this.distanceTo(enemy));
 			double strength = 1.5 * scale * Math.max(0.2, 1.0 - distance / 8.0);
@@ -1082,7 +1082,7 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 	private void tickNaturalHealing(ServerLevel level, ItemStack relic) {
 		long now = level.getGameTime();
 		if (this.getHealth() >= this.getMaxHealth() || this.getTarget() != null
-				|| this.tickCount - this.getLastHurtByMobTimestamp() < 100 || now - this.lastNaturalHealAt < 40L) {
+				|| !EchoCombatState.readyToHeal(this, now, this.lastNaturalHealAt)) {
 			return;
 		}
 		if (this.summonerUuid == null || !EchoBindingSystem.tryNaturalHealing(level, this.summonerUuid, this, relic)) return;
@@ -2505,7 +2505,7 @@ public final class RomanLegionaryEchoEntity extends PathfinderMob
 		if (canProtectAgainst(current) && this.creeperTargeting.canTarget(this, current, now, false)
 				&& this.targetVisibility.canRetain(this, current, now)) return current;
 		if (this.alertMode == EchoRelicState.AlertMode.AGGRESSIVE) {
-			double range = EchoAccessorySystem.proactiveRange(this, 16.0,
+			double range = EchoAccessorySystem.proactiveRange(this, heroType().baseSight(),
 					this.activityMode == EchoRelicState.ActivityMode.WAIT);
 			AABB scanBox = this.activityMode == EchoRelicState.ActivityMode.WAIT
 					? new AABB(this.activityAnchor.x - range, this.activityAnchor.y - 4.0, this.activityAnchor.z - range,

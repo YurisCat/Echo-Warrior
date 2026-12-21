@@ -423,6 +423,63 @@ class Acceptance(pet.Case):
         self.record("same identity reconnects with preserved items, controller and fuel")
         self.stop_all()
 
+    def tuner(self):
+        """Exercise the production tablet over two real connections on a fresh loopback server."""
+        self.joined()
+        def click(role, x, y):
+            return self.client(role, {"action": "tuner_click", "x": x, "y": y})
+
+        def ready(role, **values):
+            return self.wait(lambda s: s.get("tuner_revision", 0) > 0 and not s["tuner_pending"]
+                             and all(s.get(k) == v for k, v in values.items()), role)
+
+        def submit(role):
+            click(role, 370, 212)
+            click(role, 290, 186)
+
+        def config(instance):
+            return json.loads((instance / "config/echo_warrior-tuner.json").read_text(encoding="utf-8"))
+
+        self.server([f"item replace entity {name} hotbar.0 with echo_warrior:echo_tuner"
+                     for name in PLAYERS.values()])
+        for role in PLAYERS:
+            self.wait(lambda s: "echo_tuner" in s["inventory"][0], role)
+            self.client(role, {"action": "select", "slot": 0})
+            self.client(role, {"action": "use"})
+            ready(role, tuner_editable=True, live_attack=1, live_attackSpeed=1)
+        original = {role: config(self.root / f"{self.prefix}-{role}") for role in PLAYERS}
+        click("guest", 395, 101)
+        ready("guest", tuner_changes=1, draft_attackSpeed=1.01, live_attackSpeed=1)
+        click("owner", 395, 76)
+        ready("owner", tuner_changes=1, draft_attack=1.01, live_attack=1)
+        submit("owner")
+        saved = ready("owner", tuner_changes=0, live_attack=1.01)
+        ready("guest", tuner_revision=saved["tuner_revision"], live_attack=1.01,
+              draft_attack=1.01, draft_attackSpeed=1.01, tuner_changes=1)
+        contents = config(self.server_root)
+        assert contents["attack"] == 1.01 and contents["attackSpeed"] == 1, contents
+        self.record("admin save reached server disk and second client without losing its draft")
+        self.server(["deop EchoPetGuest"])
+        submit("guest")
+        ready("guest", tuner_editable=False, tuner_changes=1, live_attackSpeed=1)
+        assert config(self.server_root) == contents
+        self.record("permission revoked while editing prevented save and preserved the draft")
+        click("guest", 15, 213)
+        self.client("guest", {"action": "use"})
+        ready("guest", tuner_editable=False, tuner_changes=0, live_attack=1.01)
+        click("guest", 395, 76)
+        ready("guest", tuner_changes=0, draft_attack=1.01)
+        click("owner", 237, 76)
+        ready("owner", tuner_changes=1, draft_attack=1)
+        submit("owner")
+        ready("owner", tuner_changes=0, live_attack=1)
+        ready("guest", tuner_editable=False, draft_attack=1, live_attack=1)
+        assert config(self.server_root)["attack"] == 1
+        for role in PLAYERS:
+            assert config(self.root / f"{self.prefix}-{role}") == original[role]
+        self.record("read-only guest received restore and neither client overwrote local settings")
+        self.stop_all()
+
     def restart(self):
         self.joined()
         before=json.loads((self.root/f"upgrade-{self.loader}-reconnected-evidence-1/upgraded-state.json").read_text(encoding="utf-8"))
@@ -440,7 +497,7 @@ def main():
     p.add_argument("--root",type=Path,required=True)
     p.add_argument("--prefix",required=True)
     p.add_argument("--loader",choices=("fabric","neoforge"),required=True)
-    p.add_argument("--phase",choices=("legacy","upgrade","reconnected","restart"),required=True)
+    p.add_argument("--phase",choices=("legacy","upgrade","reconnected","restart","tuner"),required=True)
     p.add_argument("--legacy-minecraft", choices=("26.1.2", "26.3"), default="26.1.2")
     p.add_argument("--target-minecraft", choices=("26.1.2", "26.3"), default="26.3")
     p.add_argument("--legacy-version", choices=("0.3.0", "0.3.1"), default="0.3.0")

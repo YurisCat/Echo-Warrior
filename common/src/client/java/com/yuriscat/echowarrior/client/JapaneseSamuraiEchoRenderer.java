@@ -137,8 +137,14 @@ public final class JapaneseSamuraiEchoRenderer
 	private final List<Afterimage> afterimages = new ArrayList<>();
 	private long retryAdvancedRenderingAt = Long.MIN_VALUE;
 
+	private final EchoGearTextures gearTextures = new EchoGearTextures();
+
 	public JapaneseSamuraiEchoRenderer(EntityRendererProvider.Context context) {
-		super(context, ModEntities.JAPANESE_SAMURAI_ECHO);
+		super(context, new com.geckolib.model.DefaultedEntityGeoModel<JapaneseSamuraiEchoEntity>(ModEntities.JAPANESE_SAMURAI_ECHO) {
+			@Override public net.minecraft.resources.Identifier getTextureResource(com.geckolib.renderer.base.GeoRenderState state) {
+				return EchoGearTextures.texture(state, super.getTextureResource(state));
+			}
+		});
 		this.shadowRadius = 0.45F;
 		this.shadowStrength = 0.7F;
 	}
@@ -151,6 +157,7 @@ public final class JapaneseSamuraiEchoRenderer
 			float partialTick
 	) {
 		super.captureDefaultRenderState(entity, relatedObject, renderState, partialTick);
+		gearTextures.capture(entity, renderState, false);
 		renderState.addGeckolibData(ENTITY_ID, entity.getId());
 		renderState.addGeckolibData(ENTITY_POSITION, new Vec3(
 				Mth.lerp(partialTick, entity.xo, entity.getX()),

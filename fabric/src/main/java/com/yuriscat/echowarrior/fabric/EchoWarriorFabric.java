@@ -1,5 +1,8 @@
 package com.yuriscat.echowarrior.fabric;
 
+import com.yuriscat.echowarrior.network.RenameEchoPayload;
+import com.yuriscat.echowarrior.config.TunerServer;
+import com.yuriscat.echowarrior.network.TunerPackets;
 import com.yuriscat.echowarrior.EchoWarrior;
 import com.yuriscat.echowarrior.ModBlockEntities;
 import com.yuriscat.echowarrior.ModBlocks;
@@ -76,12 +79,21 @@ public final class EchoWarriorFabric implements ModInitializer {
 	}
 
 	private static void registerNetworking() {
+		PayloadTypeRegistry.clientboundPlay().register(TunerPackets.Reply.TYPE, TunerPackets.Reply.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(TunerPackets.Request.TYPE, TunerPackets.Request.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(TunerPackets.Request.TYPE, (packet, context) ->
+				context.server().execute(() -> TunerServer.handle(context.player(), packet)));
+		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+				TunerServer.sync(handler.getPlayer()));
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(handler.getPlayer(), new com.yuriscat.echowarrior.network.EchoProgressionPayload(com.yuriscat.echowarrior.item.EchoProgressionConfig.serverMaxLevel())));
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.clientboundPlay().register(com.yuriscat.echowarrior.network.EchoProgressionPayload.TYPE, com.yuriscat.echowarrior.network.EchoProgressionPayload.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(EchoCompassStatePayload.TYPE, EchoCompassStatePayload.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(EchoCompassPulsePayload.TYPE, EchoCompassPulsePayload.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(EchoCompassMessagePayload.TYPE, EchoCompassMessagePayload.STREAM_CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(RenameEchoPayload.TYPE, RenameEchoPayload.STREAM_CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(RenameEchoPayload.TYPE, (payload, context) ->
+				context.server().execute(() -> payload.handle(context.player())));
 		PayloadTypeRegistry.serverboundPlay().register(
 				CreativeSummonerDestroyPayload.TYPE, CreativeSummonerDestroyPayload.STREAM_CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(CreativeSummonerDestroyPayload.TYPE, (payload, context) ->

@@ -1,6 +1,7 @@
 package com.yuriscat.echowarrior.client;
 
 import com.yuriscat.echowarrior.item.EchoCompassItem;
+import com.yuriscat.echowarrior.config.TunerConfig;
 import com.yuriscat.echowarrior.item.EchoTunerItem;
 import com.yuriscat.echowarrior.client.tuner.EchoTunerScreen;
 import com.yuriscat.echowarrior.item.SummonerFuelInsertFeedback;
@@ -30,7 +31,7 @@ public final class EchoWarriorClient {
 	}
 
 	public static void clearConnectionState() {
-		EchoTunerScreen.clearPreview();
+		TunerConfig.disconnect();
 		EchoCompassClientState.clear();
 		EchoCompassPulseHud.clear();
 	}

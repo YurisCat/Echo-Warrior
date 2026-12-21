@@ -21,8 +21,10 @@ public final class AutomatedTestPauseController {
 		if (client.getSingleplayerServer() != null) {
 			if (growthCheck == null) {
 				var server = client.getSingleplayerServer();
-				growthCheck = java.util.concurrent.CompletableFuture.runAsync(
-						() -> com.yuriscat.echowarrior.item.EchoProgressionSelfTest.run(server.overworld()), server);
+				growthCheck = java.util.concurrent.CompletableFuture.runAsync(() -> {
+					com.yuriscat.echowarrior.config.TunerAuthoritySelfTest.run(server.overworld());
+					com.yuriscat.echowarrior.item.EchoProgressionSelfTest.run(server.overworld());
+				}, server);
 				return;
 			}
 			if (!growthCheck.isDone()) return;

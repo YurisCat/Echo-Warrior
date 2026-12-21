@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.client.tuner;
 
+import com.yuriscat.echowarrior.config.TunerSchema;
 import com.google.gson.JsonParser;
 import com.yuriscat.echowarrior.EchoWarrior;
 
@@ -19,7 +20,7 @@ final class TunerPinyin {
 				.replace('ü', 'v').replace("lue", "lve");
 	}
 
-	static boolean matches(TunerModel.Field field, String query) {
+	static boolean matches(TunerSchema.Field field, String query) {
 		return !query.isEmpty() && Index.BY_FIELD.getOrDefault(field.id(), "").contains(query);
 	}
 
@@ -34,10 +35,10 @@ final class TunerPinyin {
 				JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8))
 						.getAsJsonObject().entrySet().forEach(e -> readings.put(e.getKey(),e.getValue().getAsString()));
 				var index = new HashMap<String,String>();
-				for (var field : TunerModel.FIELDS) {
+				for (var field : TunerSchema.FIELDS) {
 					var terms = new StringBuilder(readings.getOrDefault("page." + field.page(),""));
 					terms.append(' ').append(readings.getOrDefault("field." + field.id(),""));
-					if (field.kind() == TunerModel.Kind.CHOICE) {
+					if (field.kind() == TunerSchema.Kind.CHOICE) {
 						for (int i = 0; i <= field.max(); i++)
 							terms.append(' ').append(readings.getOrDefault("option." + field.id() + "." + i,""));
 					}

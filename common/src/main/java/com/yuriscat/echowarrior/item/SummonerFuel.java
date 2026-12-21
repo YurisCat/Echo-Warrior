@@ -1,6 +1,8 @@
 package com.yuriscat.echowarrior.item;
 
 import com.yuriscat.echowarrior.ModItems;
+import com.yuriscat.echowarrior.config.TunerConfig;
+import com.yuriscat.echowarrior.config.TunerSchema;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
@@ -11,34 +13,43 @@ public final class SummonerFuel {
 	private static final String FUEL_KEY = "EchoWarriorFuel";
 	private static final String FRACTION_KEY = "EchoWarriorFuelFraction";
 	private static final double ROUNDING_EPSILON = 1.0E-9;
-	public static final int CAPACITY = 1000;
-	public static final int BASE_SUMMON_COST = 100;
-	public static final double BASE_HEAL_COST = 2.0;
 
 	private SummonerFuel() {
 	}
 
+	public static int capacity() { return TunerConfig.integer("capacity"); }
+
 	public static int amount(ItemStack summoner) {
+		// Lowering capacity stops conversion. A previously earned surplus remains spendable.
 		return Math.clamp(summoner.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
-				.copyTag().getIntOr(FUEL_KEY, 0), 0, CAPACITY);
+				.copyTag().getIntOr(FUEL_KEY, 0), 0, (int)TunerSchema.field("capacity").max());
 	}
 
 	public static void setAmount(ItemStack summoner, int amount) {
-		int clamped = Math.clamp(amount, 0, CAPACITY);
+		int clamped = Math.clamp(amount, 0, capacity());
 		CustomData.update(DataComponents.CUSTOM_DATA, summoner, tag -> tag.putInt(FUEL_KEY, clamped));
 	}
 
 	public static int costPercent(ItemStack relic, List<ItemStack> accessories) {
 		int base = EchoRelicState.summonCostPercent(relic);
-		return EchoAccessorySystem.contains(accessories, ModItems.VIKING_ANTLER_COMB_ACCESSORY) ? base * 80 / 100 : base;
+		return EchoAccessorySystem.contains(accessories, ModItems.VIKING_ANTLER_COMB_ACCESSORY)
+				? (int)Math.max(0, Math.floor(base * (1 - 0.2 * EchoGearConfig.get().accessories()))) : base;
 	}
 
 	public static int summonCost(ItemStack relic, List<ItemStack> accessories) {
-		return (int)Math.ceil(BASE_SUMMON_COST * costPercent(relic, accessories) / 100.0);
+		return summonCost(costPercent(relic, accessories));
+	}
+
+	public static int summonCost(int percent) {
+		return (int)Math.ceil(TunerConfig.integer("summonCost") * (double)percent / 100);
 	}
 
 	public static double healCost(ItemStack relic, List<ItemStack> accessories) {
-		return BASE_HEAL_COST * costPercent(relic, accessories) / 100.0;
+		return healCost(costPercent(relic, accessories));
+	}
+
+	public static double healCost(int percent) {
+		return TunerConfig.value("healCost") * percent / 100;
 	}
 
 	public static boolean consume(ItemStack summoner, int amount) {
@@ -46,7 +57,7 @@ public final class SummonerFuel {
 		if (amount < 0 || current < amount) {
 			return false;
 		}
-		setAmount(summoner, current - amount);
+		if (amount != 0) CustomData.update(DataComponents.CUSTOM_DATA, summoner, tag -> tag.putInt(FUEL_KEY, current - amount));
 		return true;
 	}
 
@@ -87,8 +98,8 @@ public final class SummonerFuel {
 	}
 
 	public static int value(ItemStack stack) {
-		if (stack.is(Items.ROTTEN_FLESH)) return 20;
-		if (stack.is(Items.SOUL_SAND) || stack.is(Items.SOUL_SOIL)) return 50;
+		if (stack.is(Items.ROTTEN_FLESH)) return TunerConfig.integer("fleshFuel");
+		if (stack.is(Items.SOUL_SAND) || stack.is(Items.SOUL_SOIL)) return TunerConfig.integer("soulFuel");
 		return 0;
 	}
 }

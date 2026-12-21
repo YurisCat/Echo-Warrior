@@ -1,5 +1,9 @@
 # Echo Warrior
 
+> **26.1.2 Fabric · 配置器内测**　[下载测试包、示例预设和测试清单](testing/tuner-files/README.md) · [中英文更新日志](CHANGELOG.md)
+>
+> This playtest writes live settings. Back up your config and use a separate instance.
+
 Echo Warrior is a Minecraft mod about recovering relics from ancient battlefields and summoning warrior echoes from the past. Development targets Minecraft 26.1.2. Version 0.4.0 brings the Viking Berserker, five Viking accessories and five Viking knowledge pages to Minecraft 26.1.2, 26.3, 1.21.1 and 1.20.1. Each version has its own Fabric package. The second loader is Forge for 1.20.1 and NeoForge for the other three.
 
 Version 0.2.0 adds the complete Minecraft 1.21.1 Fabric and NeoForge compatibility line alongside Minecraft 26.1.2, while retaining the Echo Compass and renewable battlefield archaeology loop, a portable fuelled summoner, five playable Echo Warriors, relic growth and talents, 25 accessories, 40 collectible knowledge pages, the Echo Salvage Chest, an in-game tutorial manual, and a web-first interactive encyclopedia. The stable technical mod ID is `echo_warrior`.

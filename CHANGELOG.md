@@ -4,6 +4,28 @@ All notable development changes to Echo Warrior are recorded here.
 
 ## Unreleased
 
+### 配置器与英灵装备 · 26.1.2 Fabric 内测 · 2026 年 12 月 21 日
+
+**本次内测确认保存后会真实写入配置。** 请使用独立实例，先备份配置和存档。此前的界面预览版仍保留在原分支。[下载测试包与查看操作清单](testing/tuner-files/README.md) · [服主文件指南](docs/ECHO_TUNER_FILES.md)
+
+- 单机存档主人和服务器管理员可在平板确认修改。服务器验证权限与版本后写入 CONFIG 并同步给在线玩家。单机同一实例内的存档共用配置。
+- 六类共 41 项设置，另有六名英灵各 8 项独立属性。支持成长、装备继承、召唤与阵亡、三档 PVP、燃料与恢复、掠夺和战场规则。在场英灵更新属性时保持生命比例。
+- 同包包含第七版召唤器和开发中的英灵装备。可在五个装备槽放入盔甲和武器，切换外观 A、B 或隐藏，并给英灵改名。盔甲属性、武器额外攻击力和近战攻速差默认各继承 50%，饰品效果默认 100%。
+- 在系统「另存为」中把生效配置或未保存的草稿导出为 JSON。通过「打开」或拖放导入，核对差异后载入草稿，一次即可撤销。遇到重名会要求确认，仅允许覆盖有效预设。系统文件窗口不可用时可继续使用默认预设文件夹。
+- 补齐配置器与装备界面的 14 份语言资源。长选项会按实际字宽换行，群攻提示与风险说明共同排版。另一位管理员保存后，已失效的弹窗会提醒你重新核对。
+- 装备随等级成长仍未开放。26.1.2 暂用本模组的重召冷却，附魔书保留仅在对应的 1.20.1 Forge 环境生效。
+
+### Echo Tuner and equipment · 26.1.2 Fabric playtest · December 21, 2026
+
+**[This playtest](testing/tuner-files/README.md) writes live settings.** Use a separate instance and back up your configuration and world. The earlier UI preview remains on its own branch.
+
+- Singleplayer owners and server admins can review and save changes. The server checks permissions and revisions before writing and syncing settings. Singleplayer worlds in the same instance share these files.
+- Adjust 41 settings and eight optional overrides for each of six Echoes. Changes cover progression, equipment, summoning, death, three PvP styles, fuel, recovery, plunder and archaeology. Loaded Echoes retain their health percentage when stats refresh.
+- Try the updated Summoner with five equipment slots, appearance modes A, B and hidden, and custom names. Echoes inherit 50% of armor stats, bonus weapon damage and the melee attack speed difference by default. Accessory effects start at 100%.
+- Use Save As to export live settings or a draft to a local JSON file. Open a preset or drop it onto the tablet, review the differences and load it into the draft. Undo the whole import in one step. Only valid presets can be replaced, with confirmation. The default preset folder remains available if system dialogs are unavailable.
+- Updated all 14 locale files for the tuner and equipment screens. Long labels now wrap to fit, and area-effect warnings flow with the description. Open dialogs ask you to review changes when another admin saves.
+- Level-based equipment scaling remains unavailable. This build uses the native respawn delay. Enchant With Mob book retention only applies to supported 1.20.1 Forge installations.
+
 ### 英灵回响配置器 · 2026 年 12 月 21 日界面测试版
 
 **Minecraft 26.1.2 · Fabric**　进入创造模式，在「英灵回响」标签页取出配置器，手持右键打开。也可以用 `/give @s echo_warrior:echo_tuner`。请用测试存档，联机时客户端与服务端安装同一测试包。

@@ -59,8 +59,14 @@ public final class GuandaoWarriorEchoRenderer extends GeoEntityRenderer<GuandaoW
 	private final Map<Integer, VisualState> visualStates = new HashMap<>();
 	private final Map<Integer, Long> lastParticleTicks = new HashMap<>();
 
+	private final EchoGearTextures gearTextures = new EchoGearTextures();
+
 	public GuandaoWarriorEchoRenderer(EntityRendererProvider.Context context) {
-		super(context, ModEntities.GUANDAO_WARRIOR_ECHO);
+		super(context, new com.geckolib.model.DefaultedEntityGeoModel<GuandaoWarriorEchoEntity>(ModEntities.GUANDAO_WARRIOR_ECHO) {
+			@Override public net.minecraft.resources.Identifier getTextureResource(com.geckolib.renderer.base.GeoRenderState state) {
+				return EchoGearTextures.texture(state, super.getTextureResource(state));
+			}
+		});
 		this.shadowRadius = 0.5F;
 		this.shadowStrength = 0.75F;
 	}
@@ -73,6 +79,7 @@ public final class GuandaoWarriorEchoRenderer extends GeoEntityRenderer<GuandaoW
 			float partialTick
 	) {
 		super.captureDefaultRenderState(entity, relatedObject, renderState, partialTick);
+		gearTextures.capture(entity, renderState, false);
 		renderState.addGeckolibData(ENTITY_ID, entity.getId());
 		renderState.addGeckolibData(ENTITY_POSITION, new Vec3(
 				Mth.lerp(partialTick, entity.xo, entity.getX()),

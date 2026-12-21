@@ -1,7 +1,13 @@
 package com.yuriscat.echowarrior.client.tuner;
 
 import com.yuriscat.echowarrior.ModSounds.Tuner;
+import com.yuriscat.echowarrior.config.TunerConfig;
 import com.yuriscat.echowarrior.item.EchoHeroType;
+import com.yuriscat.echowarrior.network.TunerPackets.Reply;
+import com.yuriscat.echowarrior.network.TunerPackets.Request;
+import com.yuriscat.echowarrior.network.TunerPackets.Result;
+import com.yuriscat.echowarrior.platform.ClientPlatformServices;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -10,16 +16,16 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.permissions.Permissions;
 import org.lwjgl.glfw.GLFW;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 
 import static com.yuriscat.echowarrior.client.tuner.TunerCanvas.*;
-import static com.yuriscat.echowarrior.client.tuner.TunerModel.*;
+import static com.yuriscat.echowarrior.config.TunerSchema.*;
 
-/** Native, non-container screen. The only persistent state is a scratchpad for this connection. */
+/** All edits remain in a private draft until the logical server acknowledges a revision. */
 public final class EchoTunerScreen extends Screen {
 	private static final EchoHeroType[] HERO = EchoHeroType.values();
 	private static final int TAB_Y = 55, TAB_PITCH = 24, TAB_HEIGHT = 22;
@@ -27,8 +33,10 @@ public final class EchoTunerScreen extends Screen {
 	private static final int SEARCH_TEXT = SEARCH_X + 14, SEARCH_CLEAR = SEARCH_X + 106;
 	private static final Bounds PERMISSION = new Bounds(264, 20, 17, 14);
 	private static final String[] PAGE_ICONS = {"category_0", "category_1", "category_2", "category_3", "category_4", "category_5"};
-	private static TunerModel session = new TunerModel();
-	private final TunerModel model = session;
+	private static long sequence;
+	private final TunerModel model = new TunerModel();
+	private boolean ready, authorized, saving, leaveAfterSave;
+	private long pending, deadline;
 	private final int[] offsets = new int[PAGES];
 	private int page, first, hero = ALL, lastHero;
 	private int pulsingTab = -1;
@@ -37,6 +45,7 @@ public final class EchoTunerScreen extends Screen {
 	private EditBox search;
 	private NumberInput input;
 	private Key editing, closing;
+	private String editOriginal;
 	private long editStarted, closeStarted;
 	private int editLeft, closeFrom;
 	private boolean skipSlash;
@@ -55,23 +64,82 @@ public final class EchoTunerScreen extends Screen {
 	private long repeatAt;
 	final TunerAudio audio = new TunerAudio(minecraft.getSoundManager());
 	final TunerEffects effects = new TunerEffects();
-	private final TunerDialog dialog = new TunerDialog(this);
+	final TunerDialog dialog = new TunerDialog(this);
 
 	public EchoTunerScreen() {
 		super(Component.translatable("item.echo_warrior.echo_tuner"));
 	}
 
-	public static void clearPreview() { session = new TunerModel(); }
 	@Override public void added() {
 		super.added();
 		audio.play(Tuner.BOOT);
+		request(false);
 	}
 	@Override public boolean isInGameUi() { return true; }
 	@Override public boolean isPauseScreen() { return false; }
 
-	boolean editable() {
-		return minecraft.getSingleplayerServer() != null || minecraft.player != null
-				&& minecraft.player.permissions().hasPermission(Permissions.COMMANDS_ADMIN);
+	boolean editable() { return ready && authorized; }
+	boolean waiting() { return pending != 0; }
+
+	private void request(boolean commit) {
+		pending = ++sequence;
+		saving = commit;
+		deadline = System.nanoTime() + 10_000_000_000L;
+		if (!ClientPlatformServices.sendToServer(new Request(pending, model.revision(), commit ? model.edits() : List.of()))) {
+			pending = 0;
+			saving = false;
+			ready = false;
+			toast(tr("unavailable"));
+		}
+	}
+
+	void submit(boolean leaving) {
+		if (!editable() || waiting() || model.changes().isEmpty()) return;
+		leaveAfterSave = leaving;
+		request(true);
+	}
+
+	public static void receive(Reply reply) {
+		Minecraft client = Minecraft.getInstance();
+		if (client.player == null) return;
+		if (client.getSingleplayerServer() == null) TunerConfig.receiveRemote(reply.revision(), reply.values());
+		if (client.screen instanceof EchoTunerScreen screen) screen.accept(reply);
+	}
+
+	private void accept(Reply reply) {
+		if (reply.request() != 0 && reply.request() != pending) return;
+		if (reply.request() == 0 && waiting()) return; // Our own reply follows in server order.
+		boolean changed = ready && reply.revision() != model.revision();
+		boolean reviewing = changed && (!model.changes().isEmpty() || editing != null || drag != null);
+		boolean saved = saving && reply.result() == Result.SAVED;
+		ready = true;
+		authorized = reply.editable();
+		saving = false;
+		pending = 0;
+		if (changed) {
+			if (drag != null) endDrag(false);
+			dialog.revisionChanged();
+			clearHint();
+		}
+		if (changed || saved || model.revision() != reply.revision()) model.accept(reply.revision(), reply.values(), saved);
+		if (saved) {
+			if (leaveAfterSave) leave();
+			else { audio.play(Tuner.SAVE); toast(tr("saved")); }
+			return;
+		}
+		if (reply.result() == Result.SYNC) {
+			if (reviewing && !dialog.open() && !dialog.busy()) toast(tr("stale"));
+			return;
+		}
+		audio.play(Tuner.DENY);
+		toast(tr(switch (reply.result()) {
+			case DENIED -> "denied";
+			case STALE -> "stale";
+			case FILE_CHANGED -> "fileChanged";
+			case FILE_INVALID -> "fileInvalid";
+			case IO_ERROR -> "writeError";
+			default -> "invalidSettings";
+		}));
 	}
 
 	TunerModel model() { return model; }
@@ -202,7 +270,7 @@ public final class EchoTunerScreen extends Screen {
 			initialMouseX = mouseX; initialMouseY = mouseY; firstFrame = false;
 		}
 		if (mouseX != initialMouseX || mouseY != initialMouseY) pointerActive = true;
-		boolean trackPointer = pointerActive && !dialog.open() && drag == null;
+		boolean trackPointer = pointerActive && !dialog.open() && !dialog.busy() && drag == null;
 		int mx = trackPointer ? (int)Math.floor(x(mouseX)) : -100;
 		int my = trackPointer ? (int)Math.floor(y(mouseY)) : -100;
 		TunerCanvas c = new TunerCanvas(g, font, mx, my);
@@ -235,13 +303,18 @@ public final class EchoTunerScreen extends Screen {
 		String footer = drawFooter(c);
 		if (!footer.isEmpty()) tip = footer;
 		effects.glass(g, strength);
-		if (dialog.open()) {
+		if (dialog.busy()) {
+			g.nextStratum();
+			c.rect(0, 0, W, H, 0x88010403);
+			c.window(72, 98, 272, 32);
+			c.center(tr("fileWaiting"), 80, 114, 256, GREEN);
+		} else if (dialog.open()) {
 			g.nextStratum();
 			dialog.draw(new TunerCanvas(g, font, (int)x(mouseX), (int)y(mouseY)));
 		} else if (editing == null && drag == null) {
 			drawTip(c, hovered, tip);
 		}
-		if (System.currentTimeMillis() < noticeUntil) {
+		if (!dialog.open() && !dialog.busy() && System.currentTimeMillis() < noticeUntil) {
 			g.nextStratum();
 			int w = Math.min(376, font.width(notice) + 20);
 			c.window((W - w) / 2, 171, w, 25);
@@ -262,7 +335,10 @@ public final class EchoTunerScreen extends Screen {
 	}
 
 	private String header(TunerCanvas c, float partialTick) {
-		c.art(titleArt(minecraft.getLanguageManager().getSelected()), 11, 13, 193, 25, GREEN);
+		String language = minecraft.getLanguageManager().getSelected();
+		// The six hand-lettered headers have no Brazilian Portuguese counterpart yet.
+		if (language.equals("pt_br")) c.text(getTitle().getString().toUpperCase(Locale.ROOT), 11, 26, 240, GREEN, 2, false);
+		else c.art(titleArt(language), 11, 13, 193, 25, GREEN);
 		boolean allowed = editable();
 		boolean overRole = PERMISSION.contains(c.mouseX(), c.mouseY());
 		String role = allowed ? (overRole ? "role_admin" : "role_admin_dim")
@@ -480,7 +556,8 @@ public final class EchoTunerScreen extends Screen {
 			boolean hot = c.over(a.x,203,a.width,21) && enabled(a);
 			if (hot) hint = a.key;
 			if (a == Action.STATUS) {
-				String status = !editable() ? tr("readonly") : model.changes().isEmpty() ? tr("clean") : tr("pending", model.changes().size());
+				String status = saving ? tr("saving") : !ready ? tr(waiting() ? "loading" : "unavailable")
+						: !editable() ? tr("readonly") : model.changes().isEmpty() ? tr("clean") : tr("pending", model.changes().size());
 				c.label(status, 89, 214, 118, 0xff182049);
 				if (hot) c.g().outline(a.x, 205, a.width, 17, 0xff3b54bb);
 				continue;
@@ -538,6 +615,7 @@ public final class EchoTunerScreen extends Screen {
 		super.onClose();
 	}
 	@Override public void onClose() {
+		if (saving || dialog.busy()) return;
 		if (!model.changes().isEmpty() && editable()) {
 			audio.footer();
 			dialog.review(true);
@@ -559,8 +637,8 @@ public final class EchoTunerScreen extends Screen {
 			case STATUS, SAVE -> {
 				if (model.changes().isEmpty()) toast(tr("clean")); else dialog.review(false);
 			}
-			case EXPORT -> dialog.exportPreview();
-			case IMPORT -> dialog.importPreview();
+			case EXPORT -> dialog.exportSettings();
+			case IMPORT -> dialog.importSettings();
 			case RESET -> dialog.reset();
 			case UNDO -> { model.undo(); audio.play(Tuner.UNDO); toast(tr("undone")); }
 		}
@@ -614,11 +692,12 @@ public final class EchoTunerScreen extends Screen {
 	@Override public void mouseMoved(double sx, double sy) {
 		super.mouseMoved(sx, sy);
 		// Never trigger from a redraw, tooltip, automatic cursor centering, or drag.
-		if (firstFrame || drag != null) return;
+		if (firstFrame || drag != null || dialog.busy()) return;
 		audio.hover(contactAt((int)Math.floor(x(sx)), (int)Math.floor(y(sy))));
 	}
 
 	@Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (saving || dialog.busy()) return true;
 		pointerActive = true;
 		MouseButtonEvent e = local(event);
 		int mx = (int)Math.floor(e.x()), my = (int)Math.floor(e.y());
@@ -753,7 +832,9 @@ public final class EchoTunerScreen extends Screen {
 		input.setX(editLeft + 3);
 		input.setWidth(386 - editLeft - 6);
 		input.setY(y + 7);
-		input.setValue(key.field().digits(key.read(model.draft())));
+		editOriginal = key.field().digits(key.read(model.draft()));
+		input.setMaxLength(Math.max(16, editOriginal.length()));
+		input.setValue(editOriginal);
 		input.moveCursorToEnd(false);
 		input.setHighlightPos(0);
 		setFocused(input);
@@ -761,7 +842,8 @@ public final class EchoTunerScreen extends Screen {
 
 	private boolean finishEdit(boolean commit) {
 		if (editing == null) return true;
-		if (commit && editable()) {
+		// Keep higher-precision legacy percentages and concurrent server updates intact on focus loss.
+		if (commit && editable() && !input.getValue().strip().equals(editOriginal)) {
 			Field f = editing.field();
 			var parsed = f.parse(input.getValue());
 			if (parsed.isEmpty()) {
@@ -841,6 +923,14 @@ public final class EchoTunerScreen extends Screen {
 		return true;
 	}
 	@Override public void tick() {
+		if (waiting() && System.nanoTime() >= deadline) {
+			boolean verify = saving;
+			pending = 0;
+			saving = false;
+			ready = false;
+			if (verify) request(false);
+			toast(tr("timeout"));
+		}
 		if (drag != null && !minecraft.isWindowActive()) { endDrag(true); return; }
 		long now = System.currentTimeMillis();
 		if ((drag == Drag.PLUS || drag == Drag.MINUS) && now >= repeatAt) {
@@ -849,7 +939,7 @@ public final class EchoTunerScreen extends Screen {
 		}
 	}
 	@Override public boolean mouseScrolled(double sx, double sy, double dx, double dy) {
-		if (dy == 0 || drag != null) return true;
+		if (saving || dialog.busy() || dy == 0 || drag != null) return true;
 		effects.steady();
 		wheel += dy;
 		int steps = (int)wheel;
@@ -866,6 +956,7 @@ public final class EchoTunerScreen extends Screen {
 		return true;
 	}
 	@Override public boolean keyPressed(KeyEvent event) {
+		if (saving || dialog.busy()) return true;
 		int key = event.key();
 		if (event.modifiers() == 0 && effects.compare(key)) return true;
 		if (drag != null) { if (event.isEscape()) endDrag(true); return true; }
@@ -899,10 +990,18 @@ public final class EchoTunerScreen extends Screen {
 		return super.keyPressed(event);
 	}
 	@Override public boolean charTyped(CharacterEvent event) {
+		if (saving || dialog.busy() || dialog.open()) return true;
 		if (skipSlash) { skipSlash = false; if (event.codepoint() == '/') return true; }
 		return getFocused() != null && getFocused().charTyped(event);
 	}
 	@Override public boolean preeditUpdated(PreeditEvent event) {
+		if (saving || dialog.busy() || dialog.open()) return true;
 		return getFocused() != null && getFocused().preeditUpdated(event);
+	}
+	@Override public void onFilesDrop(List<Path> files) {
+		if (!editable() || waiting() || dialog.busy() || dialog.open() || drag != null || !finishEdit(true)) return;
+		if (files.size() != 1) { toast(tr("badPreset")); return; }
+		setFocused(null);
+		dialog.readPreset(files.getFirst());
 	}
 }

@@ -126,6 +126,7 @@ public final class PetCollarCompat {
         } finally {
             RESTORING.set(previous);
         }
+        com.yuriscat.echowarrior.item.EchoIdentity.apply(living, relic);
         return true;
     }
 

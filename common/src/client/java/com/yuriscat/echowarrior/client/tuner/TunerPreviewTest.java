@@ -1,5 +1,9 @@
 package com.yuriscat.echowarrior.client.tuner;
 
+import com.yuriscat.echowarrior.config.TunerSchema;
+import com.yuriscat.echowarrior.config.TunerConfig;
+import com.yuriscat.echowarrior.item.EchoProgressionConfig;
+import com.yuriscat.echowarrior.item.EchoHeroType;
 import com.mojang.authlib.GameProfile;
 import com.yuriscat.echowarrior.EchoWarrior;
 import com.yuriscat.echowarrior.ModCreativeTabs;
@@ -31,12 +35,20 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.nio.file.Path;
+import java.nio.file.Files;
+import java.io.IOException;
 
 /** Opt-in Quick Play shortcut and a separate screenshot test for disposable client fixtures. */
 public final class TunerPreviewTest {
 	private static final boolean OPEN = "1".equals(System.getenv("ECHO_WARRIOR_OPEN_TUNER"));
 	private static final boolean CAPTURE = "1".equals(System.getenv("ECHO_WARRIOR_CAPTURE_TUNER"));
+	private static final boolean NATIVE_FILES = "1".equals(System.getenv("ECHO_WARRIOR_TUNER_NATIVE_TEST"));
+	private static final List<String> LOCALES = List.of("zh_cn","en_us","zh_tw","ja_jp","ru_ru","pt_br","es_es","es_mx");
+	private static String originalLocale;
+	private static Path preset;
 	private static boolean done;
 	private static int ticks;
 	private static volatile boolean reading;
@@ -53,6 +65,23 @@ public final class TunerPreviewTest {
 	};
 
 	private TunerPreviewTest() {}
+
+	private static void checkConcurrentEdit() {
+		var draft = new TunerModel();
+		var attack = TunerSchema.key("attack");
+		var pin = TunerSchema.key("roman_legionary.attack");
+		draft.accept(1, Map.of("attack", 1.2), false);
+		draft.reset(List.of(attack));
+		draft.set(pin, 1, true);
+		var latest = Map.of("attack", 1.4, "move", 1.25, "armorInheritance", 42.123456);
+		draft.accept(2, latest, false);
+		check(draft.revision() == 2 && !draft.canUndo() && draft.edits().size() == 2);
+		check(attack.read(draft.draft()) == 1 && draft.draft().containsKey(pin));
+		var merged = com.yuriscat.echowarrior.network.TunerPackets.apply(latest, draft.edits());
+		check(merged.equals(Map.of(pin.name(), 1.0, "move", 1.25, "armorInheritance", 42.123456)));
+		draft.accept(3, merged, true);
+		check(draft.changes().isEmpty() && draft.baseline().equals(draft.draft()));
+	}
 
 	public static boolean tick(Minecraft client, boolean automated) {
 		if (done || !(automated ? CAPTURE : OPEN) || client.level == null || client.player == null
@@ -79,8 +108,11 @@ public final class TunerPreviewTest {
 			check(cues.equals(List.of(Tuner.BOOT)));
 		}
 		EchoTunerScreen screen = (EchoTunerScreen)client.screen;
+		if (ticks > 0 && (screen.waiting() || screen.dialog.busy())) return true;
 		switch (++ticks) {
 			case 1 -> {
+				checkConcurrentEdit();
+				check(java.util.Arrays.stream(EchoHeroType.values()).map(EchoHeroType::id).toList().equals(TunerSchema.HERO_IDS));
 				check(screen.effects.mode() == TunerEffects.Mode.BOTH);
 				check(TunerEffects.travel(0) == 0 && TunerEffects.travel(35) == 1);
 				check(TunerEffects.travel(112) < -.30f && TunerEffects.travel(186) == 0);
@@ -93,6 +125,7 @@ public final class TunerPreviewTest {
 			}
 			case 12 -> capture(client, "home");
 			case 13 -> {
+				check(screen.editable() && screen.model().baseline().isEmpty());
 				checkContacts(screen);
 				var key = screen.currentKeys().getFirst();
 				var box = screen.valueBox(key.field(), 1, 65);
@@ -143,7 +176,7 @@ public final class TunerPreviewTest {
 					var tip = TunerCanvas.tipBounds(x,214,124,36);
 					check(tip.x() >= 12 && tip.x() + tip.width() <= 405 && tip.y() + tip.height() == 196);
 				}
-				check(TunerModel.FIELDS.stream().noneMatch(f -> f.id().equals("protectOthers") || f.id().equals("equipmentGrowth")));
+				check(TunerSchema.FIELDS.stream().noneMatch(f -> f.id().equals("protectOthers") || f.id().equals("equipmentGrowth")));
 				press(screen,368,76);
 			}
 			case 30 -> capture(client,"editor");
@@ -238,11 +271,16 @@ public final class TunerPreviewTest {
 			case 82 -> capture(client,"review");
 			case 85 -> {
 				press(screen,290,186);
+				check(screen.waiting() && !cues.contains(Tuner.SAVE));
+			}
+			case 86 -> {
 				check(cues.getLast() == Tuner.SAVE);
 				check(screen.model().baseline().size() == 5);
+				check(TunerConfig.server().overrides().equals(TunerModel.encode(screen.model().baseline())));
+				check(EchoProgressionConfig.maxLevel() == 1_000_000);
 				check(TunerPinyin.query("en_us","gongjili").isEmpty());
 				check(TunerPinyin.query("zh_cn","gong ji li").equals("gongjili"));
-				for (var f : TunerModel.FIELDS) {
+				for (var f : TunerSchema.FIELDS) {
 					check(TunerPinyin.matches(f, "yinglingshuxing") == (f.page() == 0));
 					check(TunerPinyin.matches(f, "duanzanfanji") == f.id().equals("pvpStyle"));
 					check(TunerPinyin.matches(f, "gongjili") == (f.id().equals("attack") || f.id().equals("weaponDamageInheritance")));
@@ -262,50 +300,146 @@ public final class TunerPreviewTest {
 				for (char ch : "maxLevel".toCharArray()) screen.charTyped(new CharacterEvent(ch));
 				check(screen.currentKeys().size() == 1);
 				screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_ESCAPE, 0, 0));
-				press(screen,66,214);   // export saved preview
+				preset = client.gameDirectory.toPath().resolve("配置 验收 1.25.json").toAbsolutePath();
+				check(Files.notExists(preset));
+				if (!NATIVE_FILES) screen.dialog.picker = (save, title, filter) -> save
+						? preset.resolveSibling("配置 验收 1.25") : preset;
+				press(screen,66,214);
 				press(screen,200,90);
+			}
+			case 92 -> {
+				check(Files.isRegularFile(preset));
 				press(screen,260,214);  // reset all
 				press(screen,200,110);
 				check(screen.model().draft().isEmpty());
-				press(screen,40,214);   // restore from memory
+				press(screen,40,214);
+			}
+			case 93 -> {
+				check(screen.dialog.open() && screen.model().draft().isEmpty());
 				press(screen,290,186);
 				check(screen.model().changes().isEmpty());
 				press(screen,228,214);
 				check(screen.model().changes().size() == 5);
-				screen.model().discard();
+				screen.onFilesDrop(List.of(preset));
 			}
-			case 140 -> {
+			case 94 -> {
+				check(screen.dialog.open() && screen.model().draft().isEmpty());
+				press(screen,200,186); // cancel the import
+				check(!screen.dialog.open() && screen.model().draft().isEmpty());
+				screen.dialog.picker = (save, title, filter) -> null;
+				press(screen,40,214);
+			}
+			case 95 -> {
+				check(!screen.dialog.open() && screen.model().changes().size() == 5);
+				screen.dialog.picker = (save, title, filter) -> preset;
+				press(screen,66,214);
+				press(screen,200,110); // export unsaved draft, asking before replacing the prior preset
+			}
+			case 96 -> {
+				check(screen.dialog.open() && screen.model().changes().size() == 5);
+				press(screen,290,186);
+			}
+			case 97 -> {
+				try { check(TunerPresetFile.read(preset).isEmpty()); }
+				catch (IOException failure) { throw new IllegalStateException(failure); }
+				check(!TunerConfig.server().overrides().isEmpty());
+				screen.dialog.picker = (save, title, filter) -> { throw new IOException("Test missing native chooser"); };
+				press(screen,66,214);
+				press(screen,200,90);
+			}
+			case 98 -> {
+				press(screen,40,214);
+			}
+			case 99 -> {
+				check(screen.dialog.open());
+				press(screen,200,90);
+			}
+			case 100 -> {
+				check(screen.dialog.open());
+				press(screen,290,186);
+				check(screen.model().changes().isEmpty());
+				screen.dialog.picker = TunerPresets::choose;
+				screen.model().discard();
+				EchoWarrior.LOGGER.info("ECHO TUNER FILES PASSED native={} unicode=true cancel=true drop=true overwrite=true fallback=true", NATIVE_FILES);
+			}
+			case 101 -> {
+				var before = screen.model().draft();
+				screen.dialog.reset();
+				screen.dialog.revisionChanged();
+				press(screen,200,110); // the old reset-all action is inert
+				check(screen.dialog.open() && screen.model().draft().equals(before));
+				press(screen,290,186); // dismiss, never click the underlying slider
+				check(!screen.dialog.open() && screen.model().draft().equals(before));
+			}
+			case 150 -> {
 				press(screen, 62, 66);
 				screen.mouseScrolled(0, 0, 0, 8);
 			}
-			case 145 -> capture(client, "fx-original");
-			case 146 -> compare(screen, GLFW.GLFW_KEY_F7, TunerEffects.Mode.GLASS_ONLY);
-			case 151 -> capture(client, "fx-glass");
-			case 152 -> {
+			case 155 -> capture(client, "fx-original");
+			case 156 -> compare(screen, GLFW.GLFW_KEY_F7, TunerEffects.Mode.GLASS_ONLY);
+			case 161 -> capture(client, "fx-glass");
+			case 162 -> {
 				compare(screen, GLFW.GLFW_KEY_F8, TunerEffects.Mode.MOTION_ONLY);
 				press(screen, 62, 90);
 				check(screen.currentKeys().getFirst().field().page() == 1);
 			}
-			case 153 -> capture(client, "fx-press");
-			case 159 -> capture(client, "fx-rest");
-			case 160 -> {
+			case 163 -> capture(client, "fx-press");
+			case 169 -> capture(client, "fx-rest");
+			case 170 -> {
 				compare(screen, GLFW.GLFW_KEY_F6, TunerEffects.Mode.ORIGINAL);
 				compare(screen, GLFW.GLFW_KEY_F6, TunerEffects.Mode.BOTH);
 				check(screen.model().changes().isEmpty());
 				EchoWarrior.LOGGER.info("ECHO TUNER EFFECTS PASSED original=true glass=true motion=true combined=true");
+				screen.model().resetAll();
+				screen.submit(false);
+			}
+			case 171 -> {
+				check(screen.model().baseline().isEmpty() && TunerConfig.server().overrides().isEmpty());
+				check(EchoProgressionConfig.maxLevel() == 100);
+				EchoWarrior.LOGGER.info("ECHO TUNER CONFIG PASSED authority=true commit=true restore=true json=true");
+				originalLocale = client.getLanguageManager().getSelected();
+			}
+			case 252 -> {
+				language(client,originalLocale);
+				EchoWarrior.LOGGER.info("ECHO TUNER LANGUAGES PASSED locales={} headers=true export=true modes=true", LOCALES.size());
 				screen.leave();
 				client.getSoundManager().removeListener(LISTENER);
 				check(cues.getLast() == Tuner.HALT && EnumSet.copyOf(cues).equals(EnumSet.allOf(Tuner.class)));
 				EchoWarrior.LOGGER.info("ECHO TUNER AUDIO PASSED resolved={} ui=true footer-hover=false", Tuner.values().length);
-				EchoTunerScreen.clearPreview();
 				EchoWarrior.LOGGER.info("ECHO TUNER CLIENT SELFTEST PASSED item=true independent=true drag=true level=1000000 search=true changes=5 export=true import=true undo=true");
 				done = true;
 			}
 			default -> {
-				if (ticks >= 92 && ticks < 140) {
+				if (ticks >= 172 && ticks < 252) {
+					String locale = LOCALES.get((ticks - 172) / 10);
+					switch ((ticks - 172) % 10) {
+						case 0 -> {
+							language(client, locale);
+							press(screen,62,114);
+							screen.mouseScrolled(0,0,0,8);
+							check(screen.currentKeys().size() == 7);
+							check(!TunerCanvas.tr("export").startsWith("gui."));
+							String detail = TunerCanvas.tr("aoe.1") + "\n" + TunerCanvas.tr("risk");
+							var paragraph = TunerCanvas.paragraph(client.font, detail, 266, 55, 10);
+							check(paragraph.height() <= 55 && paragraph.scale() >= .75f);
+							for (var line : paragraph.lines()) check(client.font.width(line) * paragraph.scale() <= 266.01f);
+						}
+						case 2 -> capture(client,"lang-"+locale+"-gear");
+						case 3 -> {
+							var k = TunerSchema.key("weaponAreaEffectMode");
+							screen.model().set(k,1,true);
+							screen.dialog.choices(k);
+						}
+						case 5 -> capture(client,"lang-"+locale+"-mode");
+						case 6 -> { screen.dialog.close(); press(screen,66,214); }
+						case 8 -> capture(client,"lang-"+locale+"-export");
+						case 9 -> { screen.dialog.close(); screen.model().discard(); }
+					}
+				}
+				if (ticks >= 102 && ticks < 150) {
 					// Include both scroll positions so all 41 icon placements can be checked.
-					int page = (ticks - 92) / 8;
-					switch ((ticks - 92) % 8) {
+					int page = (ticks - 102) / 8;
+					switch ((ticks - 102) % 8) {
 						case 0 -> {
 							press(screen, 62, 66 + 24 * page);
 							screen.mouseScrolled(0, 0, 0, 8);
@@ -318,6 +452,12 @@ public final class TunerPreviewTest {
 			}
 		}
 		return true;
+	}
+
+	private static void language(Minecraft client, String locale) {
+		var languages = client.getLanguageManager();
+		languages.setSelected(locale);
+		languages.onResourceManagerReload(client.getResourceManager());
 	}
 
 	private static void compare(EchoTunerScreen screen, int key, TunerEffects.Mode mode) {
@@ -472,7 +612,18 @@ public final class TunerPreviewTest {
 		return new MouseButtonEvent(screen.screenX(x), screen.screenY(y), new MouseButtonInfo(0,0));
 	}
 
-	private static void press(EchoTunerScreen screen, int x, int y) {
+	public static void recordSnapshot(EchoTunerScreen screen, com.google.gson.JsonObject result) {
+		result.addProperty("tuner_revision", screen.model().revision());
+		result.addProperty("tuner_editable", screen.editable());
+		result.addProperty("tuner_pending", screen.waiting());
+		result.addProperty("tuner_changes", screen.model().changes().size());
+		for (String key : List.of("attack", "attackSpeed")) {
+			result.addProperty("live_" + key, TunerConfig.value(key));
+			result.addProperty("draft_" + key, TunerSchema.key(key).read(screen.model().draft()));
+		}
+	}
+
+	public static void press(EchoTunerScreen screen, int x, int y) {
 		var event = event(screen,x,y);
 		screen.mouseClicked(event,false);
 		screen.mouseReleased(event);

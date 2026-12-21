@@ -26,6 +26,8 @@ import com.yuriscat.echowarrior.client.RomanLegionaryEchoRenderer;
 import com.yuriscat.echowarrior.client.SummonerPreviewScreen;
 import com.yuriscat.echowarrior.client.SummonerRelicIconProperty;
 import com.yuriscat.echowarrior.client.tuner.TunerEffects;
+import com.yuriscat.echowarrior.client.tuner.EchoTunerScreen;
+import com.yuriscat.echowarrior.network.TunerPackets;
 import com.yuriscat.echowarrior.client.tuner.TunerTiltProperty;
 import com.yuriscat.echowarrior.client.TutorialManualScreen;
 import com.yuriscat.echowarrior.network.CreativeSummonerDestroyPayload;
@@ -70,6 +72,10 @@ public final class EchoWarriorFabricClient implements ClientModInitializer {
 			return true;
 		});
 		EchoWarriorClient.initialize();
+		ClientPlayNetworking.registerGlobalReceiver(TunerPackets.Reply.TYPE, (reply, context) ->
+				context.client().execute(() -> {
+					if (context.client().player == context.player()) EchoTunerScreen.receive(reply);
+				}));
 		ClientTickEvents.END_CLIENT_TICK.register(AutomatedTestPauseController::tick);
 		RangeSelectItemModelProperties.ID_MAPPER.put(
 				EchoWarrior.id("echo_compass_angle"), EchoCompassAngleProperty.MAP_CODEC);

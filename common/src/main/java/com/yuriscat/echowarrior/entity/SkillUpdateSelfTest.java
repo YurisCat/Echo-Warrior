@@ -3,6 +3,20 @@ package com.yuriscat.echowarrior.entity;
 import com.yuriscat.echowarrior.EchoWarrior;
 import com.yuriscat.echowarrior.ModDamageTypes;
 import com.yuriscat.echowarrior.ModEffects;
+import com.yuriscat.echowarrior.binding.EchoBindingSystem;
+import com.yuriscat.echowarrior.config.TunerConfig;
+import com.yuriscat.echowarrior.item.SummonerFuel;
+import com.yuriscat.echowarrior.item.EchoGear;
+import com.yuriscat.echowarrior.item.EchoGearConfig;
+import com.yuriscat.echowarrior.item.EchoIdentity;
+import com.yuriscat.echowarrior.menu.SummonerMenu;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.enchantment.Enchantments;
+import com.yuriscat.echowarrior.item.TestEchoSummonerItem;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
 import com.yuriscat.echowarrior.item.EchoRelicProgress;
 import com.yuriscat.echowarrior.item.EchoRelicState;
 import com.yuriscat.echowarrior.item.EchoSkillScaling;
@@ -32,6 +46,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Registered entities, real attribute/effect/damage Mixins, save payloads and range predicates. */
@@ -98,10 +113,12 @@ public final class SkillUpdateSelfTest {
             testGuandaoTooltipSnapshot(level, fixtures);
             testLiveLegionArmor(level, fixtures);
             testLegionPlayerRelease(level, owner, fixtures);
+            testTunerRules(level, owner, fixtures);
             testFriendlyCombatMemory(level, owner, fixtures);
             testCurse(level, fixtures);
             testReach(level, zombie, cow);
             testArrows(level, fixtures, villager);
+            testSummonerGear(level, owner, fixtures);
             EchoCombatState.of(zombie).apply(true, new EchoCombatState.Bleed(UUID.randomUUID(), null, null, 7, now + 120, 1), now);
             LivingEntity restored = create(level, "minecraft:zombie", fixtures);
             loadEntity(level, restored, saveEntity(level, zombie));
@@ -119,6 +136,250 @@ public final class SkillUpdateSelfTest {
         } finally {
             for (LivingEntity fixture : fixtures) fixture.discard();
         }
+    }
+
+    private static void testSummonerGear(ServerLevel level, ServerPlayer owner, List<LivingEntity> fixtures) throws ReflectiveOperationException {
+        var config = EchoGearConfig.get();
+        if (config.armorInheritance != 50 || config.weaponDamageInheritance != 50 || config.weaponSpeedInheritance != 50
+                || !config.equipmentEnchantments || !config.modSpecialEffects) {
+            EchoWarrior.LOGGER.info("SUMMONER GEAR SELFTEST SKIPPED requires default equipment percentages and effects");
+            return;
+        }
+        var summoner = new ItemStack(com.yuriscat.echowarrior.ModItems.TEST_ECHO_SUMMONER);
+        var id = TestEchoSummonerItem.getOrCreateSummonerId(summoner);
+        var data = com.yuriscat.echowarrior.binding.EchoBindingSavedData.get(level.getServer());
+        var entries = data.getClass().getDeclaredField("bindings");
+        entries.setAccessible(true);
+        var bindings = (java.util.Map<?, ?>)entries.get(data);
+        try {
+            var hero = (RomanLegionaryEchoEntity)create(level, "echo_warrior:roman_legionary_echo", fixtures);
+            ItemStack relic = new ItemStack(BuiltInRegistries.ITEM.getValue(EchoWarrior.id("roman_legionary_relic")));
+            EchoRelicState.ensureInitialized(relic, level.getRandom(), level.getGameTime());
+            check(!EchoIdentity.visible(relic) && EchoIdentity.rename(relic, "小猫 ABC") && EchoIdentity.visible(relic), "first rename");
+            EchoIdentity.toggle(relic);
+            check(EchoIdentity.rename(relic, "貓 🌙") && !EchoIdentity.visible(relic)
+                    && !EchoIdentity.rename(relic, "a\nb"), "remember hidden across rename, reject newlines");
+            var old = new net.minecraft.world.SimpleContainer(8);
+            old.setItem(6, new ItemStack(Items.SOUL_SAND, 2));
+            old.setItem(7, relic);
+            summoner.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(old.getItems()));
+            var bag = EchoGear.contents(summoner);
+            check(bag.getContainerSize() == 13 && bag.getItem(6).getCount() == 2
+                    && EchoIdentity.name(bag.getItem(7)).equals("貓 🌙") && bag.getItem(12).isEmpty(), "expand old eight slots");
+            var sword = new ItemStack(Items.DIAMOND_SWORD);
+            var plate = new ItemStack(Items.DIAMOND_CHESTPLATE);
+            check(EchoGear.slot(plate) == 9 && EchoGear.slot(sword) == 12 && EchoGear.slot(new ItemStack(Items.BOW)) == 12
+                    && EchoGear.slot(summoner) == -1 && EchoGear.slot(relic) == -1, "gear slots");
+            check(close(EchoGear.speed(sword), 1) && close(EchoGear.speed(new ItemStack(Items.STONE_AXE)), .75), "speed reference");
+            check(close(EchoGear.damage(sword, true, 5), 0) && close(EchoGear.damage(sword, false, 5), 3), "melee/ranged isolation");
+            bag.setItem(9, plate);
+            bag.setItem(12, sword);
+            EchoIdentity.setLook(summoner, 1);
+            summoner.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(bag.getItems()));
+            hero.bindTo(owner, id);
+            hero.setBindingGeneration(EchoBindingSystem.activate(level, summoner, owner, hero));
+            hero.applyRelicState(relic, false);
+            check(hero.gearLook() == 1 && hero.getName().getString().equals("貓 🌙") && !hero.isCustomNameVisible(), "look and name");
+            check(close(hero.getAttributeValue(Attributes.ATTACK_DAMAGE), EchoRelicState.attackDamage(relic) + 3)
+                    && close(hero.getAttributeValue(Attributes.ARMOR), EchoRelicState.armor(relic) + 4)
+                    && close(hero.getAttributeValue(Attributes.ARMOR_TOUGHNESS), 1), "gear contributions");
+            hero.beginStrike();
+            for (int i = 0; i < 3; i++) {
+                var enemy = create(level, "minecraft:husk", fixtures);
+                check(hero.strike(level, enemy, level.damageSources().mobAttack(hero), 2), "sweep hit " + i);
+            }
+            hero.hurtArmor(level.damageSources().generic(), 8);
+            var used = EchoGear.contents(EchoBindingSystem.authoritativeSummoner(level, id));
+            check(used.getItem(12).getDamageValue() == 1 && used.getItem(9).getDamageValue() == 2, "one swipe and armor cost");
+            check(!EchoBindingSystem.spendGear(level, hero, 12, sword, ItemStack.EMPTY), "reject stale item");
+            check(!saveEntity(level, hero).contains("equipment"), "no duplicate physical equipment");
+            var worn = used.getItem(12);
+            var last = worn.copy();
+            last.setDamageValue(last.getMaxDamage() - 1);
+            check(EchoBindingSystem.spendGear(level, hero, 12, worn, last), "set last durability");
+            hero.refreshGear();
+            hero.beginStrike();
+            hero.strike(level, create(level, "minecraft:husk", fixtures), level.damageSources().mobAttack(hero), 2);
+            check(EchoGear.contents(EchoBindingSystem.authoritativeSummoner(level, id)).getItem(12).isEmpty()
+                    && close(hero.getAttributeValue(Attributes.ATTACK_DAMAGE), EchoRelicState.attackDamage(relic)), "break removes bonus");
+            testGearMenu(level, owner, hero, id, fixtures);
+            testAreaEffects(level, hero, id, fixtures);
+            testBowEffects(level, fixtures);
+            testSpecialArmor(level, hero, id);
+            hero.setBindingGeneration(hero.getBindingGeneration() + 1);
+            check(!EchoBindingSystem.spendGear(level, hero, 9, used.getItem(9), ItemStack.EMPTY), "reject stale generation");
+            testVolley(level, owner, id, fixtures);
+            EchoWarrior.LOGGER.info("SUMMONER GEAR SELFTEST PASSED legacy=8 slots=13 names=unicode armor=half sweep=once break=true stale=rejected");
+        } finally {
+            bindings.remove(id);
+            data.setDirty();
+        }
+    }
+
+    private static void testVolley(ServerLevel level, ServerPlayer owner, UUID id, List<LivingEntity> fixtures) {
+        var archer = (EgyptianArcherEchoEntity)create(level, "echo_warrior:egyptian_archer_echo", fixtures);
+        archer.setPos(8, 255, 8);
+        var relic = new ItemStack(BuiltInRegistries.ITEM.getValue(EchoWarrior.id("egyptian_archer_relic")));
+        EchoRelicState.ensureInitialized(relic, level.getRandom(), level.getGameTime());
+        if (EchoRelicState.skillEnabled(relic, EgyptianArcherEchoEntity.SKILL_CHARIOT_VOLLEY))
+            EchoRelicState.toggleSkill(relic, EgyptianArcherEchoEntity.SKILL_CHARIOT_VOLLEY);
+        var summoner = EchoBindingSystem.authoritativeSummoner(level, id).copy();
+        var contents = new net.minecraft.world.SimpleContainer(SummonerMenu.CUSTOM_SLOT_COUNT);
+        var bow = new ItemStack(Items.CROSSBOW);
+        bow.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.MULTISHOT), 1);
+        contents.setItem(7, relic);
+        contents.setItem(12, bow);
+        summoner.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(contents.getItems()));
+        EchoBindingSystem.commitPhysicalStack(level, summoner);
+        archer.bindTo(owner, id);
+        archer.setBindingGeneration(EchoBindingSystem.activate(level, summoner, owner, archer));
+        archer.applyRelicState(relic, false);
+        var targets = new ArrayList<LivingEntity>();
+        for (int i = 0; i < 6; i++) {
+            var victim = create(level, "minecraft:husk", fixtures);
+            victim.setPos(5 + i, 255, 12);
+            targets.add(victim);
+        }
+        java.util.function.Supplier<List<EgyptianArcherArrowEntity>> shots = () -> level.getEntitiesOfClass(
+                EgyptianArcherArrowEntity.class, archer.getBoundingBox().inflate(4), a -> a.getOwner() == archer);
+        java.util.function.IntSupplier cost = () -> EchoGear.contents(EchoBindingSystem.authoritativeSummoner(level, id))
+                .getItem(12).getDamageValue();
+        try {
+            archer.fireBackstepVolley(level, List.of());
+            archer.fireMainShot(level, targets.getFirst(), null);
+            check(cost.getAsInt() == 0 && shots.get().isEmpty(), "aborted shots are free");
+            archer.fireMainShot(level, targets.getFirst(), targets.getFirst());
+            check(cost.getAsInt() == 3 && shots.get().size() == 3, "multishot cost/count " + cost.getAsInt() + "/" + shots.get().size());
+            archer.fireBackstepVolley(level, targets);
+            check(cost.getAsInt() == 4 && shots.get().size() == 9, "backstep cost/count " + cost.getAsInt() + "/" + shots.get().size());
+            EchoWarrior.LOGGER.info("SUMMONER VOLLEY SELFTEST PASSED aborted=0 multishot=3/3 backstep=6/1");
+        } finally {
+            for (var shot : shots.get()) shot.discard();
+        }
+    }
+
+    private static void testGearMenu(ServerLevel level, ServerPlayer owner, RomanLegionaryEchoEntity hero, UUID id,
+                                     List<LivingEntity> fixtures) {
+        var inventory = owner.getInventory();
+        var physical = EchoBindingSystem.authoritativeSummoner(level, id).copy();
+        inventory.setItem(0, physical);
+        inventory.setItem(9, new ItemStack(Items.DIAMOND_SWORD));
+        try {
+            var menu = new SummonerMenu(92, inventory, 0, physical);
+            check(!menu.quickMoveStack(owner, SummonerMenu.CUSTOM_SLOT_COUNT).isEmpty()
+                    && inventory.getItem(9).isEmpty() && menu.getSlot(12).getItem().is(Items.DIAMOND_SWORD), "shift equip sword");
+            check(menu.clickMenuButton(owner, SummonerMenu.BUTTON_LOOK) && menu.gearLook() == 2, "B to hidden");
+            var relic = menu.getSlot(7).getItem();
+            menu.rename(owner, UUID.randomUUID().toString(), "旧遗物");
+            check(EchoIdentity.name(relic).equals("貓 🌙"), "stale rename rejected");
+            menu.rename(owner, EchoRelicState.relicId(relic), "小猫");
+            hero.refreshGear();
+            check(hero.getName().getString().equals("小猫") && hero.gearLook() == 2, "live identity and style");
+            hero.beginStrike();
+            hero.strike(level, create(level, "minecraft:husk", fixtures), level.damageSources().mobAttack(hero), 2);
+            menu.removed(owner);
+            check(EchoGear.contents(EchoBindingSystem.authoritativeSummoner(level, id)).getItem(12).getDamageValue() == 1,
+                    "closing stale menu must not repair weapon");
+            EchoWarrior.LOGGER.info("SUMMONER MENU SELFTEST PASSED shift=true look=hidden staleRename=rejected close=preserved");
+        } finally {
+            inventory.setItem(0, ItemStack.EMPTY);
+            inventory.setItem(9, ItemStack.EMPTY);
+        }
+    }
+
+    private static void testAreaEffects(ServerLevel level, RomanLegionaryEchoEntity hero, UUID id, List<LivingEntity> fixtures) {
+        var fire = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FIRE_ASPECT);
+        for (var item : List.of(Items.DIAMOND_SWORD, Items.DIAMOND_AXE)) {
+            for (var mode : List.of("restore", "party", "balanced")) {
+                var weapon = new ItemStack(item);
+                weapon.enchant(fire, 1);
+                var prior = EchoGear.contents(EchoBindingSystem.authoritativeSummoner(level, id)).getItem(12);
+                check(EchoBindingSystem.spendGear(level, hero, 12, prior, weapon), "install enchanted weapon");
+                hero.refreshGear();
+                hero.beginStrike();
+                int ignited = 0;
+                for (int i = 0; i < 3; i++) {
+                    var target = create(level, "minecraft:husk", fixtures);
+                    check(hero.strike(level, target, level.damageSources().mobAttack(hero), 2, mode), "direct attack " + mode);
+                    if (target.isOnFire()) ignited++;
+                }
+                int expected = mode.equals("party") || mode.equals("restore") && item == Items.DIAMOND_SWORD ? 3 : 1;
+                check(ignited == expected, "Fire Aspect " + item + "/" + mode + " ignited " + ignited);
+                check(EchoGear.contents(EchoBindingSystem.authoritativeSummoner(level, id)).getItem(12).getDamageValue()
+                        == weapon.get(DataComponents.WEAPON).itemDamagePerAttack(), "one weapon cost " + mode);
+            }
+        }
+        EchoWarrior.LOGGER.info("SUMMONER AREA SELFTEST PASSED fireAspectABC sword=3/3/1 axe=1/3/1 costs=one");
+    }
+
+    private static void testBowEffects(ServerLevel level, List<LivingEntity> fixtures) {
+        var archer = (EgyptianArcherEchoEntity)create(level, "echo_warrior:egyptian_archer_echo", fixtures);
+        var bow = new ItemStack(Items.BOW);
+        var enchantments = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        bow.enchant(enchantments.getOrThrow(Enchantments.POWER), 3);
+        bow.enchant(enchantments.getOrThrow(Enchantments.FLAME), 1);
+        var arrow = com.yuriscat.echowarrior.ModEntities.EGYPTIAN_ARCHER_ARROW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        var loaded = com.yuriscat.echowarrior.ModEntities.EGYPTIAN_ARCHER_ARROW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        try {
+            arrow.configure(archer, EchoRelicState.EgyptianArrowMode.OFF, 5, false);
+            arrow.setEchoWeapon(level, bow);
+            bow.shrink(1);
+            loadEntity(level, loaded, saveEntity(level, arrow));
+            var target = create(level, "minecraft:husk", fixtures);
+            target.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            float before = target.getHealth();
+            loaded.onHitEntity(new net.minecraft.world.phys.EntityHitResult(target));
+            check(close(before - target.getHealth(), 6) && target.isOnFire(),
+                    "saved arrow retains half Power III and full Flame " + (before - target.getHealth()) + "/" + target.isOnFire());
+            EchoWarrior.LOGGER.info("SUMMONER BOW SELFTEST PASSED powerIII=half flame=true snapshot=reloaded");
+        } finally {
+            arrow.discard();
+            loaded.discard();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void testSpecialArmor(ServerLevel level, RomanLegionaryEchoEntity hero, UUID id) throws ReflectiveOperationException {
+        var armor = BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse("ftbic:quantum_chestplate"));
+        if (armor != null && armor != Items.AIR) {
+            for (int i = 0; i < 4; i++) {
+                var piece = new ItemStack(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(
+                        "ftbic:quantum_" + List.of("helmet","chestplate","leggings","boots").get(i))));
+                check(EchoGear.slot(piece) == 8 + i, "FTB IC armor slot " + i);
+                if (i == 1) armor.getClass().getMethod("setEnergy", ItemStack.class, double.class).invoke(armor, piece, 50_000D);
+                var current = EchoGear.contents(EchoBindingSystem.authoritativeSummoner(level, id)).getItem(i + 8);
+                check(EchoBindingSystem.spendGear(level, hero, 8 + i, current, piece), "install FTB IC piece");
+            }
+            hero.refreshGear();
+            float residual = hero.getDamageAfterMagicAbsorb(level.damageSources().generic(), 4);
+            ItemStack chest = EchoGear.contents(EchoBindingSystem.authoritativeSummoner(level, id)).getItem(9);
+            double energy = (double)armor.getClass().getMethod("getEnergy", ItemStack.class).invoke(armor, chest);
+            check(close(residual, 0) && close(energy, 30_000), "quantum absorption billed once " + energy + "/" + residual);
+            check(close(hero.getDamageAfterMagicAbsorb(level.damageSources().generic(), 10), 4), "quantum partial absorption");
+            check(close(hero.getDamageAfterMagicAbsorb(level.damageSources().generic(), 10), 10), "empty battery");
+            EchoWarrior.LOGGER.info("SUMMONER ENERGY SELFTEST PASSED full=true partial=true empty=true");
+        }
+        Class<?> components;
+        try { components = Class.forName("com.leclowndu93150.thaumaturge.registry.TTDataComponents"); }
+        catch (ClassNotFoundException absent) { return; }
+        var holder = (java.util.function.Supplier<?>)components.getField("RUNIC_CHARGE").get(null);
+        var charge = (net.minecraft.core.component.DataComponentType<Integer>)holder.get();
+        var plate = new ItemStack(Items.DIAMOND_CHESTPLATE);
+        plate.set(charge, 3);
+        var old = EchoGear.contents(EchoBindingSystem.authoritativeSummoner(level, id)).getItem(9);
+        check(EchoBindingSystem.spendGear(level, hero, 9, old, plate), "install runic plate");
+        hero.refreshGear();
+        var summoner = EchoBindingSystem.authoritativeSummoner(level, id);
+        var key = net.minecraft.world.item.component.CustomData.EMPTY;
+        check(summoner.getOrDefault(DataComponents.CUSTOM_DATA, key).copyTag().getIntOr("EchoRunicCapacity", 0) == 3, "runic capacity");
+        EchoBindingSystem.updateShield(hero, 3, 2, 0);
+        hero.refreshGear();
+        check(close(hero.getDamageAfterMagicAbsorb(level.damageSources().generic(), 3), 1), "consume shield before health");
+        hero.refreshGear();
+        check(close(hero.getDamageAfterMagicAbsorb(level.damageSources().generic(), 3), 3), "no free recharge");
+        check(summoner.getOrDefault(DataComponents.CUSTOM_DATA, key).copyTag().getLongOr("EchoRunicNext", 0)
+                > level.getGameTime(), "shield recovery delay");
+        EchoWarrior.LOGGER.info("SUMMONER RUNIC SELFTEST PASSED capacity=3 paid=2 overflow=1 cooldown=true");
     }
 
     private static void testViking(ServerLevel level, ServerPlayer owner, List<LivingEntity> fixtures) throws ReflectiveOperationException {
@@ -749,12 +1010,22 @@ public final class SkillUpdateSelfTest {
             roman.hurtServer(level, level.damageSources().playerAttack(attacker), 3);
             check(!roman.canReceiveLegionRelease(attacker), "rejected damage never enrolls a player");
             roman.setInvulnerable(false);
+            check(!roman.canAttack(attacker), "an attack on the companion alone cannot start owner retaliation");
+            EchoPvp.record(owner, level.damageSources().playerAttack(attacker));
+            check(roman.canAttack(attacker) == owner.canHarmPlayer(attacker), "owner retaliation respects server PvP");
+            check(EchoAssistPolicy.allowsStoredTarget(level, attacker, summonerId, owner.getUUID(), 2)
+                    == owner.canHarmPlayer(attacker), "stored projectile and bleeding sources recheck owner retaliation");
+            TunerConfig.withTestValues(Map.of("pvpStyle", 0d), () -> {
+                check(!roman.canAttack(attacker) && !EchoAssistPolicy.allowsStoredTarget(level, attacker, summonerId,
+                        owner.getUUID(), 2) && roman.canAttack(monster), "cooperation protects players, not monsters");
+            });
             roman.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200, 0));
             roman.setAbsorptionAmount(4);
             roman.invulnerableTime = 0;
             float health = roman.getHealth();
             roman.hurtServer(level, level.damageSources().playerAttack(attacker), 3);
-            check(roman.getHealth() == health && roman.getAbsorptionAmount() < 4, "attacker consumed absorption");
+            check(roman.getHealth() == health && (roman.getAbsorptionAmount() < 4) == attacker.canHarmPlayer(owner),
+                    "attacker consumed absorption only with server PvP enabled");
             check(roman.canReceiveLegionRelease(attacker) == owner.canHarmPlayer(attacker), "effective hit respects PvP");
             scoreboard.addPlayerToTeam(owner.getScoreboardName(), team);
             scoreboard.addPlayerToTeam(attacker.getScoreboardName(), team);
@@ -788,6 +1059,92 @@ public final class SkillUpdateSelfTest {
             level.players().remove(owner);
             scoreboard.removePlayerTeam(team);
         }
+    }
+
+    private static void testTunerRules(ServerLevel level, ServerPlayer owner, List<LivingEntity> fixtures)
+            throws ReflectiveOperationException {
+        var a = new EchoPvp();
+        var b = new EchoPvp();
+        UUID one = owner.getUUID(), two = UUID.randomUUID(), third = UUID.randomUUID();
+        a.hit(1, one, two, b, 20);
+        check(a.active(1, two, 20) && !b.active(1, one, 20) && !a.active(1, third, 20), "only the aggressor is eligible");
+        b.hit(1, two, one, a, 70);
+        a.hit(1, one, two, b, 119);
+        check(a.active(1, two, 119) && b.active(1, one, 119)
+                && !a.active(1, two, 120) && !b.active(1, one, 120), "one shared, non-renewable five-second window");
+        a.hit(2, one, two, null, 120);
+        a.hit(2, one, two, null, 319);
+        check(a.active(2, two, 518) && !a.active(2, two, 519) && !a.active(0, two, 319),
+                "conflict renews for ten seconds, cooperation cannot retaliate");
+        check(!a.prune(2, 518, third) && a.prune(2, 519, null), "expired windows are collected without affecting other fights");
+        b.hit(2, two, one, null, 600);
+        check(b.prune(2, 601, one) && !b.active(2, one, 601), "no retaliation against a respawned opponent");
+
+        var hero = (RomanLegionaryEchoEntity)create(level, "echo_warrior:roman_legionary_echo", fixtures);
+        var server = level.getServer();
+        var data = com.yuriscat.echowarrior.binding.EchoBindingSavedData.get(server);
+        var field = data.getClass().getDeclaredField("bindings");
+        field.setAccessible(true);
+        var bindings = (Map<?, ?>)field.get(data);
+        var first = new ItemStack(com.yuriscat.echowarrior.ModItems.TEST_ECHO_SUMMONER);
+        var second = first.copy();
+        var id = TestEchoSummonerItem.getOrCreateSummonerId(first);
+        var secondId = TestEchoSummonerItem.getOrCreateSummonerId(second);
+        var relic = new ItemStack(BuiltInRegistries.ITEM.getValue(EchoWarrior.id("roman_legionary_relic")));
+        long now = level.getGameTime();
+        try {
+            TunerConfig.withTestValues(Map.of("capacity", 90000d, "summonCost", 0d, "fleshFuel", 11d, "soulFuel", 73d,
+                    "healCost", 0d, "healAmount", 1.5, "healPeriod", 0.5, "maxSame", 1d, "death", 2d, "respawn", 86400d), () -> {
+                SummonerFuel.setAmount(first, 88000);
+                check(SummonerFuel.amount(first) == 88000 && SummonerFuel.summonCost(100) == 0
+                        && SummonerFuel.value(new ItemStack(Items.ROTTEN_FLESH)) == 11
+                        && SummonerFuel.value(new ItemStack(Items.SOUL_SOIL)) == 73
+                        && SummonerFuel.value(new ItemStack(Items.SOUL_SAND)) == 73, "custom fuel and zero-cost summon");
+                EchoRelicProgress.addExperience(relic, 39);
+                TestEchoSummonerItem.setRelicStack(first, relic);
+                TestEchoSummonerItem.setRelicStack(second, relic.copy());
+                hero.bindTo(owner, id);
+                hero.setBindingGeneration(EchoBindingSystem.activate(level, first, owner, hero));
+                var candidate = EchoBindingSystem.registerOrSynchronize(level, second);
+                check(!EchoBindingSystem.canAddControllerEcho(server, one, secondId)
+                        && EchoBindingSystem.canAddControllerEcho(server, one, id), "same-species cap excludes its own binding");
+                TestEchoSummonerItem.setRelicStack(candidate.summonerState(),
+                        new ItemStack(BuiltInRegistries.ITEM.getValue(EchoWarrior.id("aztec_warrior_relic"))));
+                check(EchoBindingSystem.canAddControllerEcho(server, one, secondId), "different heroes remain available");
+                TunerConfig.withTestValues(Map.of("maxLivingEchoesPerController", 1d), () -> {
+                    check(!EchoBindingSystem.canAddControllerEcho(server, one, secondId)
+                            && EchoBindingSystem.isActive(level, id), "total limit keeps the current hero");
+                    var spare = first.copy();
+                    check(SummonerFuel.consume(spare, 100) && SummonerFuel.amount(spare) == 87900, "preserve over-capacity fuel");
+                });
+                hero.tickCount = 200;
+                hero.setHealth(hero.getMaxHealth() - 2);
+                check(!EchoCombatState.readyToHeal(hero, now, now - 9) && EchoCombatState.readyToHeal(hero, now, now - 10),
+                        "half-second healing interval");
+                check(EchoBindingSystem.tryNaturalHealing(level, id, hero, relic)
+                        && close(hero.getHealth(), hero.getMaxHealth() - 0.5)
+                        && SummonerFuel.amount(EchoBindingSystem.authoritativeSummoner(level, id)) == 88000,
+                        "configurable recovery and free healing");
+                EchoBindingSystem.onLivingDeath(hero);
+                EchoBindingSystem.onLivingDeath(hero);
+                var after = EchoBindingSystem.relic(level, id).copy();
+                check(EchoRelicProgress.level(after) == 2 && EchoRelicProgress.experience(after) == 0,
+                        "death penalty applied once per binding generation");
+                check(EchoBindingSystem.respawnWait(after, now) == 86400
+                        && EchoBindingSystem.respawnWait(after, now + 1727999) == 1
+                        && EchoBindingSystem.respawnWait(after, now + 1728000) == 0, "relic cooldown survives copying and expires exactly");
+                check(TestEchoSummonerItem.summonFromMenu(owner, first) == TestEchoSummonerItem.SummonResult.COOLDOWN,
+                        "authoritative relic cooldown precedes spawning");
+                EchoRelicProgress.applyDeathPenalty(after, 2);
+                EchoRelicProgress.applyDeathPenalty(after, 2);
+                check(EchoRelicProgress.level(after) == 1, "death has a level-one floor");
+            });
+        } finally {
+            bindings.remove(id);
+            bindings.remove(secondId);
+            data.setDirty();
+        }
+        EchoWarrior.LOGGER.info("TUNER RULES SELFTEST PASSED pvp=3 cooldown=86400 same=1 healing=0.5s fuel=88000");
     }
 
     private static void testLiveLegionArmor(ServerLevel level, List<LivingEntity> fixtures) throws ReflectiveOperationException {
@@ -887,12 +1244,12 @@ public final class SkillUpdateSelfTest {
         } finally { arrow.discard(); }
     }
 
-    private static CompoundTag saveEntity(ServerLevel level, LivingEntity entity) {
+    private static CompoundTag saveEntity(ServerLevel level, net.minecraft.world.entity.Entity entity) {
         var output = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
         entity.saveWithoutId(output);
         return output.buildResult();
     }
-    private static void loadEntity(ServerLevel level, LivingEntity entity, CompoundTag tag) {
+    private static void loadEntity(ServerLevel level, net.minecraft.world.entity.Entity entity, CompoundTag tag) {
         entity.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag));
     }
 
