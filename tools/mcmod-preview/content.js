@@ -1,7 +1,7 @@
 // MC 百科投稿正文；只含公开资料，不含账号、会话或审核接口。
 window.MCMOD_PREVIEW_DATA = {
   "schemaVersion": 1,
-  "mod": "英灵回声",
+  "mod": "英灵回响",
   "version": "0.2.2",
   "snapshotDate": "2026-10-07",
   "categories": [

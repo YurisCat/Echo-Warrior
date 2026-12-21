@@ -25,6 +25,8 @@ import com.yuriscat.echowarrior.client.RecyclerScreen;
 import com.yuriscat.echowarrior.client.RomanLegionaryEchoRenderer;
 import com.yuriscat.echowarrior.client.SummonerPreviewScreen;
 import com.yuriscat.echowarrior.client.SummonerRelicIconProperty;
+import com.yuriscat.echowarrior.client.tuner.TunerEffects;
+import com.yuriscat.echowarrior.client.tuner.TunerTiltProperty;
 import com.yuriscat.echowarrior.client.TutorialManualScreen;
 import com.yuriscat.echowarrior.network.EchoCompassMessagePayload;
 import com.yuriscat.echowarrior.network.EchoCompassPulsePayload;
@@ -150,10 +152,12 @@ final class EchoWarriorNeoForgeClient {
 
 	private static void onSelectProperties(RegisterSelectItemModelPropertyEvent event) {
 		event.register(EchoWarrior.id("summoner_relic_icon"), SummonerRelicIconProperty.TYPE);
+		event.register(EchoWarrior.id("tuner_tilt"), TunerTiltProperty.TYPE);
 	}
 
 	private static void onRenderPipelines(RegisterRenderPipelinesEvent event) {
 		JapaneseSamuraiEchoRenderer.registerPipelines(event::registerPipeline);
+		event.registerPipeline(TunerEffects.GLASS);
 	}
 
 	private static void onLogin(ClientPlayerNetworkEvent.LoggingIn event) {

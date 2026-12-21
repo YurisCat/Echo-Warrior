@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>悬浮文案校对 · 英灵回响配置器</title>
+<!-- @CREDIT@ -->
+<style>
+@font-face{font-family:Grid;src:url('@FONT@') format('woff2');font-display:swap}
+:root{color-scheme:dark;--b:#26342f;--soft:#9aaea4;--mint:#9bf3bb;--base:#0c1210;--ink:#edf5ee;font:15px/1.65 'Microsoft YaHei UI','PingFang SC',sans-serif;color:var(--ink);background:var(--base)}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}button,textarea,input,select{color:inherit;font:inherit}
+button,select{cursor:pointer;border:1px solid #364740;border-radius:7px;background:#16211c;padding:7px 14px;font-size:14px}
+button:hover,select:hover{background:#203429;color:#c2ffda}button:disabled{opacity:.42;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.primary{background:var(--mint);color:#092015;border-color:transparent;font-weight:bold}.primary:hover{color:#051a0f;background:#b6ffce}
+.wrap{max-width:1540px;margin:auto;padding:0 clamp(18px,3vw,52px)}
+header{position:sticky;top:0;background:#0c1210f7;z-index:3;border-bottom:1px solid var(--b);backdrop-filter:blur(12px)}
+.bar,.major,.title,.tools,.row,.foot,.meta,.navitem,.detail{display:flex;align-items:center;gap:10px}
+.bar{min-height:82px;justify-content:space-between;flex-wrap:wrap;padding:13px 0}
+h1{font-size:20px;font-weight:650;letter-spacing:.04em}.brand{width:42px;height:42px;image-rendering:pixelated;margin-right:3px}
+small,.sub,#status,.fine{font-size:13px;color:var(--soft)}.tools{flex-wrap:wrap;gap:8px}#status{margin-right:9px}
+.columns{display:grid;grid-template-columns:194px minmax(315px,1fr) minmax(300px,31%);gap:clamp(20px,2.5vw,40px);padding:30px 0 80px}
+aside{position:sticky;top:110px;align-self:start;max-height:calc(100vh - 130px);overflow:auto;scrollbar-width:thin}
+.search{position:relative;display:flex;align-items:center;margin-bottom:24px}
+.search svg{position:absolute;left:11px;color:var(--soft)}
+#q{padding:9px 6px 9px 34px;border:1px solid #32433c;background:#111b16;border-radius:7px;width:100%;font-size:14px}
+.overline{font-size:12px;letter-spacing:.13em;font-weight:600;color:var(--soft);margin-bottom:10px}
+.navitem{background:transparent;border:0;border-radius:6px;display:flex;padding:9px 12px;width:100%;color:#b8c8c0;gap:10px;text-align:left}
+.navitem span{flex:1}.navitem.active{background:#1a3325;color:var(--mint);box-shadow:inset 3px 0 var(--mint)}
+.navitem b,.num{font:13px monospace;color:var(--soft)}.navitem.active b{color:var(--mint)}
+nav{display:grid;gap:4px}.navitem img,.row img{object-fit:contain;image-rendering:pixelated;width:22px;height:22px;flex:none}
+.navitem img{width:18px;height:18px}.navitem:nth-child(8){margin-top:12px}
+.stats{border-top:1px solid var(--b);margin-top:24px;padding-top:17px;font-size:13px;color:var(--soft)}
+progress{accent-color:var(--mint);height:6px;width:100%;display:block;margin:10px 0}
+.major{justify-content:space-between;margin:0 0 18px;flex-wrap:wrap}
+h2{font-size:23px;letter-spacing:.02em}.major small{font:14px monospace;margin-left:10px}
+.pills{display:flex;gap:3px}.pills button{padding:4px 9px;color:var(--soft);border:0;background:none;font-size:13px}
+.pills .active{background:#24352c;color:var(--mint)}.pills button:hover{color:#fff}
+.entry{margin:0 0 14px;padding:14px 17px 12px;background:#121b17;border:1px solid var(--b);border-radius:10px}
+.entry.selected{border-color:#66997a;background:#14221a}.entry.invalid{border-color:#e7ac67}
+.row{margin-bottom:10px}.row label{font-weight:600;cursor:pointer;font-size:16px;flex:1}
+.tag{color:var(--mint);font-size:12px}.entry.invalid .tag,#status.warn{color:#ffbc77}
+textarea{display:block;width:100%;min-height:74px;resize:vertical;border-radius:6px;color:#ebf1ee;font-size:15px;line-height:1.8;padding:10px 12px;background:#0c1310;border:1px solid #293c32;overflow-y:hidden}
+textarea:focus-visible{outline:none;border-color:#8cdcaa}
+.foot{justify-content:space-between;color:var(--soft);font-size:12px;margin-top:9px}
+.foot .count{margin-right:auto}.foot button{border:0;background:transparent;color:var(--soft);font-size:12px;padding:2px 4px}
+.foot button:hover{color:#fff}.foot label{display:flex;gap:5px;cursor:pointer;align-items:center}
+input[type=checkbox]{accent-color:var(--mint);margin:0;width:14px;height:14px}
+.fine{line-height:1.65;margin:4px 0 9px;color:#b6bfaa}
+.detail{justify-content:space-between;margin:2px 0 13px}.detail h3{font-size:16px}
+.preview{background-color:#080e0b;background-image:radial-gradient(#18271e 1px,transparent 1px);background-size:15px 15px;border:1px solid var(--b);border-radius:10px;min-height:170px;display:flex;align-items:center;justify-content:center;padding:22px 12px}
+#tip{background:#000;border:7px solid transparent;border-image:url('@BORDER@') 4 fill / 7px stretch;image-rendering:pixelated;color:#00dc1f;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.42 Grid,'Microsoft YaHei',sans-serif;padding:9px;max-width:min(100%,444px);min-width:70px}
+.side h3{font-size:17px}.info{border-top:1px solid var(--b);margin-top:21px;padding-top:20px}
+#original{color:#cfdbd4;white-space:pre-wrap;line-height:1.8;font-size:14px;overflow-wrap:anywhere}
+#context{font-size:13px;margin:12px 0;color:#aec6b7}#variant{max-width:50%;padding:4px 8px;font-size:13px}
+.meta{align-items:start;font-size:13px;margin-top:14px;color:var(--soft)}.meta b{color:var(--mint);white-space:nowrap}
+.empty{color:var(--soft);padding:42px 12px;text-align:center}
+details{margin-top:16px;color:var(--soft);font-size:12px}summary{cursor:pointer}code{word-break:break-all}
+#next{display:block;margin:24px auto}#notice{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);border:1px solid #568169;border-radius:7px;background:#183625;padding:10px 18px;color:#e6ffec;z-index:5}
+[hidden]{display:none!important}
+@media(max-width:1060px){.columns{grid-template-columns:160px minmax(295px,1fr) 280px;gap:16px}.wrap{padding:0 16px}.navitem{padding:8px}.entry{padding:12px}.tools #status{display:none}}
+@media(max-width:810px){header{position:static}.columns{display:flex;flex-direction:column;padding-top:16px}aside{position:static;max-height:none;width:100%}nav{display:flex;overflow-x:auto}.navitem{white-space:nowrap}.navitem:nth-child(8){margin:0}.search{margin-bottom:8px}.stats,.left .overline{display:none}.side{order:1}main{order:2}.preview{min-height:85px;padding:12px}.info,details,.meta{display:none}.major{margin-bottom:12px}.tools button{padding:6px 10px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="bar">
+  <div class="title"><img class="brand" id="brand" alt=""><div><h1>悬浮文案校对</h1><p class="sub">英灵回响配置器　/　简体中文</p></div></div>
+  <div class="tools"><span id="status" role="status"></span><button id="load">导入修改</button><input type="file" accept=".json" id="file" hidden><button id="copy">复制改动</button><button class="primary" id="export">导出修改稿</button></div>
+</div></div></header>
+<div class="wrap"><div class="columns">
+<aside class="left">
+  <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="q" type="search" aria-label="搜索全部文案" placeholder="搜索全部文案"></div>
+  <button id="review" class="navitem">本轮已确认</button>
+  <div class="overline" style="margin-top:14px">文案分类</div><nav id="nav"></nav>
+  <div class="stats"><div id="progress"></div><progress id="meter"></progress><div id="total"></div></div>
+</aside>
+<main>
+  <div class="major"><h2><span id="heading"></span><small id="amount"></small></h2>
+    <div class="pills"><button data-view="all" class="active">全部</button><button data-view="pending">待校对</button><button data-view="edited">已修改</button></div>
+  </div>
+  <div id="list"></div><button id="next"></button>
+</main>
+<aside class="side">
+  <div class="overline">悬浮框预览</div><div class="detail"><h3 id="focusName"></h3><select id="variant" aria-label="切换预览情形" hidden></select></div>
+  <div class="preview"><div id="tip"></div></div>
+  <p id="context"></p>
+  <div class="info"><div class="overline">游戏原文</div><p id="original"></p><details><summary>语言文件中的键名</summary><code id="key"></code></details></div>
+  <div class="info">
+    <div class="overline">交稿方式</div>
+    <p class="sub">直接改写左边的文字。校对勾选只用来记录进度。改完点「导出修改稿」，把下载的 JSON 文件发回对话即可。</p>
+    <div class="meta"><b>Ctrl + S</b><span>导出全部分类中的改动。也可以直接复制改动发回。</span></div>
+    <div class="meta"><b>草稿</b><span>确认稿已内置。后续手改和勾选暂存在此浏览器。换浏览器前可备份全部内容，再用「导入修改」恢复。</span></div>
+    <button id="backup">备份全部文案及勾选</button>
+  </div>
+</aside>
+</div></div>
+<template id="entry">
+<article class="entry">
+  <div class="row"><img alt=""><label></label><span class="tag"></span></div>
+  <p class="fine" hidden></p>
+  <textarea rows="2" spellcheck="false"></textarea>
+  <div class="foot"><span class="count"></span><button>还原原文</button><label><input type="checkbox">已校对</label></div>
+</article>
+</template>
+<div id="notice" role="status" hidden></div>
+<script>
+'use strict';
+const {groups,rows,heroes,pvp,categories}=@DATA@;
+const $=id=>document.getElementById(id),prefix='gui.echo_warrior.tuner.', storage='echo.tuner.copy.zh.v2';
+const byKey=new Map(rows.map(r=>[r.key,r])),short=r=>r.key.replace(prefix,'');
+const decode=s=>s.replace(/%%/g,'%').replace(/%s/g,'{数值}');
+const encode=s=>s.replace(/%/g,'%%').replace(/\{数值\}/g,'%s');
+const changed=r=>r.value!==r.original;
+const problem=r=>!r.value.trim()?'文字为空':(r.value.match(/\{数值\}/g)||[]).length!==(r.original.match(/\{数值\}/g)||[]).length?'检查 {数值}':'';
+let group=0,view='all',current,mode=0,pvpMode=1,hero=0,local=true,timer;
+const cards=new Map();
+function notify(text){$('notice').textContent=text;$('notice').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('notice').hidden=true,3600)}
+let saved={},legacy=false;
+try{
+  const currentDraft=localStorage.getItem(storage);
+  legacy=currentDraft===null;
+  saved=JSON.parse(currentDraft??localStorage.getItem('echo.tuner.copy.zh.v1')??'{}')||{};
+}catch{local=false}
+for(const r of rows){
+  // Seed the approved wording once. Keep the old draft untouched for recovery.
+  const entry=legacy&&r.review?undefined:saved[r.key];
+  r.original=decode(r.source);r.value=typeof entry?.value==='string'?entry.value:r.original;
+  r.done=entry?.done??r.approved;
+}
+function persist(){
+  try{localStorage.setItem(storage,JSON.stringify(Object.fromEntries(rows.filter(r=>r.done!==r.approved||changed(r)).map(r=>[r.key,{value:r.value,done:r.done}]))));local=true}
+  catch{local=false}
+  stats();
+}
+function stats(){
+  const done=rows.filter(r=>r.done).length,n=rows.filter(changed).length,issues=rows.filter(problem).length;
+  $('progress').textContent=`已校对 ${done} / ${rows.length}`;$('meter').max=rows.length;$('meter').value=done;
+  $('total').textContent=`已修改 ${n} 条`+(issues?` · ${issues} 条待检查`:'');
+  $('status').classList.toggle('warn',!local||issues>0);
+  $('status').textContent=!local?'无法暂存，请及时导出':issues?`${issues} 条需要检查`:`已在本机暂存 · ${n} 处改动`;
+  $('copy').disabled=$('export').disabled=!n;
+}
+function preview(r){
+  if(!r){$('focusName').textContent='无匹配文案';for(const id of ['tip','original','key','context'])$(id).textContent='';$('variant').hidden=true;return}
+  const k=short(r),read=id=>byKey.get(prefix+id).value;
+  $('focusName').textContent=r.name;$('original').textContent=r.original;$('key').textContent=r.key;
+  const select=$('variant');select.replaceChildren();select.hidden=true;
+  let body=r.value,description=r.note||'根据当前草稿模拟排版，换行以游戏内字体为准。';
+  function options(list,index,update){
+    select.hidden=false;
+    list.forEach((s,i)=>select.add(new Option(s,i)));
+    select.value=String(index);select.onchange=()=>{update(+select.value);preview(r)};
+  }
+  if(k==='hint.weaponAreaEffectMode'||k.startsWith('aoe.')||k==='risk'){
+    options(['尽可能还原','疯狂派对','无聊平衡'],mode,i=>mode=i);
+    body=read('hint.weaponAreaEffectMode').trimEnd()+'\n'+read('aoe.'+mode)+(mode===1?'\n'+read('risk'):'');
+    description='预览已拼入当前模式的专属说明。风险提醒仅随「疯狂派对」显示。';
+  }else if(k==='hint.pvpStyle'||k.startsWith('pvp.')){
+    options(pvp,pvpMode,i=>pvpMode=i);
+    body=read('hint.pvpStyle').trimEnd()+'\n'+read('pvp.'+pvpMode);
+  }else if(k==='hint.weaponSpeedInheritance'||k==='speedExample'){
+    body=read('hint.weaponSpeedInheritance')+'\n'+read('speedExample').replace('{数值}','25');
+    description='以继承倍率 50% 为例，游戏会把 {数值} 替换为 25。';
+  }else if(k==='heroHint'){
+    options(heroes,hero,i=>hero=i);body=heroes[hero]+'\n'+body;
+  }else if(r.group===8){
+    description='物品栏中的使用说明。实际使用原版物品提示框。';
+  }
+  $('tip').textContent=body;$('context').textContent=description;
+}
+function focus(r){
+  if(r!==current){
+    cards.get(current)?.classList.remove('selected');current=r;
+    if(r&&short(r).startsWith('aoe.'))mode=Number(short(r).at(-1));
+    if(r&&short(r).startsWith('pvp.'))pvpMode=Number(short(r).at(-1));
+    if(r&&short(r)==='hint.pvpStyle')pvpMode=1;
+    if(r&&short(r)==='risk')mode=1;
+  }
+  cards.get(r)?.classList.add('selected');preview(r);
+}
+function sync(r){
+  const el=cards.get(r),error=problem(r),a=el.querySelector('textarea');
+  el.querySelector('.tag').textContent=error||(changed(r)?'已修改':'');
+  el.classList.toggle('invalid',!!error);el.querySelector('button').disabled=!changed(r);
+  el.querySelector('.count').textContent=`${[...r.value].length} 字`;
+  a.style.height='auto';a.style.height=(a.scrollHeight+2)+'px';
+}
+function append(r){
+  const el=$('entry').content.firstElementChild.cloneNode(true),input=el.querySelector('textarea'),label=el.querySelector('.row label');
+  const image=el.querySelector('img');if(r.image)image.src=r.image;else image.hidden=true;
+  label.textContent=r.name;input.id='text-'+rows.indexOf(r);label.htmlFor=input.id;input.value=r.value;
+  if(r.note){el.querySelector('.fine').hidden=false;el.querySelector('.fine').textContent=r.note}
+  el.addEventListener('focusin',()=>focus(r));el.addEventListener('pointerdown',()=>focus(r));
+  const done=el.querySelector('input');done.checked=r.done;done.onchange=()=>{r.done=done.checked;persist()};
+  input.oninput=()=>{r.value=input.value;sync(r);preview(r);persist()};
+  el.querySelector('button').onclick=()=>{input.value=r.original;input.oninput();input.focus()};
+  cards.set(r,el);$('list').append(el);sync(r);
+}
+function showGroup(i){
+  group=i;view='all';$('q').value='';render();window.scrollTo(0,0);
+}
+function render(){
+  const q=$('q').value.trim().toLowerCase();
+  const matches=rows.filter(r=>(q?[r.name,r.key,r.original,r.value,groups[r.group]].join(' ').toLowerCase().includes(q):group===-2?r.review:group<0||r.group===group)
+    &&(view==='all'||(view==='pending'?!r.done:changed(r))));
+  $('heading').textContent=q?'搜索结果':group===-2?'本轮已确认':groups[group]||'全部文案';$('amount').textContent=matches.length;
+  $('review').classList.toggle('active',!q&&group===-2);
+  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',!q&&+b.dataset.group===group));
+  $('list').replaceChildren();cards.clear();matches.forEach(append);
+  if(!matches.length){const empty=document.createElement('p');empty.className='empty';empty.textContent='当前筛选下没有文案';$('list').append(empty)}
+  focus(matches.includes(current)?current:matches[0]);
+  $('next').hidden=!!q||group<0||group===groups.length-1;
+  $('next').textContent='下一组　'+(groups[group+1]||'')+'　→';stats();
+}
+for(let i=-1;i<groups.length;i++){
+  const b=document.createElement('button'),items=rows.filter(r=>i<0||r.group===i);
+  b.className='navitem';b.dataset.group=i;
+  if(i>=0&&items[0].image){const im=new Image();im.alt='';im.src=categories[i]||items[0].image;b.append(im)}
+  const s=document.createElement('span'),n=document.createElement('b');s.textContent=groups[i]||'全部文案';n.textContent=items.length;b.append(s,n);
+  b.onclick=()=>showGroup(i);$('nav').append(b);
+}
+$('brand').src=byKey.get('item.echo_warrior.echo_tuner.hint').image;
+$('review').onclick=()=>showGroup(-2);
+$('next').onclick=()=>showGroup(group+1);
+$('q').oninput=()=>{render();window.scrollTo(0,0)};
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;render();window.scrollTo(0,0)});
+function output(){
+  const bad=rows.find(problem);
+  if(bad){showGroup(bad.group);cards.get(bad).querySelector('textarea').focus();notify(bad.name+' · '+problem(bad));return}
+  const edits=rows.filter(changed);
+  if(!edits.length){notify('还没有修改');return}
+  return JSON.stringify(Object.fromEntries(edits.map(r=>[r.key,encode(r.value)])),null,2);
+}
+function download(s,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s+'\n'],{type:'application/json'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+$('backup').onclick=()=>{
+  const entries=Object.fromEntries(rows.map(r=>[r.key,{value:encode(r.value),done:r.done}]));
+  download(JSON.stringify({format:storage,entries},null,2),'英灵回响-悬浮文案-完整备份.json');
+};
+$('export').onclick=()=>{
+  const s=output();if(!s)return;
+  download(s,'英灵回响-悬浮文案-修改稿.json');
+  notify(`已导出 ${rows.filter(changed).length} 条修改，发回 JSON 文件即可`);
+};
+$('copy').onclick=async()=>{
+  const s=output();if(!s)return;
+  try{await navigator.clipboard.writeText(s);notify('已复制改动，可以粘贴到对话中')}
+  catch{notify('浏览器不允许复制，请使用「导出修改稿」')}
+};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(!data||Array.isArray(data)||typeof data!=='object'||!Object.keys(data).length)throw Error();
+    const backup=data.format===storage;
+    const entries=Object.entries(backup?data.entries:data).map(([k,raw])=>{
+      const r=byKey.get(k),v=backup?raw.value:raw;
+      if(!r||typeof v!=='string'||(backup?typeof raw.done!=='boolean':problem({...r,value:decode(v)}))||encode(decode(v))!==v)throw Error();
+      return [r,decode(v),backup?raw.done:r.done];
+    });
+    if(!entries.length)throw Error();
+    if(entries.some(([r,v,done])=>changed(r)&&r.value!==v||backup&&r.done!==done)&&!confirm('导入内容会覆盖同条目的本机修改或勾选。继续导入吗？'))return;
+    entries.forEach(([r,v,done])=>{r.value=v;r.done=done});persist();showGroup(entries[0][0].group);notify(`已读入 ${entries.length} 条文案`);
+  }catch{notify('请使用本页导出的 JSON 文件，现有草稿未改变')}
+};
+window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('export').click()}});
+window.addEventListener('resize',()=>cards.forEach((_,r)=>sync(r)));
+window.addEventListener('hashchange',()=>{if(location.hash==='#review')showGroup(-2)});
+if(legacy&&local&&Object.keys(saved).length)persist();
+if(location.hash==='#review')showGroup(-2);else render();
+</script>
+</body>
+</html>

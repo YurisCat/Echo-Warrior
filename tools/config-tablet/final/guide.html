@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>回声调谐器 · 像素绘制指南</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;--bg:#0f171a;--panel:#172124;--dark:#111b1e;--key:#223235;--line:#334649;--text:#eef6ef;--dim:#a2b7b6;--mint:#60e5b5;--warm:#ffce86;--font:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;--mono:Consolas,monospace;font:15px/1.65 var(--font);color:var(--text);background:var(--bg)}
+body{margin:0}button,a,input,select{color:inherit;font:inherit}button,a{border:0;text-decoration:none;background:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;cursor:pointer}button{padding:0}a,button{touch-action:manipulation}
+button:hover,a:hover{color:var(--mint)}:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+h1,h2,h3,p{margin:0}h1{font-size:20px;letter-spacing:.8px}h2{font-size:19px}h3{font-size:16px}small{font-size:13px;color:var(--dim)}b{font-weight:600}img,canvas{image-rendering:pixelated}p{color:var(--dim)}
+.wrap{width:min(1240px,96vw);margin:0 auto}.top,.brand,.tools,nav,.toolbar,.tabs,.options,.sub,.pair,.sample,.bottom,.kicker{display:flex;align-items:center;gap:12px}
+header{border-bottom:1px solid var(--line);background:var(--dark)}.top,.toolbar,.bottom,.sub{justify-content:space-between}
+.top{min-height:76px}.brand img{width:36px;height:36px}.brand small{border-left:1px solid var(--line);padding-left:14px;font-size:15px}
+nav{gap:26px}.navrow{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);margin-bottom:18px}
+nav button{height:54px;color:var(--dim);border-bottom:2px solid transparent;font-weight:600}nav button[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+.tools a,.tools button,.tabs button,.btn,select,.options label,.options button{border:1px solid var(--line);background:var(--key);border-radius:5px;min-height:34px;font-size:14px;padding:4px 12px;cursor:pointer}
+.tools .primary{color:#0c271e;background:var(--mint);border-color:var(--mint);font-weight:700}
+.tools i{display:block;background:linear-gradient(115deg,#121a1b 50%,var(--mint) 50%);height:14px;width:19px;border:1px solid #ffffff50;border-radius:3px}
+.tabs,.options{gap:6px;flex-wrap:wrap}.tabs button[aria-pressed=true],.options button[aria-pressed=true],.choice-list button[aria-pressed=true]{color:var(--mint);background:color-mix(in srgb,var(--mint) 11%,var(--panel));border-color:color-mix(in srgb,var(--mint) 48%,var(--panel))}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}
+.box,.side,.sheet{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:0}
+.box,.side{padding:16px}.box{display:flex;flex-direction:column}.toolbar{gap:10px;margin-bottom:13px;flex-wrap:wrap}
+.canvas-area{position:relative;overflow:auto;min-height:300px;flex:1;background-color:#0a1012;background-image:linear-gradient(45deg,#11191b 25%,transparent 25%,transparent 75%,#11191b 75%),linear-gradient(45deg,#11191b 25%,transparent 25%,transparent 75%,#11191b 75%);background-position:0 0,8px 8px;background-size:16px 16px;border-radius:4px;display:grid;max-height:65vh}
+#diagram{position:relative;align-self:center;justify-self:safe center;cursor:crosshair;max-width:none;margin:12px auto}
+#diagram img,#diagram .grid,#diagram .focus{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.grid{background-image:linear-gradient(90deg,#abc6ce19 1px,transparent 1px),linear-gradient(#abc6ce19 1px,transparent 1px);background-size:var(--s) var(--s)}
+#diagram .focus{outline:2px solid var(--warm);background:#ffcc700e;box-shadow:0 0 0 3px #07161c88}
+#diagram .focus.icon-slot:after{content:'';position:absolute;inset:var(--s);outline:1px dashed var(--mint)}
+.bottom{font:14px/1.5 var(--mono);color:var(--dim);padding-top:12px;gap:8px;flex-wrap:wrap}.bottom small{font:13px/1.5 var(--font)}
+.sub{margin-bottom:10px}.sub select{max-width:100%;width:100%}
+.measure{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:8px 0 11px}
+.measure strong{font:700 24px/1.3 var(--mono);color:var(--warm)}.measure code{color:var(--dim);font:14px/1.4 var(--mono)}
+.lens{border:1px solid var(--line);background:#0d1518;min-height:153px;display:grid;place-items:center;overflow:auto;padding:9px;border-radius:5px}
+.lens canvas{max-width:none}.side p{font-size:14px;min-height:68px;line-height:1.68;margin:10px 0}
+.side .btn{width:100%;color:var(--mint)}
+.choice-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.choice-list button{min-height:32px;font-size:13px;gap:4px;color:var(--dim);border:1px solid var(--line);border-radius:4px}
+.choice-list button:hover{color:var(--text)}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.summary article{border-top:2px solid var(--line);padding:13px 2px}.summary h3{margin-bottom:4px}.summary p{font-size:14px}
+.summary em{font:700 15px var(--mono);color:var(--mint);margin-right:8px}
+.sheet{padding:21px}.sheet .toolbar{margin-bottom:18px}.sheet h2{margin-bottom:6px}
+.sheet .tabs{margin:12px 0}.list-table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}.list-table td,.list-table th{border-bottom:1px solid var(--line);padding:11px 8px}
+.list-table th{color:var(--dim);font-weight:500}.list-table tr:last-child td{border-bottom:0}.list-table td:nth-child(2){font-family:var(--mono);white-space:nowrap;color:var(--warm)}
+.part-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(174px,1fr))}
+.part{min-width:0;display:block;border:1px solid var(--line);border-radius:6px;padding:10px;text-align:left}.part:hover{border-color:var(--mint)}
+.part .icon{height:83px;display:grid;place-items:center;background:var(--dark);margin-bottom:8px;overflow:hidden}.part .icon img{max-width:100%;max-height:74px}
+.part small{display:block;font-family:var(--mono);overflow:hidden;text-overflow:ellipsis}.part b{font-size:14px}
+.screens{display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:20px}.screens img{width:100%;max-width:832px;display:block;margin:auto}.screens .sample{background:#0c1315;border-radius:4px;padding:12px}
+.screens aside p{margin:10px 0 13px;font-size:14px}.screens .tabs{margin:0 0 12px}.screens .tabs button{font-size:13px;padding:4px 9px}
+.sample{align-items:center;justify-content:center}.state-frame{position:relative;width:min(100%,832px)}
+#gearFocus{position:absolute;pointer-events:none;outline:2px solid var(--warm);background:#ffcc701c}
+#gearMap{padding-top:16px}#gearMap .tabs{gap:8px}#gearMap button{gap:8px}#gearMap code{color:var(--warm);font:13px var(--mono)}
+#equipmentJump,#transferJump{color:var(--mint);font:inherit;text-decoration:underline;text-underline-offset:4px}
+.sheet>p{margin:0 0 14px}.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.color{background:var(--dark);padding:10px;justify-content:start;border-radius:5px;border:1px solid var(--line);text-align:left}.color i{display:block;width:40px;height:40px;border:1px solid #ffffff25;border-radius:3px}.color code{display:block;font:14px var(--mono);color:var(--dim)}
+.sheet h3{margin-top:18px}.sheet .help{font-size:14px;color:var(--dim);margin-bottom:18px}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.files a{color:var(--mint)}
+.notes{border-top:1px solid var(--line);margin-top:20px;padding:15px 0 32px;color:var(--dim);font-size:13px}
+.notes a{color:var(--mint)}#flash{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--key);color:var(--mint);padding:8px 16px;border:1px solid var(--mint);border-radius:5px}
+[hidden]{display:none!important}input[type=checkbox]{accent-color:var(--mint);vertical-align:middle}
+@media(max-width:1120px){.stage{grid-template-columns:minmax(0,1fr) 285px}.box,.side{padding:12px}.toolbar{font-size:14px}.tabs button,.options label,.options button{padding:3px 8px}.navrow small{display:none}}
+@media(max-width:830px){.stage,.screens{grid-template-columns:1fr}.summary{grid-template-columns:1fr;gap:0}.brand small{display:none}.tools{gap:6px}.navrow{overflow-x:auto}nav{gap:16px}.top{flex-wrap:wrap;padding:9px 0;gap:6px}.tools button,.tools a{font-size:13px;padding:2px 8px}.sheet{padding:12px}.desk{overflow:auto}.list-table{min-width:580px}.choice-list{grid-template-columns:repeat(3,1fr)}.side p{min-height:0}.screens .sample{padding:3px}}
+@media(max-width:540px){.canvas-area{min-height:240px}h1{font-size:17px}.brand img{width:27px;height:27px}.tools a,.tools button{min-height:29px}.navrow button{font-size:14px}nav{gap:13px}.choice-list{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><img id="prism" alt=""><h1>回声调谐器</h1><small>像素绘制指南</small></div><div class="tools">
+<button id="theme"><i></i><span>黑曜薄荷</span></button><a href="echo-tablet.html">试用平板 ↗</a><a class="primary" id="ase" href="echo-mint.aseprite" download>分层模板 ↓</a>
+</div></div></header>
+<main class="wrap">
+<div class="navrow"><nav id="nav"><button>尺寸图</button><button>绘制清单</button><button>部件图集</button><button>状态参考</button><button>色板</button></nav><small>416 × 232　·　坐标从左上角 (0, 0) 起算</small></div>
+<section>
+  <div class="stage">
+    <div class="box">
+      <div class="toolbar"><div class="tabs" id="views"><button>完整排版</button><button>隐藏文字</button><button>空白底板</button></div>
+      <div class="options" id="sizes"><button>适合</button><button>1×</button><button>2×</button><button>4×</button><label><input type="checkbox" id="grid"> 网格</label></div></div>
+      <div class="canvas-area" id="area"><div id="diagram"><img alt="平板尺寸图" id="map"><div class="grid" hidden></div><div class="focus"></div></div></div>
+      <div class="bottom"><small>点图选部件，右侧看像素细节</small><span id="pointer">X —　 Y —</span><span id="ratio"></span></div>
+    </div>
+    <div class="side">
+      <div class="sub"><select aria-label="查看部件" id="select"></select></div>
+      <div class="measure"><strong id="dim"></strong><code id="pos"></code></div>
+      <div class="lens"><canvas id="lens"></canvas></div>
+      <p id="explain"></p>
+      <button class="btn" id="crop">下载选区原尺寸 PNG ↓</button>
+      <div class="choice-list" id="quick"></div>
+    </div>
+  </div>
+  <div class="summary">
+    <article><h3><em>01</em>先画 416 × 232 的底板</h3><p>四边各留 5 格。左栏宽 94 格，右栏宽 312 格。点选图标看 18 格画布与 16 格参考线。</p></article>
+    <article><h3><em>02</em>先试一行，再复制</h3><p>每行高 21 格，最后 1 格留给分隔线。<button id="equipmentJump">查看新版装备布局与坐标 →</button></p></article>
+    <article><h3><em>03</em>导入和导出共用按钮底</h3><p>两枚按钮各 56 × 16，间隔 4 格。<button id="transferJump">查看导入、导出弹窗 →</button></p></article>
+  </div>
+</section>
+<section class="sheet" hidden>
+  <h2>按这个顺序画</h2><p>先完成底板和一套控件，再补状态。相同部件只需画一次，另一套配色可以直接换色。</p>
+  <div class="desk"><table class="list-table"><thead><tr><th>部件</th><th>原稿尺寸</th><th>需要准备的内容</th><th>复用方式</th></tr></thead><tbody id="checklist"></tbody></table></div>
+  <h3>装备页复用哪些部件</h3>
+  <p class="help">四条滑轨共用原把手。武器攻速沿用攻速图标，群攻特效用横扫图案。装备成长只留关闭态，无需画曲线或端点输入。标题栏右侧沿用帮助问号。三选一用原有选择按钮、弹窗和勾号，风险文字由程序绘制。</p>
+  <h3>文字怎么留空</h3>
+  <p class="help">按本机 26.1.2 常用汉字的 9 格字距和 9 格行高估算。「英灵属性」占 36 格，「装备随等级成长」占 63 格。图标与字相隔 3～4 格。文字不要画进底板。网页使用点阵字和自绘数字，1 倍中文字细节仅供占位，建议以 2 倍阅读。进游戏后还要用实际字体检查长名称、替换字体和其他语言。</p>
+  <h3>小窗口与分辨率</h3>
+  <p class="help">画布按 2、3、4 倍显示分别为 832 × 464、1248 × 696、1664 × 928。1080p 全屏按 4 倍显示时左右各留 128 像素，上下各留 76 像素。预览默认使用能放下整机的整数倍率，游戏内适配仍需实测。</p>
+  <h3>保留可编辑源文件</h3>
+  <p class="help">模板是一个 RGBA 单帧，含 17 层。第 14～16 层是默认隐藏的定位参考。先另存工作副本，打开或隐藏第 13 层看图标，也可以关掉所有示例层只留下辅助线和自绘层。最终交给程序的控件保持透明底、整数坐标和原尺寸，不合并文字、图标、刻度数字或滚动内容。</p>
+  <div class="files"><a class="btn" download href="coordinates.csv">坐标表 ↓</a><a class="btn" download href="equipment-coordinates.csv">装备坐标表 ↓</a><a class="btn" download href="transfer-coordinates.csv">导入导出坐标表 ↓</a><a class="btn" download href="echo-mint.aseprite">薄荷模板 ↓</a><a class="btn" download href="echo-blue.aseprite">木色模板 ↓</a></div>
+</section>
+<section class="sheet" hidden>
+  <h2>部件图集</h2><p>点击下载 1 倍透明 PNG。这里同时列出普通状态与建议补画的状态，放大显示仅供看格子。</p>
+  <div class="tabs" id="filter"><button>常用控件</button><button>按钮状态</button><button>工具图标</button><button>全部控件</button><button>分类与属性图标</button></div><div class="part-grid" id="pieces"></div>
+</section>
+<section class="sheet" hidden>
+  <h2>画完后，对照状态</h2><p>示意图保留了网页试调时的数值。参数和人物名称由程序绘制。</p>
+  <div class="screens"><div class="sample"><div class="state-frame"><img id="state" alt="界面状态"><div id="gearFocus" hidden></div></div></div><aside><div class="tabs" id="state-list"></div><h3 id="state-name"></h3><p id="state-note"></p><a class="btn" id="state-dl" download>保存参考图 ↓</a></aside></div>
+  <div id="gearMap" hidden><p>点选部件，在图上查看位置。括号内为左上角坐标，后两项为原稿宽高。</p>
+    <div class="tabs" id="gearParts"></div><div class="files"><a id="sceneTry" class="btn" href="echo-tablet.html#equipment">试用装备页 ↗</a><a id="sceneCSV" class="btn" download href="equipment-coordinates.csv">装备坐标表 ↓</a></div>
+  </div>
+</section>
+<section class="sheet" hidden>
+  <h2>配色参考</h2><p>点色块复制色值，切换右上角的主题可查看另一套配色。亮色优先用于当前分类、把手、改动项和主按钮。</p>
+  <div class="colors" id="colors"></div><div class="files"><a class="btn" href="parts/mint.gpl" download>黑曜薄荷色板 ↓</a><a class="btn" href="parts/blue.gpl" download>深蓝胡桃色板 ↓</a></div>
+</section>
+<div class="notes">原型尺寸建议　·　不改游戏文件　·　汉字参考 GNU Unifont 17.0.01　·　<a href="FONT-LICENSE.txt">字体许可</a></div>
+</main>
+<div id="flash" hidden></div>
+<script>
+const imgs=/*imgs*/,palette=/*palette*/,sprites=/*sprites*/,xy=/*xy*/,icons=/*icons*/,gear=/*gear*/;
+const $=id=>document.getElementById(id);
+const labels='整机 内屏 顶栏 左分类区 搜索框 分类按钮 左侧图标 分类文字 右详情区 分类标题栏 六人头像组 头像按钮 作用范围 列表裁切框 分组标题 首行属性 行图标 行名称 单项还原 滑条热区 滑轨 把手 数值框 减号 数字区 加号 滚动热区 底栏 撤销 恢复默认 保存更改 物品图标 身份切换 配色切换 关闭 导入配置 导出配置 导入图标 导出图标 操作说明 保存状态'.split(' ');
+const [,,width,height]=xy['#device'];
+const notes={
+  '#device':'左上角为 (0, 0)。四边 5 格，含最外侧 1 格深描边。转角切 5 格，装饰不要越过内屏。',
+  '#screen':'内屏从 (5, 5) 开始。顶栏和底栏各 24 格，中间留 174 格给两列内容。',
+  header:'水晶标志和标题靠左。右侧身份名称长度会变化，关闭按钮锚定右边。',
+  aside:'分类区宽 94，右侧最后 1 格为分隔线。按钮之间空 2 格，超出时列表纵向滚动。',
+  '#find':'搜索框固定在分类上方。放大镜画 9×9，输入文字、清除按钮和快捷键分开。',
+  '.tab':'每个分类按钮高 22 格，纵向步长 24 格。选中态左侧有 2 格亮条，右侧留箭头位置。',
+  '.tab img':'外框是 18×18 透明画布，虚线内为 16×16。主体建议占 12～14 格，剑尖或火焰可以延伸到外圈。',
+  '.tab b':'四个汉字按 36 格宽排，左边和图标槽相隔 4 格。10 格是网页文字容器高度。',
+  '#content':'右区按标题和滚动内容分开。左内距 6 格，右边给滚动条留 10 格。',
+  '.heading':'高度 24 格，列表滚动时保持固定。独立调节时这里显示英灵名称和独立项数量。',
+  '#portraits':'六格连排，单格 18×18。头像使用模组遗物贴图，后续更多英灵可以从独立调节列表选择。',
+  '#portraits button':'外框 18×18，内图 16×16。右上角 2×2 亮点表示这名英灵设过独立值。',
+  '.scope-picker':'外边各 1 格，里面两个按钮分别宽 41 和 50 格。准备共用选中、独立选中两种底色。',
+  '#list':'首屏正好是 6 行 × 21 格，加 2 个 12 格小标题。向下滚动能看到后续属性。',
+  '.section-name':'分组标题高 12 格。用 1 格横线补齐剩余宽度，避免文字变长时覆盖线条。',
+  '.line':'首行从 (105, 65) 开始。图标上下各留 1 格，数值框上下各留 2 格，最后一格画分隔线。',
+  '.name img':'与左栏共用 18×18 画布。虚线内为 16×16 的常用范围。已有 16 格贴图从 (1, 1) 起贴，11 格图从 (3, 3) 起贴。',
+  '.name span':'示例「攻击力」宽 27 格，后面还可容纳更长名称。独立状态文字单独靠右对齐。',
+  '.single':'还原图标画 9×9，点击框 14×14。共用项恢复默认，独立项恢复跟随。',
+  '.range':'整段都能点按，触控区比把手大。轨道左右各留 3 格，使把手走到两端也不出界。',
+  '.track':'底轨和亮色填充各画 72×2。程序裁剪填充长度，默认中点在 x=265，左右各走 36 格。',
+  '.stepper':'外框 86×16。左右各 1 格边，内部分为 14＋56＋14。三块合计 84 格。',
+  '.less':'按钮底 14×14，减号画 7×1，放在 7×7 的透明图标槽中。普通、悬停、按下和禁用共用轮廓。',
+  '.digits':'56 格宽可容纳七位等级和单位。右边数值支持点击输入、左右拖动。文字与边框分层。',
+  '.more':'按钮底 14×14，加号画 7×7。保持和减号相同的中心基准。',
+  '#rail':'右侧可操作带宽 6 格，实际可见轨道宽 2 格，手柄最短 12 格，长度随内容变化。',
+  footer:'高 24 格，固定不跟列表走。左侧帮助和状态，右侧撤销、重置、保存。',
+  '#undo':'按钮 17×16，图标 9×9。没有可撤销的操作时降低对比度。',
+  '#reset':'文字按钮 52×16。可以与其他次要按钮复用同一张可拉伸底图。',
+  '#save':'主按钮 62×16，顶部 1 格亮面，底部 2 格暗面。图标单独画 9×9。',
+  '.brand img':'单独画 16×16 的物品图标，图案尽量轮廓明确。关闭平板后也用它作为重新打开的入口。',
+  '#role':'此处尺寸对应「单人存档」。其他身份按字宽向左展开。房屋和服务器图标各画 9×9。',
+  '#theme':'网页对照两种配色的辅助按钮，游戏里是否保留可单独决定。',
+  '#close':'右上角点击区 16×16。叉号图形 7×7，边缘留空，悬停用浅底。',
+  '#importConfig':'从详情栏左缘起排。两枚按钮共用 56×16 底图，间隔 4 格。向下箭头表示从文件载入草稿。',
+  '#exportConfig':'与导入按钮共用底图，箭头向上。保存更改仍在右下角。两枚顶栏按钮的文字均由程序绘制。',
+  '#importConfig i':'9×9 向下箭头落入托盘，离按钮左边 4 格、上边 3 格。只需画一张单色透明图。',
+  '#exportConfig i':'复用托盘，向上箭头表示导出文件。上边留 3 格、下边留 4 格，按整数坐标放置。',
+  '#help':'问号 9×9，热区高 16 格。问号与文字相隔 3 格。',
+  '#status':'当前显示保存位置。产生改动后改为可点的改动数，文字宽度随内容变化。'
+};
+const names=Object.keys(xy);
+let theme='mint',view=0,zoom=0,scale=2,sel='#importConfig',filter=0,dx=0,dy=0;
+const selectedBox=()=>[xy[sel][0]+dx,xy[sel][1]+dy,xy[sel][2],xy[sel][3]];
+const data=()=>imgs[theme+['-2x','-artwork','-base'][view]];
+const image=$('map'),figure=$('diagram'),lens=$('lens');
+function buttons(id,call){
+  const bs=[...$(id).querySelectorAll('button')];
+  const go=i=>{bs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));call(i)};
+  bs.forEach((b,i)=>b.onclick=()=>go(i));return go;
+}
+function fit(){
+  if($('area').clientWidth===0)return;
+  scale=zoom||Math.max(1,Math.min(2,Math.floor(($('area').clientWidth-24)/width)));
+  figure.style.width=width*scale+'px';figure.style.height=height*scale+'px';
+  figure.style.setProperty('--s',scale+'px');$('ratio').textContent=scale+'×';
+  highlight();
+}
+function highlight(){
+  const [x,y,w,h]=selectedBox();
+  const f=figure.querySelector('.focus');
+  const iconSlot=sel==='.tab img'||sel==='.name img';
+  f.classList.toggle('icon-slot',iconSlot);
+  Object.assign(f.style,{left:x*scale+'px',top:y*scale+'px',width:w*scale+'px',height:h*scale+'px'});
+  $('select').value=sel;$('dim').textContent=w+' × '+h;$('pos').textContent=`X ${x}   Y ${y}`;
+  $('explain').textContent=sel==='.thumb'?`把手原稿 6×10，外圈 1 格深边，顶底各 1 格亮暗面。本行默认左上角 (${x}, ${y})，最左 x=226，最右 x=298。`:notes[sel];
+  for(const b of $('quick').children)b.setAttribute('aria-pressed',String(b.dataset.id===sel));
+  if(!image.complete||!image.naturalWidth)return;
+  const sample=image.naturalWidth/width;
+  const size=Math.min(18,Math.floor(Math.min((lens.parentElement.clientWidth-20)/w,175/h)));
+  const n=size>0?size:Math.min((lens.parentElement.clientWidth-20)/w,175/h);
+  lens.width=Math.round(w*n);lens.height=Math.round(h*n);
+  const ctx=lens.getContext('2d');ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(image,x*sample,y*sample,w*sample,h*sample,0,0,lens.width,lens.height);
+  if(n>=5){
+    ctx.fillStyle='#d6fffa2b';
+    for(let i=0;i<lens.width;i+=n)ctx.fillRect(i,0,1,lens.height);
+    for(let j=0;j<lens.height;j+=n)ctx.fillRect(0,j,lens.width,1);
+    if(iconSlot){
+      ctx.strokeStyle=palette[theme].accent;ctx.setLineDash([3,3]);
+      ctx.strokeRect(n+.5,n+.5,16*n,16*n);ctx.setLineDash([]);
+    }
+  }
+}
+function choose(key,scroll=false,offsetX=0,offsetY=0){
+  sel=key;dx=offsetX;dy=offsetY;highlight();
+  if(scroll)figure.querySelector('.focus').scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function coord(e){
+  const r=figure.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/scale),Math.floor((e.clientY-r.top)/scale)];
+}
+figure.onpointermove=e=>{const [x,y]=coord(e);$('pointer').textContent=`X ${x}　 Y ${y}`};
+figure.onclick=e=>{
+  let [x,y]=coord(e),mx=0,my=0;
+  if(x>=10&&x<94&&y>=55&&y<197&&(y-55)%24<22){my=Math.floor((y-55)/24)*24;y-=my}
+  if(x>=196&&x<304&&y>=32&&y<50){mx=Math.floor((x-196)/18)*18;x-=mx}
+  if(x>=105&&x<401)for(const r of [86,107,128,161,182])if(y>=r&&y<r+21){my=r-65;y-=my;break}
+  const candidates=names.filter(k=>{const [l,t,w,h]=xy[k];return x>=l&&x<l+w&&y>=t&&y<t+h});
+  candidates.sort((a,b)=>xy[a][2]*xy[a][3]-xy[b][2]*xy[b][3]);choose(candidates[0]||'#device',false,mx,my);
+};
+$('select').innerHTML=names.map((k,i)=>`<option value="${k}">${labels[i]}</option>`).join('');
+$('select').onchange=e=>choose(e.target.value,true);
+for(const key of ['#importConfig','#exportConfig','.tab img','.name img','.line','.thumb','.track','.digits']){
+  const b=document.createElement('button');b.dataset.id=key;b.textContent=labels[names.indexOf(key)];b.onclick=()=>choose(key,true);$('quick').append(b);
+}
+$('grid').onchange=e=>{figure.querySelector('.grid').hidden=!e.target.checked;if(e.target.checked&&scale<4)sizes(3)};
+$('crop').onclick=()=>{
+  const [x,y,w,h]=selectedBox(),original=new Image();
+  original.onload=()=>{
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    c.getContext('2d').drawImage(original,x,y,w,h,0,0,w,h);
+    const a=document.createElement('a');a.href=c.toDataURL();a.download=labels[names.indexOf(sel)]+`-${w}x${h}.png`;a.click();
+  };
+  original.src=imgs[theme+['-1x','-artwork','-base'][view]];
+};
+const todo=[
+  ['底板与边框','416×232','内屏 406×222，顶栏与底栏各高 24 格。中间两栏为 94×174 和 312×174','固定层'],
+  ['导入与导出','56×16 / 9×9','两个按钮共用底图，图标共用托盘，分别画向下、向上箭头','顶栏间隔 4 格，弹窗复用核对列表'],
+  ['水晶与功能小图标','16×16 / 9×9','水晶、搜索、还原、保存、帮助、撤销、房屋、服务器','关闭和加减用 7×7'],
+  ['分类按钮','84×22','普通、选中、悬停，左侧亮条 2×22','纵向步长 24'],
+  ['分类与设置图标','18×18','内部 16×16 为参考范围，允许突出。优先画轮廓差别大的图形','已有贴图按原尺寸居中'],
+  ['搜索与作用范围','84×16 / 93×16','搜索普通、聚焦。范围左侧选中、右侧选中','搜索内容和光标由程序绘制'],
+  ['英灵头像','16×16','头像按钮 18×18，普通、悬停、选中。另备 2×2 亮点','六个遗物头像可直接复用'],
+  ['分组标题与设置行','296×12 / 296×21','标题细线和行分隔线各 1 格。行有普通、高亮、只读状态','改动点独立叠放'],
+  ['滑轨与填充','72×2','普通轨道、亮色填充、中点短刻度 2×4','默认值位于中间时，填充 36 格'],
+  ['滑块把手','6×10','普通、悬停、按下、禁用。上限提示可换暖色','横向行程 72，点击区 78×20'],
+  ['数值框','86×16','外边 1 格，内部 14＋56＋14。另备聚焦、错误态','超常用范围时用 78×16 自定义按钮'],
+  ['开关','20×10','开、关各一组，内方块 6×6，左右位置相差 10 格','文字状态单独绘制'],
+  ['三选一与弹窗选项','89×16 / 256×21','下拉箭头 7×4。选项间隔 3 格，右侧留勾号位置','群攻模式与阵亡惩罚复用选择按钮'],
+  ['滚动条','2×146','滑块最短 2×12，可上下拉长','点击带宽 6 格'],
+  ['底栏','17 / 52 / 62 ×16','撤销、恢复默认、保存。普通、悬停、按下、禁用','次要按钮与主按钮各画一套'],
+  ['提示框与弹窗','16×16 切片','建议四边保留 3 格，内区 10×10 可拉伸。弹窗 222 或 276 宽','说明框最多宽 178，按字数伸缩'],
+  ['完整图标清点','6 类 / 42 行','含 1 行预留。看「状态参考」的六页和三张底部补图','数值、文字和进度不用逐帧画']
+];
+$('checklist').innerHTML=todo.map(r=>'<tr>'+r.map(t=>`<td>${t}</td>`).join('')+'</tr>').join('');
+const cn={thumb:'把手',plus:'加号',minus:'减号',button:'按钮底',switch:'开关',track:'滑轨',fill:'填充',midpoint:'中点',dot:'改动点',selection:'选中分类',row:'设置行',input:'输入区',tip:'悬浮框',tile:'切片',save:'保存底',hero:'头像',active:'选中',scroll:'滚动条',choice:'选项',custom:'自定义',dialog:'弹窗',mode:'群攻模式选项',normal:'默认',hover:'悬停',pressed:'按下',disabled:'禁用',on:'开启',off:'关闭',focus:'聚焦',icon:'图标',crystal:'水晶',Plus:'加',Minus:'减',X:'关闭',ChevronRight:'向右',ChevronDown:'下拉',Home:'单人',Server:'服务器',Undo:'撤销',RefreshCw:'还原',Search:'搜索',Save:'保存',Help:'帮助',Check:'确认'};
+Object.assign(cn,{Import:'导入',Export:'导出',transfer:'导入导出按钮底'});
+function drawParts(){
+  if(filter===4){
+    $('pieces').innerHTML=icons.map(([name,side,src])=>`<a class="part" download="${name}.png" href="${src}"><div class="icon"><img alt="" width="${side*4}" src="${src}"></div><b>${name}</b><small>${side} × ${side}　↓</small></a>`).join('');
+    return;
+  }
+  $('pieces').innerHTML=Object.entries(sprites[theme]).filter(([name])=>{
+    const k=name.startsWith('icon-')?2:/^(button|plus|minus)-/.test(name)?1:0;return filter===3||filter===k;
+  }).map(([name,[w,h,img]])=>{
+    const factor=Math.max(1,Math.min(8,Math.floor(152/w),Math.floor(72/h)));
+    return `<a class="part" download="${name}.png" href="${img}"><div class="icon"><img alt="" width="${w*factor}" src="${img}"></div><b>${name.split('-').map(n=>cn[n]).join(' · ')}</b><small>${w} × ${h}　↓</small></a>`;
+  }).join('');
+}
+const states=[
+  ['page-1','属性','统一调节和六名英灵共用同一张底板。'],
+  ['import-config','导入配置','复用保存前的差异列表。先看改动，载入草稿后还可以撤销。这里示范四项差异，弹窗高度随内容变化。','导入配置'],
+  ['export-config','导出配置','预览显示有未保存改动时的两个选项。无改动时只显示已生效配置。','导出配置'],
+  ['page-1-end','属性下半','滚动区域裁切在列表内，标题、页脚保持原位。'],
+  ['page-2','成长','等级默认 100，在轨道中点。'],
+  ['page-3','装备首屏','四项按各自的默认值居中。盔甲属性、武器攻击力、武器攻速差各 50%，饰品 100%。','装备首屏'],
+  ['page-3-end','装备下半','下滚两行。装备附魔和模组特殊效果默认开。成长预留为关闭态，暂时无需画展开区。','下滚 42 格'],
+  ['weapon-modes','群攻模式','三选一复用弹窗。选项高 21 格，间隔 3 格。勾号表示当前值，悬停只切换下方说明。','群攻弹窗'],
+  ['weapon-party','风险提醒','悬停「疯狂派对」时显示暖色提醒。选中项与悬停项可以同时存在。','群攻弹窗'],
+  ['weapon-speed','武器攻速','共用悬浮框。三列显示相对 1.6 长剑的普攻变化，文字和试算数值由程序绘制。'],
+  ['bonuses','生效加成','右上角复用帮助问号。生效值取自已保存配置，未保存的草稿另列。'],
+  ['page-4','召唤','0 人上限显示为「不限」，下拉框靠右对齐。'],
+  ['page-5','燃料','长名称和三四位数同时出现时留足宽度。'],
+  ['page-5-end','燃料下半','时间、数量与倍率共用数字框。'],
+  ['page-6','特殊','开关、整数和倍率放在同一页。'],
+  ['hero','独立调节','只改一项时，其余属性保留「跟随」标记。'],
+  ['picker','选择英灵','选择框复用六张头像，标签按名称排版。'],
+  ['ticks','刻度','鼠标进入滑轨时显示起点、中点与终点，滑块位置保持固定。'],
+  ['tooltip','悬浮说明','提示框根据文字伸缩，标题与图标对齐。'],
+  ['custom','自定义','输入 2000 级后用自定义按钮替换滑条。数值框和加减仍然可用。'],
+  ['review','核对保存','长内容在弹窗内滚动。'],['role','预览身份','单人、管理员、访客三种浏览器模拟。'],
+  ['readonly','只读','禁用控件保持位置，访客仍能阅读说明。']
+];
+$('state-list').innerHTML=states.map(s=>`<button>${s[1]}</button>`).join('');
+const describe=['外轮廓','外框','外框亮面','铆钉','顶栏与底栏','分类底','详情底','输入底','按键','分隔线','轨道','次要文字','正文','主色','亮边','暗边','主按钮字','选中底','悬停底','悬停边','自定义'];
+function drawTheme(){
+  const vars=palette[theme];
+  $('theme').querySelector('span').textContent=theme==='mint'?'黑曜薄荷':'深蓝胡桃';$('ase').href=`echo-${theme}.aseprite`;
+  document.documentElement.style.setProperty('--mint',vars.accent);image.src=data();
+  $('colors').innerHTML=Object.values(vars).map((v,i)=>`<button class="color" data-value="${v}"><i style="background:${v}"></i><span>${describe[i]}<code>${v}</code></span></button>`).join('');
+  drawParts();
+}
+let timer;
+$('colors').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const code=b.dataset.value;
+  try{await navigator.clipboard.writeText(code);$('flash').textContent='已复制 '+code}
+  catch{const range=document.createRange();range.selectNodeContents(b.querySelector('code'));window.getSelection().removeAllRanges();window.getSelection().addRange(range);$('flash').textContent='已选中色值，可手动复制'}
+  clearTimeout(timer);$('flash').hidden=false;timer=setTimeout(()=>$('flash').hidden=true,1500);
+};
+$('theme').onclick=()=>{theme=theme==='mint'?'blue':'mint';drawTheme()};
+$('prism').src=sprites.mint['icon-crystal'][2];image.onload=fit;
+const sizes=buttons('sizes',i=>{zoom=[0,1,2,4][i];if(zoom!==4){$('grid').checked=false;figure.querySelector('.grid').hidden=true}fit();if(zoom===4)choose(sel,true,dx,dy)});
+const views=buttons('views',i=>{view=i;image.src=data()});
+const filters=buttons('filter',i=>{filter=i;drawParts()});
+const stateBtns=buttons('state-list',i=>{
+  const [key,name,desc,scene]=states[i];$('state').src=imgs[key];$('state-name').textContent=name;$('state-note').textContent=desc;
+  $('state-dl').href=imgs[key];$('state-dl').download=key+'.png';
+  $('gearFocus').hidden=true;$('gearMap').hidden=!scene;
+  const transfer=key.endsWith('-config');
+  $('sceneTry').href=transfer?'echo-tablet.html':'echo-tablet.html#equipment';
+  $('sceneTry').textContent=transfer?'试用平板 ↗':'试用装备页 ↗';
+  $('sceneCSV').href=transfer?'transfer-coordinates.csv':'equipment-coordinates.csv';
+  $('sceneCSV').textContent=transfer?'导入导出坐标表 ↓':'装备坐标表 ↓';
+  const boxes=gear.filter(r=>r[0]===scene);
+  $('gearParts').innerHTML=boxes.map(([,label,x,y,w,h])=>`<button>${label}<code>(${x}, ${y})　${w}×${h}</code></button>`).join('');
+  buttons('gearParts',n=>{
+    const [,,x,y,w,h]=boxes[n];
+    Object.assign($('gearFocus').style,{left:x/width*100+'%',top:y/height*100+'%',width:w/width*100+'%',height:h/height*100+'%'});
+    $('gearFocus').hidden=false;
+  });
+});
+const nav=buttons('nav',i=>{[...document.querySelectorAll('main>section')].forEach((s,n)=>s.hidden=n!==i);if(i===0)fit()});
+nav(0);views(0);sizes(0);filters(0);stateBtns(0);drawTheme();window.addEventListener('resize',fit);
+$('equipmentJump').onclick=()=>{nav(3);stateBtns(states.findIndex(r=>r[0]==='page-3'));window.scrollTo(0,0)};
+$('transferJump').onclick=()=>{nav(3);stateBtns(states.findIndex(r=>r[0]==='import-config'));window.scrollTo(0,0)};
+if(location.hash==='#equipment')$('equipmentJump').click();
+if(location.hash==='#transfer')$('transferJump').click();
+</script>
+</body>
+</html>

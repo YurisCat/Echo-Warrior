@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>英灵回响配置器 · 手绘实装预览</title>
+<style>/*style*/</style>
+</head>
+<body>
+<!--credit-->
+<div id="scene"></div>
+<div id="preview-tools">
+  <button id="zoom" title="切换整数倍预览">自动</button>
+  <button id="compare" aria-pressed="false" title="原文件保存时的可见图层">对照原稿</button>
+  <button id="help" aria-haspopup="dialog">操作说明</button>
+</div>
+<button id="item" hidden><span></span>英灵回响配置器<small>点击打开</small></button>
+<div id="device">
+  <div class="case"></div>
+  <main id="screen" aria-label="英灵回响配置器">
+    <header>
+      <h1 class="brand" aria-label="英灵回响配置器"></h1>
+      <button id="role" data-hint=""></button>
+      <div id="find"><i class="ico i-Search"></i><input id="query" aria-label="搜索所有设置" placeholder="搜索设置" autocomplete="off"><kbd>/</kbd><button id="clear" class="icon" aria-label="清空搜索" hidden><i class="ico i-X"></i></button></div>
+    </header>
+    <aside><nav id="categories" aria-label="设置分类"></nav></aside>
+    <section id="content" aria-labelledby="title">
+      <div class="heading">
+        <h2 id="title"></h2><span id="count"></span>
+        <button id="bonuses" hidden aria-haspopup="dialog"></button>
+        <div id="party" role="group" aria-label="英灵属性调节对象">
+          <div id="portraits" hidden></div>
+          <button id="individual" aria-label="切换为单个英灵" data-hint="当前修改所有英灵。点击后从左侧的六件遗物中选择一名英灵。"></button>
+          <button id="shared" aria-label="切换为所有英灵" data-hint="当前只调整一名英灵。点击切回全体，保留已独立调节的数值。" hidden></button>
+        </div>
+      </div>
+      <div id="list" role="region" aria-label="设置列表" tabindex="0"></div>
+      <div id="rail" aria-hidden="true"><i></i></div>
+    </section>
+    <footer>
+      <button id="close" aria-label="关闭平板" data-hint="关闭平板 · Esc"><i class="ico i-X"></i></button>
+      <button id="importConfig" aria-label="导入配置" data-hint="导入配置 · 核对差异后载入草稿"><i class="ico i-Import"></i></button>
+      <button id="exportConfig" aria-label="导出配置" data-hint="导出配置 · 保存整套预览 JSON" aria-haspopup="dialog"><i class="ico i-Export"></i></button>
+      <input id="filePicker" type="file" accept=".json,application/json" hidden>
+      <button id="status" aria-live="polite"></button>
+      <button id="undo" data-hint="撤销一步 · Ctrl + Z" aria-label="撤销"><i class="ico i-Undo"></i></button>
+      <button id="reset" aria-haspopup="dialog">恢复默认</button>
+      <button id="save" aria-haspopup="dialog"><i class="ico i-Save"></i>保存更改</button>
+    </footer>
+  </main>
+  <div id="veil" hidden><section role="dialog" aria-modal="true" aria-labelledby="dialogTitle" id="dialog"></section></div>
+  <div id="toast" role="status" hidden></div>
+  <button id="artwork" hidden aria-label="返回手绘交互预览"></button>
+</div>
+<div id="tip" role="tooltip" hidden></div>
+<script>/*code*/</script>
+</body>
+</html>

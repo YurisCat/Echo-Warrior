@@ -4,6 +4,31 @@ All notable development changes to Echo Warrior are recorded here.
 
 ## Unreleased
 
+### 英灵回响配置器 · 2026 年 12 月 21 日界面测试版
+
+**Minecraft 26.1.2 · Fabric**　进入创造模式，在「英灵回响」标签页取出配置器，手持右键打开。也可以用 `/give @s echo_warrior:echo_tuner`。请用测试存档，联机时客户端与服务端安装同一测试包。
+
+**这份存档只测试操作和显示。** 保存、导出和导入都只使用本次连接的临时副本，离开世界后清空。不会改写 CONFIG 或改变英灵的实际战斗表现。调试工具 A、B 目前只有外观。
+
+- 六个分类共 41 项设置。可统一调整英灵基础属性，也可以点右上角的头像切换到单个英灵。用 `/` 搜索，简中可输入 `gongjili`。
+- 拖滑条、拖数字或点数字直接输入。按住 Shift 微调。点输入框外只确认本次输入。修改处有星号，Ctrl + Z 撤销，Ctrl + S 核对改动。
+- Ctrl + 滚轮只缩放平板。F6 对比原版与完整效果，F7 只看固定扫描纹和玻璃反光，F8 只试按压回弹。开机和待机均无移动光带。
+- 新增 14 种界面音效。底栏悬停静音。配置器随持有者转头短暂倾斜，第三人称可见。简中模组名统一为「英灵回响」。
+
+反馈时请附游戏语言、分辨率、GUI 缩放和复现步骤。尤其欢迎反馈小字是否清晰、滑条能否精调、连续点击是否太吵或太晃。
+
+### Echo Tuner UI playtest · December 21, 2026
+
+**Minecraft 26.1.2 · Fabric**　Right-click the Echo Tuner from the Echo Warrior Creative tab, or use `/give @s echo_warrior:echo_tuner`. Use a test world and the same build on both sides in multiplayer.
+
+**This snapshot previews the interface.** Save, export and import use a temporary copy that clears on disconnect. They leave configuration files and combat unchanged. Debug Tools A and B are cosmetic placeholders.
+
+- Explore 41 settings in six categories. Switch between shared and individual Echo attributes, search with `/`, and try the sliders or direct number entry. Hold Shift for fine adjustments.
+- Click outside a number to confirm without activating the next control. Use Ctrl + Z to undo, Ctrl + S to review, and Ctrl + scroll to resize the tablet.
+- Compare the original and full effects with F6. F7 isolates the static glass display and F8 isolates button motion. Try the 14 UI sounds and watch the held tablet tilt in third person.
+
+Please include language, resolution, GUI scale and reproduction steps with feedback on readability, precision, sound or motion.
+
 ## 0.5.0 - 2026-12-13
 
 ### 去除 SBL 更新

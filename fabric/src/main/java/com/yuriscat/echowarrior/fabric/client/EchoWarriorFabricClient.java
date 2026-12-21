@@ -25,6 +25,8 @@ import com.yuriscat.echowarrior.client.RecyclerScreen;
 import com.yuriscat.echowarrior.client.RomanLegionaryEchoRenderer;
 import com.yuriscat.echowarrior.client.SummonerPreviewScreen;
 import com.yuriscat.echowarrior.client.SummonerRelicIconProperty;
+import com.yuriscat.echowarrior.client.tuner.TunerEffects;
+import com.yuriscat.echowarrior.client.tuner.TunerTiltProperty;
 import com.yuriscat.echowarrior.client.TutorialManualScreen;
 import com.yuriscat.echowarrior.network.CreativeSummonerDestroyPayload;
 import com.yuriscat.echowarrior.network.EchoCompassMessagePayload;
@@ -77,9 +79,12 @@ public final class EchoWarriorFabricClient implements ClientModInitializer {
 				EchoWarrior.id("echo_compass_iron_frame"), EchoCompassIronFrameProperty.MAP_CODEC);
 		SelectItemModelProperties.ID_MAPPER.put(
 				EchoWarrior.id("summoner_relic_icon"), SummonerRelicIconProperty.TYPE);
+		SelectItemModelProperties.ID_MAPPER.put(
+				EchoWarrior.id("tuner_tilt"), TunerTiltProperty.TYPE);
 		ItemTintSources.ID_MAPPER.put(
 				EchoWarrior.id("echo_compass_pointer"), EchoCompassPointerTintSource.MAP_CODEC);
 		JapaneseSamuraiEchoRenderer.registerPipelines(RenderPipelines::register);
+		RenderPipelines.register(TunerEffects.GLASS);
 		ClientPlayNetworking.registerGlobalReceiver(EchoCompassStatePayload.TYPE, (payload, context) ->
 				context.client().execute(() -> EchoCompassClientState.accept(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(EchoCompassPulsePayload.TYPE, (payload, context) ->

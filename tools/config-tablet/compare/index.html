@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN" data-skin="mint">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>数值试调 · 回声调谐器</title>
+<style>/*css*/</style>
+</head>
+<body>
+<!--license-->
+<svg class="defs" width="0" height="0" aria-hidden="true"><defs>
+<!--icons-->
+<symbol id="Minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="Star" viewBox="0 0 24 24"><path d="m12 2 3.13 6.5L22 9.54l-5 4.91L18.18 22 12 18.54 5.82 22 7 14.45 2 9.54 8.87 8.5Z"/></symbol>
+<symbol id="Target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></symbol>
+<symbol id="Help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5.2 2L12 13v1m0 3v.1"/></symbol>
+<symbol id="Swap" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4M4 7h16M8 21l-4-4 4-4m12 4H4"/></symbol>
+<symbol id="Arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="Drag" viewBox="0 0 24 24"><path d="m6 8-4 4 4 4m12-8 4 4-4 4M10 6v12m4-12v12"/></symbol>
+</defs></svg>
+<div class="world"></div>
+<main class="device" aria-label="回声调谐器数值试调">
+  <div class="rim"><i></i><i></i><i></i><i></i></div>
+  <div class="panel">
+    <header>
+      <div class="brand"><img src="@crystal@" alt=""><h1>回声调谐器</h1><span>数值试调</span></div>
+      <div class="tools">
+        <button id="skin" aria-label="切换配色"><i></i><span>黑曜薄荷</span></button>
+        <button id="help" aria-label="操作提示"><svg><use href="#Help"/></svg><span>操作提示</span></button>
+      </div>
+    </header>
+    <div class="scenarios">
+      <nav id="tabs" aria-label="选择测试场景"></nav>
+      <div class="goal">
+        <svg><use href="#Target"/></svg><span>试着调到</span>
+        <strong id="target" aria-live="polite"></strong>
+        <button id="another" aria-label="更换目标" data-tip="换个目标，保留当前数值"><svg><use href="#Swap"/></svg></button>
+      </div>
+    </div>
+    <div class="rows" id="rows"></div>
+    <footer>
+      <div class="footnote"><svg><use href="#Star"/></svg>给最顺手的方式点星</div>
+      <div class="actions">
+        <button class="fine" id="fine" aria-pressed="false" data-tip="缩小拖动和加减的步长。按住 Shift 也能临时微调。"><i><svg><use href="#Check"/></svg></i>微调</button>
+        <button id="picks"><span>我的选择</span><b>0/4</b></button>
+        <button id="retry"><svg><use href="#RefreshCw"/></svg>重试本组</button>
+        <button id="next">下一组<svg><use href="#Arrow"/></svg></button>
+      </div>
+    </footer>
+  </div>
+</main>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <div class="dialog-head"><h2 id="dialog-title"></h2><button id="close" aria-label="关闭"><svg><use href="#X"/></svg></button></div>
+  <div id="dialog-body"></div>
+</dialog>
+<div id="tip" role="tooltip" hidden></div>
+<div id="toast" role="status" hidden></div>
+<script>/*js*/</script>
+</body>
+</html>

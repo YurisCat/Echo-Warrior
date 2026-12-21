@@ -24,6 +24,9 @@ TRANSLATION_KEY_VALUE_PATTERN = re.compile(r"^(?:[a-z0-9_]+\.){2,}[a-z0-9_.-]+$"
 REPORT_LIMIT = 12
 
 LOCALE_FORBIDDEN_FRAGMENTS: dict[str, dict[str, str]] = {
+    "zh_cn": {
+        "英灵回声": "模组简中正式名称为「英灵回响」",
+    },
     "en_us": {
         "raccoon servants": "linu 是古人对猫的爱称，不保留错误的字面动物释义",
     },
@@ -92,6 +95,7 @@ LOCALE_REQUIRED_VALUES: dict[str, dict[str, str]] = {
         "item.echo_warrior.accessory.memory_ritual_knife.effect.2": "Kills have a 0.5% chance to yield 1 random Legacy",
     },
     "zh_cn": {
+        "itemGroup.echo_warrior.echo_warrior": "英灵回响",
         "trait.echo_warrior.raider_slayer.name": "袭击者杀手",
         "trait.echo_warrior.raider_slayer.description": "对袭击类生物造成的伤害提高20%",
         "gui.echo_warrior.tutorial.page.discoveries.body.1": "每处战场遗迹都保证有一个英灵遗物。",

@@ -39,7 +39,7 @@
 
   function breadcrumbs(item, category) {
     const node = $("breadcrumb");
-    node.replaceChildren(link("英灵回声", "#"));
+    node.replaceChildren(link("英灵回响", "#"));
     const add = (child) => node.append(element("span", "›", "divider"), child);
     add(link("物品 / 方块", "#"));
     if (category) add(link(category, route({ category })));
@@ -180,7 +180,7 @@
     $("toc-panel").hidden = true;
     if (item) article(item);
     else if (!unknown) catalog({ ...s, category });
-    document.title = (item ? item.name : category || "全部物品") + " · 英灵回声稿件预览";
+    document.title = (item ? item.name : category || "全部物品") + " · 英灵回响稿件预览";
     if (s.section && item) $(s.section)?.scrollIntoView({ block: "start" });
     else if (resetScroll) window.scrollTo(0, 0);
     if (resetScroll && s.item !== activeItem) $("main").focus({ preventScroll: true });

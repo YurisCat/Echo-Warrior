@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>回声调谐器 · 英灵回响</title>
+<meta name="description" content="英灵回响配置物品的离线交互原型">
+<style>/*style*/</style>
+</head>
+<body>
+<!--credit-->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<!--symbols-->
+<symbol id="Minus" viewBox="0 0 24 24"><path d="M5 12H19"/></symbol>
+<symbol id="Grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+<symbol id="Move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></symbol>
+<symbol id="Undo" viewBox="0 0 24 24"><path d="M3 12h12a5 5 0 0 1 0 10h-4M9 6l-6 6 6 6" transform="translate(0,-2)"/></symbol>
+<symbol id="Help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.2Q12 12.5 12 14m0 3v.1"/></symbol>
+<symbol id="Server" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 6.5h.1M7 17.5h.1"/></symbol>
+<symbol id="Home" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10H3zM10 20v-7h4v7"/></symbol>
+</defs></svg>
+<div id="scenery"></div>
+<button id="reopen" hidden><span id="hotbar"></span><b>回声调谐器</b><span>点击物品打开</span></button>
+<div id="stage">
+  <main id="tablet" aria-label="回声调谐器">
+    <header id="handle">
+      <div id="brand"><img alt=""><h1>回声调谐器</h1><span class="prototype">界面原型</span></div>
+      <div class="header-tools">
+        <button id="search" data-hint="搜索全部设置，也可以按 / 键"><svg><use href="#Search"/></svg>搜索设置<kbd>/</kbd></button>
+        <button id="scope" data-hint="切换单人、服主或访客视角。只在浏览器中模拟保存。"></button>
+        <button class="icon" id="help" data-hint="操作说明和快捷键" aria-label="操作说明"><svg><use href="#Help"/></svg></button>
+        <button class="icon" id="close" data-hint="关闭调谐器  Esc" aria-label="关闭"><svg><use href="#X"/></svg></button>
+      </div>
+    </header>
+    <nav id="tabs" aria-label="配置分组"></nav>
+    <div id="map" aria-label="设置星图，拖动平移，滚轮缩放">
+      <div id="stars"></div><div id="world"></div><div id="vignette"></div>
+    </div>
+    <footer>
+      <div class="footer-tools">
+        <button id="overview" data-hint="展开整张星图，点击任意分组返回"><svg><use href="#Grid"/></svg>总览</button>
+        <div id="zoom"><button id="minus" aria-label="缩小" data-hint="缩小星图"><svg><use href="#Minus"/></svg></button><button id="scale" data-hint="回到当前分组中心，恢复 100%"></button><button id="plus" aria-label="放大" data-hint="放大星图"><svg><use href="#Plus"/></svg></button></div>
+      </div>
+      <button id="message" data-hint="拖动空白处平移。点上方分类直接定位，按数字键 1 到 6 也可以。"></button>
+      <div class="footer-tools">
+        <button class="icon" id="undo" aria-label="撤销" data-hint="撤销上一次调整  Ctrl + Z"><svg><use href="#Undo"/></svg></button>
+        <button id="restore" data-hint="恢复当前分组或全部设置的默认值">恢复默认</button>
+        <button id="save" class="primary" data-hint="核对并保存改动，只保存在本浏览器"><svg><use href="#Save"/></svg>保存更改</button>
+      </div>
+    </footer>
+    <div id="toast" role="status" hidden></div>
+  </main>
+  <div id="veil" hidden><section id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"></section></div>
+</div>
+<div id="tooltip" role="tooltip" hidden></div>
+<script>/*code*/</script>
+</body>
+</html>
