@@ -29,6 +29,7 @@ def audit(server_report: Path, clients: dict[str, Path]) -> None:
         for boot in (1, 2):
             log = (server_report.parent / loader / f"console-{boot}.log").read_text(encoding="utf-8")
             assert f"HERO DISK SELFTEST PASSED boot={boot}" in log, "Missing disk restart test"
+            assert "ECHO TUNER AUTHORITY PASSED guest=true stale=true invalid=true unchanged=true codec=true" in log, "Missing tuner authority regression"
             assert "MELEE REACH SELFTEST PASSED hero=aztec" in log, "Missing custom-reach regression"
             assert "DEPARTURE EFFECTS SELFTEST PASSED heroes=6" in log, "Missing departure particle regression"
             assert "BATTLEFIELD SNOW SELFTEST PASSED layers=1-8" in log, "Missing snow-cover regression"

@@ -1,5 +1,7 @@
 package com.yuriscat.echowarrior.compat.integration;
 
+import com.yuriscat.echowarrior.config.TunerConfig;
+
 import com.yuriscat.echowarrior.compat.binding.EchoBindingSavedData1201;
 import com.yuriscat.echowarrior.compat.binding.EchoBindingSystem1201;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -139,30 +141,34 @@ final class MobEnchantRecallSelfTest1201 {
         return stack;
     }
 
+    private static boolean acceptsBook(LivingEntity live, ItemStack book) {
+        try {
+            return MobEnchantRelic1201.beforeBook(live, book) >= 0;
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Unable to inspect Enchant With Mob eligibility", error);
+        }
+    }
+
     private static void verifyRelicAndSwitch(ServerPlayer player, EchoBindingSavedData1201.Binding binding,
-                                             ItemStack summoner, LivingEntity live) throws ReflectiveOperationException {
-        // Simulate two restarts with different settings without changing the test server's on-disk config.
-        var field = com.yuriscat.echowarrior.compat.binding.EchoBindingConfig1201.class.getDeclaredField("instance");
-        field.setAccessible(true);
-        var config = (com.yuriscat.echowarrior.compat.binding.EchoBindingConfig1201)field.get(null);
+                                             ItemStack summoner, LivingEntity live) {
         var donor = binding.relic();
         var other = new ItemStack(donor.getItem());
         com.yuriscat.echowarrior.compat.item.EchoRelicState1201.ensureInitialized(other, player.getRandom(), player.serverLevel().getGameTime());
         var hero = com.yuriscat.echowarrior.compat.ModContent1201.ROMAN_LEGIONARY_ECHO.create(player.serverLevel());
-        boolean previous = config.preserveEnchantWithMobBooks;
         try {
-            config.preserveEnchantWithMobBooks = false;
-            MobEnchantRelic1201.restore(hero, donor);
-            if (protection(hero) != 0 || MobEnchantRelic1201.beforeBook(live, book()) >= 0)
-                throw new IllegalStateException("Disabled compatibility still restored or captured a book");
-            config.preserveEnchantWithMobBooks = true;
-            MobEnchantRelic1201.restore(hero, other);
-            if (protection(hero) != 0) throw new IllegalStateException("Different relic inherited Protection");
-            MobEnchantRelic1201.restore(hero, donor);
-            if (protection(hero) != 4 || MobEnchantRelic1201.beforeBook(live, summoner) >= 0)
-                throw new IllegalStateException("Stored book did not survive opt-out or accepted a non-book");
+            TunerConfig.withTestValues(java.util.Map.of("preserveEnchantWithMobBooks", 0.0), () -> {
+                MobEnchantRelic1201.restore(hero, donor);
+                if (protection(hero) != 0 || acceptsBook(live, book()))
+                    throw new IllegalStateException("Disabled compatibility still restored or captured a book");
+            });
+            TunerConfig.withTestValues(java.util.Map.of("preserveEnchantWithMobBooks", 1.0), () -> {
+                MobEnchantRelic1201.restore(hero, other);
+                if (protection(hero) != 0) throw new IllegalStateException("Different relic inherited Protection");
+                MobEnchantRelic1201.restore(hero, donor);
+                if (protection(hero) != 4 || acceptsBook(live, summoner))
+                    throw new IllegalStateException("Stored book did not survive opt-out or accepted a non-book");
+            });
         } finally {
-            config.preserveEnchantWithMobBooks = previous;
             hero.discard();
         }
     }

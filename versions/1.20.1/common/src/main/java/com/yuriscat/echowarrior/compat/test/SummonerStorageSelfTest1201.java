@@ -30,7 +30,7 @@ public final class SummonerStorageSelfTest1201 {
                 "real summoner registered");
         ItemStack empty = new ItemStack(ModContent1201.ECHO_SUMMONER);
         check(SummonerData1201.summonerId(empty) == null && SummonerData1201.fuel(empty) == 0
-                && SummonerData1201.revision(empty) == 0 && SummonerData1201.contents(empty).size() == 8,
+                && SummonerData1201.revision(empty) == 0 && SummonerData1201.contents(empty).size() == SummonerData1201.SLOT_COUNT,
                 "empty defaults");
         check(!empty.hasTag(), "reads must not create NBT");
         UUID id = SummonerData1201.getOrCreateSummonerId(empty);
@@ -173,7 +173,7 @@ public final class SummonerStorageSelfTest1201 {
         SummonerData1201.setSpiritId(stack, UUID.randomUUID());
         SummonerData1201.setFuel(stack, 345);
         stack.getOrCreateTag().putString("ForeignModData", "preserve");
-        NonNullList<ItemStack> slots = NonNullList.withSize(8, ItemStack.EMPTY);
+        NonNullList<ItemStack> slots = NonNullList.withSize(SummonerData1201.SLOT_COUNT, ItemStack.EMPTY);
         // Vanilla markers exercise opaque stack storage; real relic/accessory gameplay is pending.
         slots.set(0, new ItemStack(Items.DIAMOND));
         slots.set(5, new ItemStack(Items.EMERALD));

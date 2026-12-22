@@ -78,6 +78,8 @@ public final class SkillTooltipClientSelfTest {
                 "combo has three damage lines plus two notes");
         checkTranslations(base);
         checkVikingPresentation();
+        checkSummonerGear();
+        checkEquipmentScreen();
         check(text(EchoSkillTooltips.descriptions(base + "egyptian.cone_arrow", 200, 1, false)).contains("135%*"),
                 "tooltip preserves penetration above 100%");
         EchoWarrior.LOGGER.info("SKILL TOOLTIP CLIENT SELFTEST PASSED current-values=true styles=gray-red-green short-full=9 inline-formulas=true resource-locales=8 accessory-wrap=true locale={}",
@@ -138,6 +140,122 @@ public final class SkillTooltipClientSelfTest {
             }
         }
         EchoWarrior.LOGGER.info("VIKING AXE SWEEP CLIENT SELFTEST PASSED alpha=128 normal=opposite hook=cast,pull,chop jump=two-axes");
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void checkSummonerGear() {
+        var client = Minecraft.getInstance();
+        checkReferenceDye("hawkeye_lens", 0xBE820A, 0x5D83B4);
+        checkReferenceDye("fractured_crystal_blade", 0xAE0EE0, 0xD37FEA);
+        checkReferenceDye("viking_tortoise_brooch", 0x86836E, 0xBEBCAF);
+        var items = List.of(net.minecraft.world.item.Items.DIAMOND_HELMET, net.minecraft.world.item.Items.GOLDEN_CHESTPLATE,
+                net.minecraft.world.item.Items.IRON_LEGGINGS, net.minecraft.world.item.Items.NETHERITE_BOOTS,
+                net.minecraft.world.item.Items.DIAMOND_SWORD);
+        for (var hero : com.yuriscat.echowarrior.item.EchoHeroType.values()) {
+            var entity = (com.yuriscat.echowarrior.entity.EquippedEchoMob)EchoPreviewFactory.create(client.level, hero);
+            var renderer = (com.geckolib.renderer.GeoEntityRenderer)client.getEntityRenderDispatcher().getRenderer(entity);
+            var state = new net.minecraft.client.renderer.entity.state.EntityRenderState();
+            var model = renderer.getGeoModel();
+            for (int i = 0; i < 5; i++) entity.setItemSlot(com.yuriscat.echowarrior.item.EchoGear.SLOTS[i], new net.minecraft.world.item.ItemStack(items.get(i)));
+            Identifier previous = null;
+            for (int look = 0; look < 3; look++) {
+                entity.previewLook(look);
+                renderer.captureDefaultRenderState(entity, null, state, 0);
+                Identifier texture = model.getTextureResource(state);
+                check(!texture.equals(previous), "gear style switch " + hero + "/" + look);
+                if (look == 2) check(texture.getPath().endsWith(hero.id() + "_echo.png"), "hidden gear " + hero);
+                else {
+                    check(texture.getPath().startsWith("dynamic/gear/"), "gear texture " + hero);
+                    var dyn = (net.minecraft.client.renderer.texture.DynamicTexture)client.getTextureManager().getTexture(texture);
+                    check(dyn.getPixels() != null && dyn.getPixels().getWidth() == 128, "uploaded gear " + hero);
+                }
+                previous = texture;
+            }
+        }
+        EchoWarrior.LOGGER.info("SUMMONER GEAR CLIENT SELFTEST PASSED heroes=6 textures=12 hidden=6 referenceDyes=3");
+    }
+
+    private static void checkReferenceDye(String name, int main, int accent) {
+        var path = EchoWarrior.id("textures/item/" + name + "_accessory.png");
+        try (var input = Minecraft.getInstance().getResourceManager().open(path);
+             var image = com.mojang.blaze3d.platform.NativeImage.read(input)) {
+            int w = image.getWidth(), h = image.getHeight();
+            int[] pixels = new int[w * h];
+            for (int i = 0; i < pixels.length; i++) pixels[i] = image.getPixel(i % w, i / w);
+            check(new EchoDye.Palette(main, accent).equals(EchoDye.extract(pixels, w, h)), "original preview palette " + name);
+        } catch (java.io.IOException error) {
+            throw new IllegalStateException("Missing reference icon " + name, error);
+        }
+    }
+
+    private static void checkSavedLayoutOffsets() {
+        var layout = com.yuriscat.echowarrior.layout.SummonerLayout.get();
+        var saved = layout.snapshot();
+        try {
+            // A new profile skips setOffset. Loading a saved zero must produce the same coordinates.
+            for (var part : com.yuriscat.echowarrior.layout.SummonerLayout.Element.values()) {
+                layout.setOffset(part, 0, 0);
+                check(layout.offsetX(part) == 0 && layout.offsetY(part) == 0, "saved zero offset for " + part);
+                layout.setOffset(part, 1000, 0);
+                check(part.baseX + layout.offsetX(part) + part.width == 261, "v7 right bound for " + part);
+                layout.setOffset(part, -1000, 0);
+                check(part.baseX + layout.offsetX(part) == 20, "v7 left bound for " + part);
+            }
+        } finally {
+            layout.restore(saved);
+        }
+    }
+
+    private static void checkEquipmentScreen() {
+        checkSavedLayoutOffsets();
+        var client = Minecraft.getInstance();
+        var stack = new net.minecraft.world.item.ItemStack(com.yuriscat.echowarrior.ModItems.TEST_ECHO_SUMMONER);
+        var relic = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
+                EchoWarrior.id("roman_legionary_relic")));
+        com.yuriscat.echowarrior.item.EchoRelicState.ensureInitialized(relic, net.minecraft.util.RandomSource.create(29), 0);
+        com.yuriscat.echowarrior.item.EchoIdentity.rename(relic, "小猫 Echo");
+        com.yuriscat.echowarrior.item.TestEchoSummonerItem.setRelicStack(stack, relic);
+        var menu = new com.yuriscat.echowarrior.menu.SummonerMenu(99, client.player.getInventory(), 0, stack);
+        check(menu.getSlot(8).x == 6 && menu.getSlot(8).y == 20 && menu.getSlot(12).y == 94
+                  && menu.getSlot(13).x == 28 && menu.getSlot(6).x == 199 && menu.getSlot(7).x == 237,
+                "v7 20px shift, fuel, relic and new slots");
+        var screen = new SummonerPreviewScreen(menu, client.player.getInventory(), Component.empty());
+        try {
+            var sync = menu.getClass().getDeclaredField("relicSyncToken");
+            sync.setAccessible(true);
+            ((net.minecraft.world.inventory.DataSlot)sync.get(menu)).set(com.yuriscat.echowarrior.menu.SummonerMenu.relicSyncToken(relic));
+            var mask = menu.getClass().getDeclaredField("traitMaskLow");
+            mask.setAccessible(true);
+            var editor = screen.getClass().getDeclaredField("nameEditor");
+            editor.setAccessible(true);
+            screen.init(401, 251);
+            for (int traits = 2; traits <= 4; traits++) {
+                ((net.minecraft.world.inventory.DataSlot)mask.get(menu)).set((1 << traits) - 1);
+                int editX = 70 + 188 - traits * 11 - 4 - 9;
+                var event = new net.minecraft.client.input.MouseButtonEvent(editX + 2, 25 + 10,
+                        new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
+                screen.mouseClicked(event, false);
+                screen.mouseReleased(event);
+                var input = (net.minecraft.client.gui.components.EditBox)editor.get(screen);
+                check(input.isFocused() && input.getValue().equals("小猫 Echo"), "edit rect for " + traits + " traits");
+                screen.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0));
+                check(!input.isFocused(), "Esc cancels");
+            }
+            menu.summonerContainer().setItem(12, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOW));
+            var display = new net.minecraft.client.renderer.state.gui.GuiRenderState();
+            var graphics = new net.minecraft.client.gui.GuiGraphicsExtractor(client, display, 88, 121);
+            screen.extractRenderStateWithTooltipAndSubtitles(graphics, 88, 121, 0);
+            var warning = screen.getClass().getDeclaredField("warningOpacity");
+            warning.setAccessible(true);
+            check(warning.getFloat(screen) == 1, "bow on melee warning");
+            menu.summonerContainer().setItem(12, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+            screen.extractRenderStateWithTooltipAndSubtitles(new net.minecraft.client.gui.GuiGraphicsExtractor(client,
+                    new net.minecraft.client.renderer.state.gui.GuiRenderState(), 0, 0), 0, 0, 0);
+            check(warning.getFloat(screen) == 0, "warning clears on replacement");
+            EchoWarrior.LOGGER.info("SUMMONER SCREEN SELFTEST PASSED shift=20 traits=2,3,4 edit=true escape=true warning=true");
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Summoner screen fixture", error);
+        }
     }
 
     private static void checkVikingPresentation() {

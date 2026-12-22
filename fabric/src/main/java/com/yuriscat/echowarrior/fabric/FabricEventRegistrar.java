@@ -9,7 +9,6 @@ import com.yuriscat.echowarrior.entity.EchoCombatEvents;
 import com.yuriscat.echowarrior.item.EchoAccessorySystem;
 import com.yuriscat.echowarrior.item.EchoTalentSystem;
 import com.yuriscat.echowarrior.knowledge.KnowledgeLootSystem;
-import com.yuriscat.echowarrior.progress.EchoExperienceSystem;
 import com.yuriscat.echowarrior.recycler.RecyclerSystem;
 import com.yuriscat.echowarrior.world.BattlefieldSystem;
 import com.yuriscat.echowarrior.world.EchoCompassSystem;
@@ -61,20 +60,13 @@ final class FabricEventRegistrar {
 			CreativeSummonerDestroyTracker.clearPlayer(handler.getPlayer().getUUID());
 			EchoCombatEvents.clearPersistentCombatEffects(handler.getPlayer());
 		});
-		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
-				EchoCombatEvents.allowDamage(entity, source, amount)
-						&& EchoAccessorySystem.allowDamage(entity, source, amount));
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(EchoAccessorySystem::allowDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, baseDamageTaken, damageTaken, blocked) -> {
-			EchoExperienceSystem.afterDamage(victim, source, baseDamageTaken, damageTaken, blocked);
 			EchoCombatEvents.afterDamage(victim, source, baseDamageTaken, damageTaken, blocked);
 			EchoAccessorySystem.afterDamage(victim, source, baseDamageTaken, damageTaken, blocked);
 			EchoTalentSystem.afterDamage(victim, source, baseDamageTaken, damageTaken, blocked);
 		});
-		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-			EchoExperienceSystem.afterDeath(entity, source);
-			EchoBindingSystem.onLivingDeath(entity);
-			EchoTalentSystem.afterDeath(entity, source);
-		});
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> EchoBindingSystem.onLivingDeath(entity));
 		ServerChunkEvents.CHUNK_GENERATE.register((level, chunk) -> BattlefieldSystem.noteChunk(level, chunk, true));
 		ServerChunkEvents.CHUNK_LOAD.register(BattlefieldSystem::noteChunk);
 		ServerChunkEvents.CHUNK_UNLOAD.register(BattlefieldSystem::forgetChunk);

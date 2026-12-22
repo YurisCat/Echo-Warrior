@@ -25,6 +25,9 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import com.yuriscat.echowarrior.item.EchoGearConfig;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
@@ -43,6 +46,17 @@ public final class EgyptianArcherArrowEntity1201 extends Arrow {
 			EgyptianArcherArrowEntity1201.class, EntityDataSerializers.BOOLEAN);
 
 	private final Set<UUID> hitEntities = new HashSet<>();
+	private ItemStack launchWeapon = ItemStack.EMPTY;
+	private int extraPierces;
+	private boolean hitEffectUsed;
+
+	void setEchoWeapon(ItemStack bow) {
+		if (bow.isEmpty()) return;
+		launchWeapon = bow.copy();
+		extraPierces = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.PIERCING, launchWeapon);
+		if (EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FLAMING_ARROWS, launchWeapon) > 0)
+			setSecondsOnFire(100);
+	}
 	private UUID summonerUuid;
 	private long bindingGeneration;
     private int launchLevel = 1;
@@ -127,7 +141,7 @@ public final class EgyptianArcherArrowEntity1201 extends Arrow {
 		}
 		Entity ownerEntity = this.getOwner();
 		if (!allowsTarget(target)) return;
-		this.hitEntities.add(target.getUUID());
+		if (!this.hitEntities.add(target.getUUID())) return;
 		float damage = this.entityData.get(RAW_DAMAGE);
 		if (catGodBonusActive() && target.getMobType() == net.minecraft.world.entity.MobType.UNDEAD) damage *= 1.20F;
 		Entity causingEntity = ownerEntity == null ? this : ownerEntity;
@@ -140,12 +154,21 @@ public final class EgyptianArcherArrowEntity1201 extends Arrow {
 		}
 		DamageSource normalArrowSource = level.damageSources().arrow(this, causingEntity);
 		DamageSource actualSource = normalArrowSource;
+		int power = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.POWER_ARROWS, launchWeapon);
+		if (power > 0) damage += (float)((power * 0.5 + 0.5) * EchoGearConfig.get().weapon());
 		if (arrowMode() == EchoRelicState1201.EgyptianArrowMode.CONE) {
             damage *= (float)EchoSkillScaling1201.penetrationDamage(armorPenetration());
 			actualSource = ModDamageTypes1201.source(level, ModDamageTypes1201.ARMOR_PIERCING_ARROW, this, causingEntity);
 		}
 		boolean damaged = hitEntity.hurt(actualSource, damage);
 		if (damaged) {
+			if (!launchWeapon.isEmpty() && (!hitEffectUsed || !"balanced".equals(EchoGearConfig.get().weaponAreaEffectMode))) {
+				hitEffectUsed = true;
+				if (isOnFire() && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FLAMING_ARROWS, launchWeapon) > 0)
+					target.setSecondsOnFire(5);
+				int punch = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.PUNCH_ARROWS, launchWeapon);
+				if (punch > 0) target.knockback(punch * 0.6, -getDeltaMovement().x, -getDeltaMovement().z);
+			}
 			if (ownerEntity instanceof LivingEntity owner) owner.setLastHurtMob(target);
 			if (arrowMode() == EchoRelicState1201.EgyptianArrowMode.LEAF) {
 				if (ownerEntity instanceof EchoWarriorEntity1201 echo) EchoBleeding1201.apply(level, target, echo, false, this.entityData.get(RAW_DAMAGE));
@@ -157,9 +180,8 @@ public final class EgyptianArcherArrowEntity1201 extends Arrow {
 			}
 		}
 		this.playSound(SoundEvents.ARROW_HIT, 1.0F, 1.0F);
-		boolean continuePiercing = arrowMode() == EchoRelicState1201.EgyptianArrowMode.CONE
-				&& this.entityData.get(PIERCE_ON_HIT) && this.hitEntities.size() < 2;
-		if (!continuePiercing) this.discard();
+		int innate = arrowMode() == EchoRelicState1201.EgyptianArrowMode.CONE && this.entityData.get(PIERCE_ON_HIT) ? 1 : 0;
+		if (this.hitEntities.size() > innate + extraPierces) this.discard();
 	}
 
     private boolean allowsTarget(LivingEntity target) {
@@ -190,6 +212,12 @@ public final class EgyptianArcherArrowEntity1201 extends Arrow {
 	@Override
 	public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
+		if (!launchWeapon.isEmpty()) tag.put("EchoBow", launchWeapon.save(new net.minecraft.nbt.CompoundTag()));
+		tag.putInt("EchoExtraPierces", extraPierces);
+		tag.putBoolean("EchoHitEffectUsed", hitEffectUsed);
+		var hitList = new net.minecraft.nbt.ListTag();
+		for (UUID id : hitEntities) hitList.add(net.minecraft.nbt.NbtUtils.createUUID(id));
+		tag.put("EchoHitEntities", hitList);
 		tag.putInt("ArrowMode", this.entityData.get(ARROW_MODE));
 		tag.putFloat("RawDamage", this.entityData.get(RAW_DAMAGE));
 		tag.putBoolean("PierceOnHit", this.entityData.get(PIERCE_ON_HIT));
@@ -204,6 +232,14 @@ public final class EgyptianArcherArrowEntity1201 extends Arrow {
 	@Override
 	public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
+		launchWeapon = tag.contains("EchoBow") ? ItemStack.of(tag.getCompound("EchoBow")) : ItemStack.EMPTY;
+		extraPierces = Math.max(0, Math.min(255, tag.getInt("EchoExtraPierces")));
+		hitEffectUsed = tag.getBoolean("EchoHitEffectUsed");
+		hitEntities.clear();
+		for (var data : tag.getList("EchoHitEntities", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) {
+			if (data instanceof net.minecraft.nbt.IntArrayTag arr && arr.size() == 4)
+				hitEntities.add(net.minecraft.nbt.NbtUtils.loadUUID(data));
+		}
 		this.entityData.set(ARROW_MODE, tag.contains("ArrowMode") ? tag.getInt("ArrowMode") : 0);
 		this.entityData.set(RAW_DAMAGE, tag.contains("RawDamage") ? tag.getFloat("RawDamage") : 5.0F);
 		this.entityData.set(PIERCE_ON_HIT, tag.getBoolean("PierceOnHit"));

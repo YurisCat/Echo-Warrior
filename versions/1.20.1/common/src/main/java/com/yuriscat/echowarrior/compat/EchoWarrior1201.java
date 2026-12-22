@@ -37,6 +37,7 @@ public final class EchoWarrior1201 {
             SummonerStorageSelfTest1201.run(server);
             BindingAuthoritySelfTest1201.run(server);
             NetworkTransactionSelfTest1201.run(server);
+            com.yuriscat.echowarrior.config.TunerAuthoritySelfTest.run(server.overworld());
             com.yuriscat.echowarrior.compat.test.SummonerMenuSelfTest1201.run(server);
             com.yuriscat.echowarrior.compat.test.RelicEquipmentSelfTest1201.run(server);
             com.yuriscat.echowarrior.compat.test.CreativeInsertionSelfTest1201.run(server);

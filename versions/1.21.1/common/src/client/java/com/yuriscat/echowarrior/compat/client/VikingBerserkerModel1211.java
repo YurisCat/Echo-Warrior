@@ -20,12 +20,15 @@ public final class VikingBerserkerModel1211 extends GeoModel<VikingBerserkerEcho
             "geo/viking_berserker_echo.geo.json");
     private static final ResourceLocation TEXTURE = ModContent1211.id(
             "textures/entity/viking_berserker_echo.png");
+    private final EchoGearTextures gear = new EchoGearTextures(TEXTURE);
     private static final ResourceLocation ANIMATION = ModContent1211.id(
             "animations/viking_berserker_echo.animation.json");
     private final Map<Integer, VisualState> visualStates = new HashMap<>();
 
     @Override public ResourceLocation getModelResource(VikingBerserkerEchoEntity1211 entity) { return MODEL; }
-    @Override public ResourceLocation getTextureResource(VikingBerserkerEchoEntity1211 entity) { return entity.enraged() ? ENRAGED : TEXTURE; }
+    @Override public ResourceLocation getTextureResource(VikingBerserkerEchoEntity1211 entity) {
+        return gear.texture(entity, entity.gearLook(), entity.enraged() ? ENRAGED : TEXTURE);
+    }
     @Override public ResourceLocation getAnimationResource(VikingBerserkerEchoEntity1211 entity) { return ANIMATION; }
 
     @Override

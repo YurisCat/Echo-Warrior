@@ -1,5 +1,11 @@
 package com.yuriscat.echowarrior.menu;
 
+import com.yuriscat.echowarrior.item.EchoGear;
+import com.yuriscat.echowarrior.item.EchoGearConfig;
+import com.yuriscat.echowarrior.item.EchoIdentity;
+import com.yuriscat.echowarrior.item.EchoTalentSystem;
+import com.yuriscat.echowarrior.entity.EgyptianArcherEchoEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import com.yuriscat.echowarrior.ModMenus;
 import com.yuriscat.echowarrior.binding.EchoBindingSavedData;
 import com.yuriscat.echowarrior.binding.EchoBindingSystem;
@@ -33,7 +39,10 @@ public final class SummonerMenu extends AbstractContainerMenu {
 	public static final int MODULE_SLOT_COUNT = 6;
 	public static final int FUEL_SLOT = 6;
 	public static final int RELIC_SLOT = 7;
-	public static final int CUSTOM_SLOT_COUNT = 8;
+	public static final int CUSTOM_SLOT_COUNT = EchoGear.END;
+	public static final int BUTTON_NAME = 50, BUTTON_LOOK = 51;
+	private final DataSlot gearLook = DataSlot.standalone();
+	private final WideDataSlot[] gearPercent = {new WideDataSlot(), new WideDataSlot(), new WideDataSlot()};
 	public static final int BUTTON_SUMMON_OR_DISMISS = 0;
 	public static final int BUTTON_ACTIVITY_START = 10;
 	public static final int BUTTON_ALERT_START = 20;
@@ -54,6 +63,7 @@ public final class SummonerMenu extends AbstractContainerMenu {
 	public static final int ACTION_FUEL_SOUL_SAND = 12;
 	public static final int ACTION_LIMIT_REACHED = 13;
 	public static final int ACTION_STALE_STATE = 14;
+	public static final int ACTION_RESPAWN_WAIT = 15;
 	private static final int PLAYER_SLOT_START = CUSTOM_SLOT_COUNT;
 	private static final int PLAYER_SLOT_END = PLAYER_SLOT_START + Inventory.INVENTORY_SIZE;
 
@@ -72,14 +82,16 @@ public final class SummonerMenu extends AbstractContainerMenu {
 	private final WideDataSlot relicLevel = new WideDataSlot();
 	private final WideDataSlot relicExperience = new WideDataSlot();
 	private final WideDataSlot relicExperienceNeeded = new WideDataSlot();
-	private final WideDataSlot spiritHealth = new WideDataSlot();
-	private final WideDataSlot spiritMaximumHealth = new WideDataSlot();
-	private final WideDataSlot spiritAttackDamage = new WideDataSlot();
+	private final LongDataSlot spiritHealth = new LongDataSlot();
+	private final LongDataSlot spiritMaximumHealth = new LongDataSlot();
+	private final LongDataSlot spiritAttackDamage = new LongDataSlot();
 	private final DataSlot spiritAttackSpeed = DataSlot.standalone();
-	private final DataSlot spiritArmor = DataSlot.standalone();
-	private final DataSlot spiritMovement = DataSlot.standalone();
+	private final WideDataSlot spiritArmor = new WideDataSlot();
+	private final WideDataSlot spiritMovement = new WideDataSlot();
+	private final DataSlot alertRange = DataSlot.standalone();
 	private final DataSlot summonCostPercent = DataSlot.standalone();
-	private final DataSlot fuelAmount = DataSlot.standalone();
+	private final WideDataSlot fuelAmount = new WideDataSlot();
+	private final WideDataSlot respawnWait = new WideDataSlot();
 	private final DataSlot traitMaskLow = DataSlot.standalone();
 	private final DataSlot traitMaskHigh = DataSlot.standalone();
 	private final DataSlot biomeAffinity = DataSlot.standalone();
@@ -151,10 +163,11 @@ public final class SummonerMenu extends AbstractContainerMenu {
 		this.spiritMaximumHealth.register(this::addDataSlot);
 		this.spiritAttackDamage.register(this::addDataSlot);
 		this.addDataSlot(this.spiritAttackSpeed);
-		this.addDataSlot(this.spiritArmor);
-		this.addDataSlot(this.spiritMovement);
+		this.spiritArmor.register(this::addDataSlot);
+		this.spiritMovement.register(this::addDataSlot);
 		this.addDataSlot(this.summonCostPercent);
-		this.addDataSlot(this.fuelAmount);
+		this.fuelAmount.register(this::addDataSlot);
+		this.respawnWait.register(this::addDataSlot);
 		this.addDataSlot(this.traitMaskLow);
 		this.addDataSlot(this.traitMaskHigh);
 		this.addDataSlot(this.biomeAffinity);
@@ -199,6 +212,16 @@ public final class SummonerMenu extends AbstractContainerMenu {
 				layoutY(Element.RELIC_SLOT, BOTTOM_SLOT_Y)
 		));
 
+		for (int i = 0; i < EchoGear.SLOTS.length; i++) {
+			int index = EchoGear.START + i;
+			addSlot(new Slot(summonerContainer, index, 6, EchoGear.SLOT_Y[i]) {
+				@Override public boolean mayPlace(ItemStack item) { return EchoGear.slot(item) == index; }
+				@Override public int getMaxStackSize() { return 1; }
+			});
+		}
+		addDataSlot(gearLook);
+		addDataSlot(alertRange);
+		for (WideDataSlot value : gearPercent) value.register(this::addDataSlot);
 		addPlayerInventorySlots(playerInventory);
 		if (this.owner instanceof ServerPlayer serverPlayer) {
 			refreshServerData(serverPlayer);
@@ -293,6 +316,7 @@ public final class SummonerMenu extends AbstractContainerMenu {
 	@Override
 	public void broadcastChanges() {
 		if (this.owner instanceof ServerPlayer serverPlayer) {
+			reloadAuthoritativeStateIfChanged(serverPlayer, false);
 			tickFuelConversion(serverPlayer);
 			refreshServerData(serverPlayer);
 		}
@@ -302,6 +326,11 @@ public final class SummonerMenu extends AbstractContainerMenu {
 	private void refreshServerData(ServerPlayer serverPlayer) {
 		reloadAuthoritativeStateIfChanged(serverPlayer, false);
 		ItemStack summoner = currentSummonerStack();
+		var config = EchoGearConfig.get();
+		gearLook.set(EchoIdentity.look(summoner));
+		gearPercent[0].set(Float.floatToIntBits((float)config.armorInheritance));
+		gearPercent[1].set(Float.floatToIntBits((float)config.weaponDamageInheritance));
+		gearPercent[2].set(Float.floatToIntBits((float)config.weaponSpeedInheritance));
 		var spirit = summoner.isEmpty() ? null : TestEchoSummonerItem.findBoundSpirit(serverPlayer.level(), summoner);
 		EchoBindingSavedData.Binding binding = this.summonerId == null ? null
 				: EchoBindingSystem.binding(serverPlayer.level(), this.summonerId);
@@ -310,17 +339,22 @@ public final class SummonerMenu extends AbstractContainerMenu {
 		if (relic.getItem() instanceof EchoRelicItem) {
 			EchoRelicState.ensureInitialized(relic, serverPlayer.getRandom(), serverPlayer.level().getGameTime());
 			int level = EchoRelicProgress.level(relic);
-			int maximumHealth = (int)Math.round(Math.max(1.0, EchoRelicState.maximumHealth(relic)
+			var weapon = summonerContainer.getItem(EchoGear.WEAPON);
+			boolean archer = EchoGear.archer(EchoHeroType.fromRelic(relic));
+			double gearDamage = EchoGear.damage(weapon, archer, EchoRelicState.attackDamage(relic))
+					+ EchoGear.armorBonus(summonerContainer, Attributes.ATTACK_DAMAGE, EchoRelicState.attackDamage(relic));
+			long maximumHealth = Math.round(Math.max(1.0, EchoRelicState.maximumHealth(relic)
+					+ EchoGear.armorBonus(summonerContainer, Attributes.MAX_HEALTH, EchoRelicState.maximumHealth(relic))
 					+ EchoAccessorySystem.maximumHealthBonus(this.summonerContainer, EchoRelicState.maximumHealth(relic))) * 10.0);
 			this.relicLevel.set(level);
 			this.relicExperience.set(EchoRelicProgress.experience(relic));
 			this.relicExperienceNeeded.set(EchoRelicProgress.experienceNeeded(level));
 			this.spiritMaximumHealth.set(maximumHealth);
-			this.spiritAttackDamage.set((int)Math.round(Math.max(0.0, EchoRelicState.attackDamage(relic)
+			this.spiritAttackDamage.set(Math.round(Math.max(0.0, EchoRelicState.attackDamage(relic) + gearDamage
 					+ EchoAccessorySystem.attackBonus(this.summonerContainer, EchoRelicState.attackDamage(relic))) * 10.0));
-			this.spiritHealth.set(spirit != null ? Math.round(spirit.livingEntity().getHealth() * 10.0F)
+			this.spiritHealth.set(spirit != null ? Math.round(spirit.livingEntity().getHealth() * 10.0)
 					: binding != null && binding.active() && binding.snapshot().health() > 0.0F
-							? Math.round(Math.min(maximumHealth / 10.0F, binding.snapshot().health()) * 10.0F)
+							? Math.round(Math.min(maximumHealth / 10.0, binding.snapshot().health()) * 10.0)
 							: maximumHealth);
 			EchoHeroType currentHero = EchoHeroType.fromRelic(relic);
 			var viking = spirit instanceof VikingBerserkerEchoEntity v ? v : null;
@@ -331,10 +365,19 @@ public final class SummonerMenu extends AbstractContainerMenu {
 				else if (binding != null && binding.active()) status = SkillStatus.fromSnapshot(binding.snapshot().migrationState(), now);
 			}
 			setVikingSkillStatus(status);
-			this.spiritAttackSpeed.set(Math.round(EchoRelicState.attackSpeedPercent(relic) * (viking == null ? 1F : viking.attackSpeedMultiplier())));
+			int interval = spirit instanceof EgyptianArcherEchoEntity ranged ? ranged.rangedAttackInterval()
+					: EchoTalentSystem.attackIntervalTicks(relic, EchoGear.speed(weapon),
+							spirit != null && spirit.livingEntity().getHealth() >= spirit.livingEntity().getMaxHealth());
+			if (currentHero == EchoHeroType.VIKING_BERSERKER)
+				interval = Math.max(8, Math.round(interval / (viking == null ? 1F : viking.attackSpeedMultiplier())));
+			this.spiritAttackSpeed.set(Math.round(2000F / interval));
 			this.spiritArmor.set((int)Math.round(Math.max(0.0, EchoRelicState.armor(relic)
+					+ EchoGear.armorBonus(summonerContainer, Attributes.ARMOR, EchoRelicState.armor(relic))
 					+ EchoAccessorySystem.armorBonus(this.summonerContainer)) * 10.0));
-			this.spiritMovement.set((int)Math.round(EchoRelicState.movementPercent(relic)
+			double movement = EchoRelicState.movementSpeed(relic);
+			double extraMovement = EchoGear.armorBonus(summonerContainer, Attributes.MOVEMENT_SPEED, movement);
+			this.spiritMovement.set((int)Math.round(EchoRelicState.movementPercentExact(relic)
+					* (movement > 0 ? Math.max(0, 1 + extraMovement / movement) : 1)
 					* EchoAccessorySystem.movementMultiplier(this.summonerContainer)));
 			this.summonCostPercent.set(SummonerFuel.costPercent(relic, this.summonerContainer.getItems()));
 			int mask = EchoRelicState.traitMask(relic);
@@ -346,9 +389,10 @@ public final class SummonerMenu extends AbstractContainerMenu {
 			this.alertMode.set(EchoRelicState.alertMode(relic).ordinal());
         this.assistMode.set(EchoRelicState.assistMode(relic).ordinal());
         this.skillAttackSnapshot.set(Float.floatToIntBits((float)(spirit != null ? spirit.skillTooltipAttackDamage()
-                : Math.max(0.0, EchoRelicState.attackDamage(relic) + EchoAccessorySystem.attackBonus(this.summonerContainer, EchoRelicState.attackDamage(relic))))));
+                : Math.max(0.0, EchoRelicState.attackDamage(relic) + gearDamage + EchoAccessorySystem.attackBonus(this.summonerContainer, EchoRelicState.attackDamage(relic))))));
 			this.enabledSkills.set(EchoRelicState.enabledSkills(relic));
 			this.heroType.set(currentHero.ordinal());
+			alertRange.set((int)Math.round(EchoAccessorySystem.proactiveRange(summonerContainer, currentHero.baseSight(), isWaiting())));
 			this.skillCount.set(currentHero.skillCount());
 			this.egyptianArrowMode.set(EchoRelicState.egyptianArrowMode(relic).ordinal());
 			this.shieldCharges.set(EchoRelicState.activeSkillCharges(relic, serverPlayer.level().getGameTime()));
@@ -373,6 +417,7 @@ public final class SummonerMenu extends AbstractContainerMenu {
 			this.spiritAttackDamage.set(0);
 			this.spiritAttackSpeed.set(0);
 			this.spiritArmor.set(0);
+			alertRange.set(0);
 			this.spiritMovement.set(0);
 			this.summonCostPercent.set(100);
 			this.traitMaskLow.set(0);
@@ -396,6 +441,7 @@ public final class SummonerMenu extends AbstractContainerMenu {
 			setVikingSkillStatus(SkillStatus.IDLE);
 		}
 		this.fuelAmount.set(summoner.isEmpty() ? 0 : SummonerFuel.amount(summoner));
+		this.respawnWait.set(EchoBindingSystem.respawnWait(relic, serverPlayer.level().getGameTime()));
 	}
 
 	private void tickFuelConversion(ServerPlayer player) {
@@ -405,7 +451,7 @@ public final class SummonerMenu extends AbstractContainerMenu {
 		ItemStack summoner = currentSummonerStack();
 		ItemStack input = this.summonerContainer.getItem(FUEL_SLOT);
 		int value = SummonerFuel.value(input);
-		if (summoner.isEmpty() || value <= 0 || SummonerFuel.amount(summoner) + value > SummonerFuel.CAPACITY) {
+		if (summoner.isEmpty() || value <= 0 || SummonerFuel.amount(summoner) + value > SummonerFuel.capacity()) {
 			return;
 		}
 		boolean soulSand = input.is(net.minecraft.world.item.Items.SOUL_SAND)
@@ -431,6 +477,13 @@ public final class SummonerMenu extends AbstractContainerMenu {
 		ItemStack relic = this.summonerContainer.getItem(RELIC_SLOT);
 		if (!isRelic(relic)) {
 			reportAction(ACTION_NO_RELIC);
+			return true;
+		}
+		if (buttonId == BUTTON_LOOK || buttonId == BUTTON_NAME) {
+			if (buttonId == BUTTON_LOOK) EchoIdentity.setLook(summoner, (EchoIdentity.look(summoner) + 1) % 3);
+			else EchoIdentity.toggle(relic);
+			this.summonerContainer.setChanged();
+			broadcastChanges();
 			return true;
 		}
 		if (buttonId >= BUTTON_ACTIVITY_START && buttonId < BUTTON_ACTIVITY_START + 3) {
@@ -514,8 +567,20 @@ public final class SummonerMenu extends AbstractContainerMenu {
 			case NOT_ENOUGH_FUEL -> reportAction(ACTION_NOT_ENOUGH_FUEL);
 			case NO_SAFE_POSITION -> reportAction(ACTION_NO_SAFE_POSITION);
 			case LIMIT_REACHED -> reportAction(ACTION_LIMIT_REACHED);
+			case COOLDOWN -> reportAction(ACTION_RESPAWN_WAIT);
 		}
 		return true;
+	}
+
+	public int gearLook() { return gearLook.get(); }
+	public float gearPercent(int index) { return Float.intBitsToFloat(gearPercent[index].get()); }
+
+	public void rename(ServerPlayer player, String id, String text) {
+		if (player != owner || !stillValid(player) || id.isEmpty() || !reloadAuthoritativeStateIfChanged(player, true)) return;
+		ItemStack relic = summonerContainer.getItem(RELIC_SLOT);
+		if (!id.equals(relicIdentity(relic)) || !EchoIdentity.rename(relic, text)) return;
+		summonerContainer.setChanged();
+		broadcastChanges();
 	}
 
 	private void reportAction(int action) {
@@ -585,6 +650,9 @@ public final class SummonerMenu extends AbstractContainerMenu {
 			if (!this.moveItemStackTo(stack, RELIC_SLOT, RELIC_SLOT + 1, false)) {
 				return ItemStack.EMPTY;
 			}
+		} else if (EchoGear.slot(stack) >= 0) {
+			int dest = EchoGear.slot(stack);
+			if (slots.get(dest).hasItem() || !moveItemStackTo(stack, dest, dest + 1, false)) return ItemStack.EMPTY;
 		} else if (!this.moveItemStackTo(stack, 0, MODULE_SLOT_COUNT, false)) {
 			return ItemStack.EMPTY;
 		}
@@ -611,7 +679,9 @@ public final class SummonerMenu extends AbstractContainerMenu {
 
 	@Override
 	public void removed(Player player) {
-		saveContents();
+		// Slot changes have already been committed synchronously. The entity may have used
+		// durability since the last broadcast, so never push an old menu snapshot on close.
+		if (player instanceof ServerPlayer serverPlayer) reloadAuthoritativeStateIfChanged(serverPlayer, false);
 		super.removed(player);
 	}
 
@@ -647,6 +717,8 @@ public final class SummonerMenu extends AbstractContainerMenu {
 		if (isRelic(carried)) {
 			return insertIntoMenuSlot(RELIC_SLOT, carried, 1);
 		}
+		int gear = EchoGear.slot(carried);
+		if (gear >= 0) return insertIntoMenuSlot(gear, carried, 1);
 		if (EchoSummonerAccessory.isAccessory(carried)) {
 			for (int moduleSlot = 0; moduleSlot < MODULE_SLOT_COUNT; moduleSlot++) {
 				if (insertIntoMenuSlot(moduleSlot, carried, 1)) {
@@ -695,33 +767,36 @@ public final class SummonerMenu extends AbstractContainerMenu {
 		return this.relicExperienceNeeded.get();
 	}
 
-	public int spiritHealth() {
+	public long spiritHealth() {
 		return this.spiritHealth.get();
 	}
 
-	public int spiritMaximumHealth() {
+	public long spiritMaximumHealth() {
 		return this.spiritMaximumHealth.get();
 	}
 
-	public int spiritAttackDamage() {
+	public long spiritAttackDamage() {
 		return this.spiritAttackDamage.get();
 	}
 
 	public int spiritAttackSpeed() { return this.spiritAttackSpeed.get(); }
 	public int spiritArmor() { return this.spiritArmor.get(); }
 	public int spiritMovement() { return this.spiritMovement.get(); }
-	public int spiritAlertRange() {
-		int base = baseAlertRange();
-		return (int)Math.round(EchoAccessorySystem.proactiveRange(this.summonerContainer, base, false));
+	public int spiritAlertRange() { return alertRange.get(); }
+	// Compare the displayed values with the unequipped relic. The client may have different local settings.
+	public double maximumHealthChange() { return spiritMaximumHealth() - Math.round(EchoRelicState.maximumHealth(relicStackForProgress()) * 10); }
+	public double attackDamageChange() { return spiritAttackDamage() - Math.round(EchoRelicState.attackDamage(relicStackForProgress()) * 10); }
+	public double armorChange() { return spiritArmor() - Math.round(EchoRelicState.armor(relicStackForProgress()) * 10); }
+	public double movementChange() { return spiritMovement() - EchoRelicState.movementPercent(relicStackForProgress()); }
+	public double attackSpeedChange() { return spiritAttackSpeed() - Math.round(2000F / EchoRelicState.attackIntervalTicks(relicStackForProgress())); }
+	public double accessoryAlertRangeChange() {
+		double base = EchoHeroType.fromRelic(relicStackForProgress()).baseSight();
+		return spiritAlertRange() - Math.round(Math.min(base, isWaiting() ? 8.0 : 32.0));
 	}
-	public double accessoryMaximumHealthChange() { return EchoAccessorySystem.maximumHealthBonus(this.summonerContainer, EchoRelicState.maximumHealth(this.summonerContainer.getItem(7))); }
-	public double accessoryAttackDamageChange() { return EchoAccessorySystem.attackBonus(this.summonerContainer, EchoRelicState.attackDamage(this.summonerContainer.getItem(7))); }
-	public double accessoryArmorChange() { return EchoAccessorySystem.armorBonus(this.summonerContainer); }
-	public double accessoryMovementChange() { return EchoAccessorySystem.movementMultiplier(this.summonerContainer) - 1.0; }
-	public double accessoryAlertRangeChange() { return spiritAlertRange() - baseAlertRange(); }
-	private int baseAlertRange() { return this.heroType.get() == EchoHeroType.EGYPTIAN_ARCHER.ordinal() ? 24 : 16; }
+	private boolean isWaiting() { return activityMode() == EchoRelicState.ActivityMode.WAIT.ordinal(); }
 	public int summonCostPercent() { return this.summonCostPercent.get(); }
 	public int fuelAmount() { return this.fuelAmount.get(); }
+	public int respawnWait() { return this.respawnWait.get(); }
 	public int traitMask() {
 		return this.traitMaskLow.get() & 0xFFFF | (this.traitMaskHigh.get() & 0xFFFF) << 16;
 	}

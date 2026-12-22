@@ -5,6 +5,7 @@ import com.yuriscat.echowarrior.item.VikingAccessoryCombat;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.yuriscat.echowarrior.item.EchoTalentSystem;
+import com.yuriscat.echowarrior.progress.EchoExperienceSystem;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,6 +16,9 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.yuriscat.echowarrior.entity.EchoAssistPolicy;
+import com.yuriscat.echowarrior.entity.EchoCombatState;
+import com.yuriscat.echowarrior.entity.EchoPvp;
+import com.yuriscat.echowarrior.entity.EchoWarriorEntity;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityAccessoryMixin {
@@ -22,7 +26,13 @@ public abstract class LivingEntityAccessoryMixin {
 	@WrapOperation(method = "hurtServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)V"))
 	private void echoWarrior$afterHealthLoss(LivingEntity victim, ServerLevel level, DamageSource source, float amount, Operation<Void> original) {
 		float before = victim.getHealth();
+		float absorption = victim.getAbsorptionAmount();
 		original.call(victim, level, source, amount);
+		if (victim.getHealth() < before || victim.getAbsorptionAmount() < absorption) {
+			if (victim instanceof EchoWarriorEntity) EchoCombatState.of(victim).markCombat(victim.tickCount);
+			EchoPvp.record(victim, source);
+			EchoExperienceSystem.recordDamage(victim, source);
+		}
 		if (victim.getHealth() < before) VikingAccessoryCombat.afterHealthLoss(level, victim, source);
 	}
 

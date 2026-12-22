@@ -65,6 +65,9 @@ public final class EchoWarrior1201Forge {
         event.register(Registries.ENTITY_TYPE, helper -> ModContent1201.entities().forEach(helper::register));
         event.register(Registries.PARTICLE_TYPE, helper -> com.yuriscat.echowarrior.compat.ModParticles1201.register(helper::register));
         event.register(Registries.SOUND_EVENT, helper -> helper.register(ModContent1201.id("viking_hammer_arc"), com.yuriscat.echowarrior.compat.ModSounds1201.VIKING_HAMMER_ARC));
+        event.register(Registries.SOUND_EVENT, helper -> {
+            for (var sound : com.yuriscat.echowarrior.ModSounds.Tuner.values()) helper.register(sound.id(), sound.event());
+        });
         event.register(Registries.MOB_EFFECT, helper -> {
             com.yuriscat.echowarrior.compat.ModEffects1201.effects().forEach(helper::register);
             com.yuriscat.echowarrior.compat.ModEffects1201.bindHolders();

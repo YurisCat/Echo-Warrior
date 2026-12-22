@@ -55,6 +55,21 @@ public final class PetCollarJointSelfTest1201 {
             double baseMaximum = living.getMaxHealth();
             equip(player, living, "health_boost", 2);
             check(close(living.getMaxHealth(), baseMaximum + 20), "actual equipped health modifier");
+            // Pet Home's release confirmation is two real interactions. Stable jars may have no bell.
+            var bell = BuiltInRegistries.ITEM.stream().filter(item ->
+                    BuiltInRegistries.ITEM.getKey(item).toString().equals("pet_home:freedom_bell")).findFirst();
+            if (bell.isPresent()) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(bell.get()));
+                interact(player, living);
+                interact(player, living);
+                check(player.getMainHandItem().is(bell.get()) && binding.active() && !living.isRemoved()
+                        && player.getUUID().equals(PetCollarCompat1201.ownerId(living))
+                        && close(living.getMaxHealth(), baseMaximum + 20),
+                        "double release cannot consume the bell, clear the collar, or break Echo ownership");
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                org.slf4j.LoggerFactory.getLogger("echo_warrior").info(
+                        "[PetCollarFreedomBellSelfTest] PASS double-use preserved item, owner and collar");
+            }
             check(!binding.relic().getOrCreateTag().getCompound(PetCollarCompat1201.KEY)
                     .getCompound(modId()).contains("CollarSwapCooldown"),
                     "write-only upstream marker must not become an ever-extending relic deadline");
@@ -171,12 +186,21 @@ public final class PetCollarJointSelfTest1201 {
                         e -> ItemStack.matches(e.getItem(), originalLegacy)).size() == beforeReturned + 1,
                         "legacy net projectile returns its stored item exactly once");
             } catch (ClassNotFoundException domesticationOnly) { /* original mod has no capture net */ }
-            var oreTag = net.minecraft.tags.TagKey.create(Registries.BLOCK, new ResourceLocation(modId().equals("pet_home") ? "pet_home" : "forge", "ores"));
+            // Pet Home's split Forge implementation reads Tags.Blocks.ORES directly. The
+            // original Forge build and both Fabric builds still read their own pet_home tag.
+            String oreNamespace = "forge";
+            if (modId().equals("pet_home")) {
+                try { Class.forName(utility.getPackageName() + ".PetEnchantmentBehaviorUtils", false, utility.getClassLoader()); }
+                catch (ClassNotFoundException original) { oreNamespace = "pet_home"; }
+            }
+            var oreTag = net.minecraft.tags.TagKey.create(Registries.BLOCK, new ResourceLocation(oreNamespace, "ores"));
             check(net.minecraft.world.level.block.Blocks.IRON_ORE.defaultBlockState().is(oreTag),
                     "ore scenting resolves actual iron ore tag across loaders");
             var ordinary = net.minecraft.world.entity.EntityType.WOLF.create(level);
             check(ordinary != null, "ordinary wolf fixture");
             try {
+                if (bell.isPresent()) check(!PetCollarCompat1201.rejectInteraction(player, ordinary, new ItemStack(bell.get())),
+                        "ordinary pets keep their freedom bell interaction");
                 utility.getMethod("setPetBedPos", LivingEntity.class, net.minecraft.core.BlockPos.class)
                         .invoke(null, ordinary, living.blockPosition());
                 check(living.blockPosition().equals(utility.getMethod("getPetBedPos", LivingEntity.class).invoke(null, ordinary)),
@@ -221,10 +245,15 @@ public final class PetCollarJointSelfTest1201 {
         }
     }
 
+    private static Class<?> petWorldData(String prefix) throws ClassNotFoundException {
+        try { return Class.forName(prefix + "PHWorldData"); }
+        catch (ClassNotFoundException legacy) { return Class.forName(prefix + "DIWorldData"); }
+    }
+
     @SuppressWarnings("unchecked")
     private static void verifyRequests(ServerPlayer player) throws ReflectiveOperationException {
         String prefix = modId().equals("pet_home") ? "com.github.yzqdev.pethome.server.misc." : "com.github.alexthe668.domesticationinnovation.server.misc.";
-        Class<?> worldType = Class.forName(prefix + "DIWorldData");
+        Class<?> worldType = petWorldData(prefix);
         Object world = worldType.getMethod("get", net.minecraft.world.level.Level.class).invoke(null, player.level());
         for (boolean lantern : new boolean[]{false, true}) {
             Class<?> requestType = Class.forName(prefix + (lantern ? "LanternRequest" : "RespawnRequest"));
@@ -267,6 +296,13 @@ public final class PetCollarJointSelfTest1201 {
         throw new NoSuchMethodException("Known lantern request constructor");
     }
 
+    private static void recall(java.lang.reflect.Method method, ServerPlayer player, Object record,
+                               boolean feedback, boolean expected) throws ReflectiveOperationException {
+        if (method.getParameterCount() == 2) method.invoke(null, player, record);
+        else check(Boolean.valueOf(expected).equals(method.invoke(null, player, record, feedback)),
+                "compass counts only successful summons, feedback=" + feedback);
+    }
+
     private static void verifyCompass(MinecraftServer server, ServerPlayer player,
             EchoBindingSavedData1201.Binding binding, ItemStack summoner) throws ReflectiveOperationException {
         Class<?> tracker;
@@ -277,38 +313,48 @@ public final class PetCollarJointSelfTest1201 {
         var storage = Class.forName("com.github.yzqdev.pethome.server.entity.CitadelEntityData");
         var data = (net.minecraft.nbt.CompoundTag)storage.getMethod("getCitadelTag", LivingEntity.class).invoke(null, living);
         UUID id = UUID.fromString(data.getString("PetId"));
-        var worldType = Class.forName("com.github.yzqdev.pethome.server.misc.DIWorldData");
+        var worldType = petWorldData("com.github.yzqdev.pethome.server.misc.");
         Object world = worldType.getMethod("get", net.minecraft.world.level.Level.class).invoke(null, player.serverLevel());
         Object record = worldType.getMethod("getPetRecord", UUID.class).invoke(world, id);
         check(record != null, "committed Echo has a real compass record");
         var teleporter = Class.forName("com.github.yzqdev.pethome.server.misc.PetCompassTeleport");
-        var recall = teleporter.getDeclaredMethod("teleportPetToPlayer", ServerPlayer.class, record.getClass());
+        java.lang.reflect.Method recall;
+        try { recall = teleporter.getDeclaredMethod("teleportPetToPlayer", ServerPlayer.class, record.getClass(), boolean.class); }
+        catch (NoSuchMethodException legacy) {
+            recall = teleporter.getDeclaredMethod("teleportPetToPlayer", ServerPlayer.class, record.getClass());
+        }
         var locate = teleporter.getDeclaredMethod("teleportPlayerToPet", ServerPlayer.class, record.getClass());
         recall.setAccessible(true); locate.setAccessible(true);
         UUID entityId = binding.spiritId();
         int initialFuel = binding.fuel();
         var stranger = new ServerPlayer(server, player.serverLevel(), new com.mojang.authlib.GameProfile(UUID.randomUUID(), "CollarStranger"));
         stranger.connection = new Sink(server, stranger);
-        recall.invoke(null, stranger, record);
+        var ownership = Class.forName("com.github.yzqdev.pethome.server.entity.TameableUtils");
+        var same = ownership.getDeclaredMethod("hasSameOwnerAs", LivingEntity.class, net.minecraft.world.entity.Entity.class);
+        same.setAccessible(true);
+        check(Boolean.TRUE.equals(same.invoke(null, living, player))
+                && Boolean.TRUE.equals(same.invoke(null, player, living))
+                && Boolean.FALSE.equals(same.invoke(null, living, stranger)), "current controller comparison in both directions");
+        recall(recall, stranger, record, true, false);
         check(entityId.equals(binding.spiritId()) && binding.fuel() == initialFuel, "foreign compass caller cannot change Echo authority");
         record.getClass().getField("entityUuid").set(record, UUID.randomUUID().toString());
         var position = player.position();
         locate.invoke(null, player, record);
         check(player.position().equals(position), "stale compass location cannot teleport its owner");
-        recall.invoke(null, player, record);
+        recall(recall, player, record, true, true);
         check(entityId.equals(binding.spiritId()) && binding.fuel() == initialFuel, "compass recall uses live binding without charging twice");
         check(EchoBindingSystem1201.dismiss(server, binding.summonerId()), "compass dismissal");
         binding.setFuel(0);
-        recall.invoke(null, player, record);
+        recall(recall, player, record, false, false);
         check(!binding.active() && binding.fuel() == 0, "compass cannot bypass summon fuel");
         binding.setFuel(300);
-        recall.invoke(null, player, record);
+        recall(recall, player, record, false, true);
         check(binding.active() && binding.fuel() < 300 && !entityId.equals(binding.spiritId()), "compass uses native charged summon");
         living = EchoBindingSystem1201.findLoaded(server, binding.spiritId()).livingEntity();
         tracker.getMethod("updateRecord", LivingEntity.class).invoke(null, living);
         data = (net.minecraft.nbt.CompoundTag)storage.getMethod("getCitadelTag", LivingEntity.class).invoke(null, living);
         check(id.toString().equals(data.getString("PetId")), "compass identity survives entity recreation");
-        org.slf4j.LoggerFactory.getLogger("echo_warrior").info("[PetCollarCompassSelfTest] PASS stable-entry permission fuel stale-location native-recall");
+        org.slf4j.LoggerFactory.getLogger("echo_warrior").info("[PetCollarCompassSelfTest] PASS stable-entry permission fuel stale-location native-recall ownership=both-ways recall-args={}", recall.getParameterCount());
     }
 
     private static int collarDrops(LivingEntity entity, net.minecraft.world.item.Item item) {
@@ -363,22 +409,29 @@ public final class PetCollarJointSelfTest1201 {
                 : "com.github.alexthe666.citadel.server.entity.CitadelEntityData";
         String packetName = mod.equals("pet_home") ? "com.github.yzqdev.pethome.network.PropertiesMessage"
                 : "com.github.alexthe666.citadel.server.message.PropertiesMessage";
-        Class<?> packet = Class.forName(packetName);
+        Class<?> packet;
+        try { packet = Class.forName(packetName); }
+        catch (ClassNotFoundException split) {
+            if (!mod.equals("pet_home")) throw split;
+            packetName = "com.github.yzqdev.pethome.network.EntityDataTagUpdatePacket";
+            packet = Class.forName(packetName);
+        }
         Class<?> handler;
         try { handler = Class.forName(packetName + "$Handler"); }
         catch (ClassNotFoundException fabric) { handler = packet; }
         var handle = java.util.Arrays.stream(handler.getDeclaredMethods()).filter(m ->
-                (m.getName().equals("handleServer") || m.getName().equals("handle")) && m.getParameterCount() == 2)
+                (m.getName().equals("handleServer") || m.getName().equals("handle")
+                        || m.getName().equals("handleEntityTagUpdateFromClient")) && m.getParameterCount() == 2)
                 .findFirst().orElseThrow();
         handle.setAccessible(true);
-        Object context = rawPacketContext(handle.getParameterTypes()[1], player, server);
+        Object context = handle.getName().equals("handleEntityTagUpdateFromClient") ? player
+                : rawPacketContext(handle.getParameterTypes()[1], player, server);
         var getter = Class.forName(storageName).getMethod("getCitadelTag", LivingEntity.class);
         var before = ((net.minecraft.nbt.CompoundTag)getter.invoke(null, target)).copy();
         var forged = before.copy();
         forged.putInt("EchoCollarForgedPacket", 987654);
         String property = mod.equals("pet_home") ? "PetHomeTagUpdate" : "CitadelTagUpdate";
-        var constructor = packet.getConstructor(String.class, net.minecraft.nbt.CompoundTag.class, int.class);
-        handle.invoke(null, constructor.newInstance(property, forged, target.getId()), context);
+        sendTag(handle, packet, context, property, forged, target.getId());
         drainPacketTasks(server);
         check(before.equals(getter.invoke(null, target)), "owner raw packet cannot overwrite an Echo collar");
         var ordinary = net.minecraft.world.entity.EntityType.WOLF.create(player.level());
@@ -390,12 +443,26 @@ public final class PetCollarJointSelfTest1201 {
         try {
             var data = ((net.minecraft.nbt.CompoundTag)getter.invoke(null, ordinary)).copy();
             data.putInt("EchoOrdinaryPacketProbe", 123);
-            handle.invoke(null, constructor.newInstance(property, data, ordinary.getId()), context);
+            sendTag(handle, packet, context, property, data, ordinary.getId());
             drainPacketTasks(server);
             check(((net.minecraft.nbt.CompoundTag)getter.invoke(null, ordinary)).contains("EchoOrdinaryPacketProbe"),
                     "ordinary owned pet packet still reaches original handler");
         } finally { ordinary.discard(); }
         org.slf4j.LoggerFactory.getLogger("echo_warrior").info("[PetCollarPacketSelfTest] PASS echo=server-owned ordinary=passthrough");
+    }
+
+    private static void sendTag(java.lang.reflect.Method handler, Class<?> packet, Object context, String property,
+                                net.minecraft.nbt.CompoundTag tag, int entityId) throws ReflectiveOperationException {
+        if (handler.getName().equals("handleEntityTagUpdateFromClient")) {
+            tag.putInt("EntityId", entityId);
+            handler.invoke(null, context, tag);
+            return;
+        }
+        Object message = packet.getName().endsWith(".EntityDataTagUpdatePacket")
+                ? packet.getConstructor(int.class, net.minecraft.nbt.CompoundTag.class).newInstance(entityId, tag)
+                : packet.getConstructor(String.class, net.minecraft.nbt.CompoundTag.class, int.class)
+                        .newInstance(property, tag, entityId);
+        handler.invoke(null, message, context);
     }
 
     private static void drainPacketTasks(MinecraftServer server) {

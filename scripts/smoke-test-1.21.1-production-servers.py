@@ -89,6 +89,7 @@ def run_once(java: str, arguments: list[str], run_dir: Path, timeout: int, attem
             # tests persisted collars in the same world; it must not reuse that fresh-world fixture.
             process = subprocess.Popen([java, "-Xms512M", "-Xmx2G",
                                         *(["-Decho_warrior.battlefield_generation_test=true"] if attempt == 1 else []),
+                                        f"-Decho_warrior.gear_disk_boot={attempt}",
                                         *ftb_flags, *helpers.joint_test_flags(run_dir), *arguments], cwd=run_dir,
                                        stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT,
                                        text=True, encoding="utf-8", creationflags=helpers.NO_WINDOW)
@@ -123,6 +124,21 @@ def run_once(java: str, arguments: list[str], run_dir: Path, timeout: int, attem
                 if (command_sent and SUCCESS in text and PERFORMANCE in text
                         and (attempt > 1 or "BATTLEFIELD GENERATION SELFTEST PASSED" in text)
                         and "BATTLEFIELD SPACING SELFTEST PASSED" in text):
+                    if "ECHO TUNER AUTHORITY PASSED guest=true stale=true invalid=true unchanged=true codec=true" not in text:
+                        raise RuntimeError(f"Missing tuner authority or network codec checks: {log}")
+                    if "TUNER GAMEPLAY SELFTEST PASSED pvp=brief-conflict-coop limits=checked fuel=wide healing=10t death=once cooldown=86400 xp=single-credit" not in text:
+                        raise RuntimeError(f"Missing tuner gameplay checks: {log}")
+                    for marker in ("GEAR MENU SELFTEST PASSED", "SUMMONER GEAR SELFTEST PASSED",
+                                   f"GEAR DISK SELFTEST PASSED boot={attempt} "):
+                        if marker not in text:
+                            raise RuntimeError(f"Missing {marker}: {log}")
+                    if (any(run_dir.glob("mods/fantasy-armor-*.jar")) and any(run_dir.glob("mods/fantasy-weapons-*.jar"))
+                            and "SUMMONER FANTASY SELFTEST PASSED" not in text):
+                        raise RuntimeError(f"Third-party gear fixture missing: {log}")
+                    if any(run_dir.glob("mods/thaumaturge-*.jar")) and "SUMMONER RUNIC SELFTEST PASSED" not in text:
+                        raise RuntimeError(f"Runic shield fixture missing: {log}")
+                    if "TUNER CREDIT SELFTEST PASSED" not in text:
+                        raise RuntimeError(f"Missing summon replacement or level-up checks: {log}")
                     if "DEPARTURE EFFECTS SELFTEST PASSED heroes=6" not in text:
                         raise RuntimeError(f"Departure regression guard missing: {log}")
                     if "[EchoFollowTransferSelfTest] PASS holder=required rollback=unsafe-position" not in text:
@@ -211,7 +227,7 @@ def main() -> int:
             helpers.prepare_ftb_team_fixture(run_dir, "performance-test-world")
             print(f"Preparing production {loader}: {run_dir}", flush=True)
             arguments = install(loader, run_dir, values, java)
-            boots = 2 if helpers.installed_pet_mods(run_dir) else 1
+            boots = 2  # Reopen the same world for equipment, including runs without companion mods.
             results[loader]["boots"] = [run_once(java, arguments, run_dir, args.timeout, attempt)
                                         for attempt in range(1, boots + 1)]
             results[loader]["passed"] = True

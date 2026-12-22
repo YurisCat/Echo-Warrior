@@ -28,6 +28,10 @@ relevant creator's permission.
 
 ## Third-party acknowledgements
 
+The Echo Tuner uses edited samples from Kenney's UI Audio and Interface Sounds
+packs, released under CC0 1.0. The source clips, license texts and mixing
+recipes are in `tools/config-tablet/sound/`.
+
 The Viking hammer's arc sound is a 220 ms edit of BOOM Library's “Spark Crumble”
 from Magic Wisp Construction Kit. Four in-game mixes use this same recording for
 both the discharge and its short decaying reflections. The sound remains subject to the original

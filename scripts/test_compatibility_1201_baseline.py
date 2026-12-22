@@ -52,6 +52,18 @@ class BaselineRejectionTests(unittest.TestCase):
         self.rejected("fabric", lambda entries: entries.pop("assets/echo_warrior/textures/mob_effect/hook_stun.png"),
                       r"Missing or divergent hero resource: assets/echo_warrior/textures/mob_effect/hook_stun\.png")
 
+    def test_missing_tuner_reply_codec_is_rejected(self):
+        self.rejected("fabric", lambda entries: entries.pop("com/yuriscat/echowarrior/network/TunerPackets$Reply.class"),
+                      r"Missing tuner class: network/TunerPackets\$Reply")
+
+    def test_tuner_model_without_legacy_tilt_overrides_is_rejected(self):
+        path = "assets/echo_warrior/models/item/echo_tuner.json"
+        def mutate(entries):
+            model = json.loads(entries[path])
+            del model["overrides"]
+            entries[path] = json.dumps(model).encode()
+        self.rejected("forge", mutate, "Missing or divergent tuner item")
+
     def test_forge_plunder_uses_loader_decode_context(self):
         path = "com/yuriscat/echowarrior/compat/forge/EchoWarrior1201Forge.class"
         self.rejected("forge", lambda entries: entries.update({path: entries[path].replace(b"loadLootTable", b"missLootTable")}),

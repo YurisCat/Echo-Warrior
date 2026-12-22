@@ -4,6 +4,62 @@ All notable development changes to Echo Warrior are recorded here.
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-22
+
+### 英灵装备与英灵回响配置器
+
+**升级前请先退出游戏或停服，备份世界和 `config/`。** 联机请同步更新客户端和服务端，再重新启动。可以沿用原存档，召唤器原有物品会保留，新增五槽初始为空。旧版无法保存这些新槽位，回退时请恢复升级前的备份。
+
+本次更新覆盖 Minecraft 1.20.1（Fabric、Forge）以及 1.21.1、26.1.2、26.3（Fabric、NeoForge）。所有版本都可以给英灵穿戴装备，也可以在游戏内调整配置。
+
+#### 打开回声召唤器，给英灵换装
+
+- 左侧可放入头盔、胸甲、护腿、靴子和一把武器，支持 Shift 快速装入。装备跟随召唤器保存，换遗物也会保留。战斗会消耗耐久或装备资源，英灵阵亡不会额外扣除耐久。
+- 英灵会按装备图标的配色改变外观。点击预览左上角，在方案 A、方案 B 和隐藏之间切换。隐藏后仍保留装备效果。
+- 默认继承 50% 的护甲与护甲韧性、50% 的武器额外攻击力，以及武器相对长剑（攻速 1.6）快慢差异的 50%。攻速差只影响近战普攻。相应技能会计入折算后的攻击力。饰品效果默认 100%。
+- 弓弩强化射击，近战武器强化近战。遇到不适用的搭配，查看武器槽上的感叹号。将鼠标移到装备加成图标上，可查看服务器实际采用的倍率。
+- 26.1.2 和 26.3 还可以在召唤器里给英灵改名、切换头顶名称显示。名称和显示偏好随遗物保存。
+
+#### 在游戏里调好，确认保存就生效
+
+- 从创造物品栏取出**英灵回响配置器**，手持右键打开。单机存档主人和服务器管理员可以保存，其他玩家可以查看。保存后配置写入磁盘并同步给在线玩家，无需重启服务器。单机同一游戏实例下的存档共用配置。
+- 六类共 41 项全局设置，另有六名英灵各 8 项独立属性。可以调整成长、召唤与阵亡、燃料与恢复、掠夺、战场和 PvP 规则，也可以只调整某一名英灵。在场英灵刷新属性时保留生命比例。
+- 四个版本的盔甲属性、武器攻击力和攻速继承、群攻特效模式、装备附魔及模组特殊效果设置均已生效。装备加成与英灵自身倍率分开计算。第三方装备的特殊机制取决于具体模组和版本。
+- 按 `/` 搜索，简体中文还支持拼音。点数字可直接输入，按 Ctrl + 滚轮调整界面大小。支持导入、导出 JSON 预设，四个版本可以互用。导入后先核对差异，确认保存才会应用。
+
+#### 其他修复
+
+- 修复部分旧存档加载英灵时的报错，以及近战距离调低后英灵可能停在攻击范围外的问题。
+- 修正击杀和助攻经验归属。换灵前造成的延迟伤害不会把击杀经验或桂冠回血给新的英灵。
+- 修正鹿角梳的燃料折扣取整。1.20.1 和 1.21.1 的英灵升级时会保留驻守位置和当前目标，召唤器也能正确显示极高倍率下的数值。
+
+### Echo equipment and the Echo Tuner
+
+**Close the game or stop the server and back up your world and `config/` before upgrading.** Update both client and server, then restart. You can keep your world. Existing summoner contents stay in place and the five new slots start empty. Older versions cannot save these slots. Restore your backup if you downgrade.
+
+Equipment and in-game configuration are available on Minecraft 1.20.1 (Fabric and Forge) and 1.21.1, 26.1.2 and 26.3 (Fabric and NeoForge).
+
+#### Equip your Echo in the Echo Summoner
+
+- Add a helmet, chestplate, leggings, boots and one weapon in the slots on the left. Shift-click to equip items quickly. Gear stays in the summoner when you swap relics. Combat uses durability or other resources as applicable. Death costs no extra durability.
+- Echoes take their colors from the equipped item icons. Click the top-left button in the preview to cycle through styles A, B and Hidden. Hidden keeps the gear bonuses active.
+- By default, Echoes inherit 50% of armor and armor toughness, 50% of bonus weapon damage and 50% of the weapon’s speed difference from a sword (1.6 attack speed). The speed adjustment affects basic melee attacks only. Relevant skills use the scaled weapon damage. Accessory effects default to 100%.
+- Bows and crossbows improve ranged attacks. Melee weapons improve melee attacks. Check the exclamation mark for mismatches and hover over the gear bonus icon to see the server’s current multipliers.
+- On 26.1.2 and 26.3, you can also rename Echoes and toggle their nameplates in the summoner. Both settings stay with the relic.
+
+#### Save changes in game without restarting the server
+
+- Right-click the **Echo Tuner** from the Creative inventory. Singleplayer world owners and server admins can save changes. Other players can view the settings. Saving writes to disk and syncs changes to online players immediately. Singleplayer worlds in the same game instance share settings.
+- Adjust 41 global settings across six categories, plus eight individual attributes for each of the six Echoes. Customize progression, summoning, death penalties, fuel, recovery, plunder, battlefields and PvP. Active Echoes keep their health percentage when stats refresh.
+- All four Minecraft versions apply armor inheritance, weapon damage and speed inheritance, area effect rules, enchantments and modded gear settings in combat. Gear bonuses scale independently of base stats. Support for special effects varies by mod and version.
+- Press `/` to search, click a number to type a value and use Ctrl + scroll to resize the tablet. Import and export JSON presets across all four versions. Review imported changes before saving to apply them.
+
+#### Other fixes
+
+- Fixed errors when loading Echoes in some older worlds and a case where melee Echoes stopped out of reach after reducing their attack range.
+- Corrected kill and assist XP attribution. Delayed damage from a previous summon no longer grants kill XP or laurel healing to its replacement.
+- Fixed rounding for the Carved Antler Comb fuel discount. On 1.20.1 and 1.21.1, Echoes retain their guard position and target when leveling up, and the summoner displays very large stat values correctly.
+
 ## 0.5.0 - 2026-12-13
 
 ### 去除 SBL 更新

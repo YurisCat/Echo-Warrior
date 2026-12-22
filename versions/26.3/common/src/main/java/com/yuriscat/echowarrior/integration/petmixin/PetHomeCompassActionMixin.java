@@ -9,10 +9,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PetHomeCompassActionMixin {
     @Inject(method = "teleportPetToPlayer", at = @At("HEAD"), cancellable = true)
     private static void echoWarrior$recall(ServerPlayer player, @Coerce Object record, CallbackInfo ci) {
-        if (PetCollarCompat.compassAction(player, record, true)) ci.cancel();
+        if (PetCollarCompat.compassAction(player, record, true, true) != null) ci.cancel();
     }
     @Inject(method = "teleportPlayerToPet", at = @At("HEAD"), cancellable = true)
     private static void echoWarrior$locate(ServerPlayer player, @Coerce Object record, CallbackInfo ci) {
-        if (PetCollarCompat.compassAction(player, record, false)) ci.cancel();
+        if (PetCollarCompat.compassAction(player, record, false, true) != null) ci.cancel();
     }
 }

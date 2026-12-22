@@ -45,6 +45,9 @@ public final class PetAcceptanceClient1211 {
                     && (client.player == null || client.level == null || client.gameMode == null)) return;
             switch (kind) {
                 case "snapshot" -> {}
+                case "tuner_click" -> com.yuriscat.echowarrior.client.tuner.TunerPreviewTest.press(
+                        (com.yuriscat.echowarrior.client.tuner.EchoTunerScreen) client.screen,
+                        action.get("x").getAsInt(), action.get("y").getAsInt());
                 case "command" -> {
                     String command = action.get("command").getAsString();
                     if (command.contains("\n") || command.startsWith("/")) throw new IllegalArgumentException("Bare single command required");
@@ -80,6 +83,8 @@ public final class PetAcceptanceClient1211 {
             result.addProperty("time_ms", System.currentTimeMillis());
             result.addProperty("connected", client.player != null && client.level != null);
             result.addProperty("screen", client.screen == null ? "" : client.screen.getClass().getName());
+            if (client.screen instanceof com.yuriscat.echowarrior.client.tuner.EchoTunerScreen tuner)
+                com.yuriscat.echowarrior.client.tuner.TunerPreviewTest.recordSnapshot(tuner, result);
             if (client.player != null && client.level != null) {
                 result.addProperty("player", client.player.getName().getString());
                 result.addProperty("uuid", client.player.getUUID().toString());
@@ -116,7 +121,10 @@ public final class PetAcceptanceClient1211 {
             result.addProperty("error", failure.toString());
         }
         try {
-            Files.writeString(root.resolve(String.format("%05d-result.json", next)), result.toString(), StandardCharsets.UTF_8);
+            Path out = root.resolve(String.format("%05d-result.json", next));
+            Path tmp = out.resolveSibling(out.getFileName() + ".tmp");
+            Files.writeString(tmp, result.toString(), StandardCharsets.UTF_8);
+            Files.move(tmp, out, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
         } catch (java.io.IOException failure) {
             throw new IllegalStateException("Cannot record client acceptance result", failure);
         }

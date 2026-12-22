@@ -1,5 +1,7 @@
 package com.yuriscat.echowarrior.compat.item;
 
+import com.yuriscat.echowarrior.item.EchoGearConfig;
+
 import com.yuriscat.echowarrior.compat.ModContent1211;
 import com.yuriscat.echowarrior.compat.ModDamageTypes1211;
 import com.yuriscat.echowarrior.compat.binding.EchoBindingSystem1211;
@@ -58,13 +60,14 @@ public final class EchoAccessorySystem1211 {
         applyModifier(living.getAttribute(Attributes.MOVEMENT_SPEED), SPEED_ID, movementMultiplier(accessories) - 1.0,
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         applyModifier(living.getAttribute(Attributes.KNOCKBACK_RESISTANCE), ModContent1211.id("viking_cloak_pin"),
-                contains(accessories, ModContent1211.VIKING_CLOAK_PIN_ACCESSORY) ? 0.30 : 0, AttributeModifier.Operation.ADD_VALUE);
+                contains(accessories, ModContent1211.VIKING_CLOAK_PIN_ACCESSORY) ? 0.30 * EchoGearConfig.get().accessories() : 0, AttributeModifier.Operation.ADD_VALUE);
         living.setHealth(Math.min(previousHealth, living.getMaxHealth()));
     }
 
-    public static float periodicHealAmount(float maximumHealth) { return 1.0F + maximumHealth * 0.01F; }
+    private static float scaled(float bonus) { return (float)(bonus * EchoGearConfig.get().accessories()); }
+    public static float periodicHealAmount(float maximumHealth) { return scaled(1.0F + maximumHealth * 0.01F); }
 
-    public static float bloodPactHealAmount(float maximumHealth) { return 2.0F + maximumHealth * 0.05F; }
+    public static float bloodPactHealAmount(float maximumHealth) { return scaled(2.0F + maximumHealth * 0.05F); }
 
     private static void applyModifier(AttributeInstance attribute, ResourceLocation id, double amount,
                                       AttributeModifier.Operation operation) {
@@ -83,7 +86,7 @@ public final class EchoAccessorySystem1211 {
             LivingEntity living = echo.livingEntity();
             List<ItemStack> accessories = installedAccessories(echo);
             applyModifier(living.getAttribute(Attributes.MOVEMENT_SPEED), WATER_SPEED_ID,
-                    contains(accessories, ModContent1211.TOMATO_FISH_ACCESSORY) && living.isInWater() ? 0.50 : 0.0,
+                    contains(accessories, ModContent1211.TOMATO_FISH_ACCESSORY) && living.isInWater() ? 0.50 * EchoGearConfig.get().accessories() : 0.0,
                     AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
             tickPeriodicHealing(level, living, accessories, now, level.getDayTime());
         }
@@ -124,7 +127,7 @@ public final class EchoAccessorySystem1211 {
     public static float modifyOutgoingDamage(LivingEntity victim, ServerLevel level, DamageSource source, float amount) {
         EchoWarriorEntity1211 echo = resolveAttackingEcho(source);
         if (echo == null || amount <= 0 || !isDirectAttack(source, echo)) return amount;
-        if (has(echo, ModContent1211.VIKING_OATH_ARM_RING_ACCESSORY) && VikingAccessoryCombat1211.isOathTarget(echo, victim)) amount *= 1.30F;
+        if (has(echo, ModContent1211.VIKING_OATH_ARM_RING_ACCESSORY) && VikingAccessoryCombat1211.isOathTarget(echo, victim)) amount *= 1.0F + scaled(0.30F);
         if (!has(echo, ModContent1211.CRACK_RING_HAMMER_CHARM_ACCESSORY)) return amount;
         AttackWindow window = attackWindow(echo, source, level.getGameTime());
         boolean critical = CRITICAL_WINDOWS.computeIfAbsent(window,
@@ -136,7 +139,7 @@ public final class EchoAccessorySystem1211 {
             level.sendParticles(ParticleTypes.CRIT, victim.getX(), victim.getY() + victim.getBbHeight() * 0.55,
                     victim.getZ(), 12, 0.25, 0.35, 0.25, 0.2);
         }
-        return amount * 2.0F;
+        return amount * (1.0F + scaled(1.0F));
     }
 
     /** Cancels eligible hits when the substitute-doll dodge succeeds. */
@@ -159,7 +162,7 @@ public final class EchoAccessorySystem1211 {
         if (echo.livingEntity().getRandom().nextFloat() < 0.30F) echo.livingEntity().heal(bloodPactHealAmount(echo.livingEntity().getMaxHealth()));
     }
 
-    static boolean isDirectAttack(DamageSource source, EchoWarriorEntity1211 echo) {
+    public static boolean isDirectAttack(DamageSource source, EchoWarriorEntity1211 echo) {
         if (source.is(ModDamageTypes1211.SPIKED_ARMOR_REFLECTION)
                 || source.is(ModDamageTypes1211.VIKING_CHAIN_LIGHTNING) || source.is(ModDamageTypes1211.QUETZALCOATL_CURSE)
                 || source.is(ModDamageTypes1211.BLEEDING)
@@ -212,7 +215,7 @@ public final class EchoAccessorySystem1211 {
         LivingEntity direct = echo.livingEntity();
         LivingEntity owner = echo.ownerEntity();
         livingAttacker.hurt(ModDamageTypes1211.source(level, ModDamageTypes1211.SPIKED_ARMOR_REFLECTION,
-                direct, owner == null ? direct : owner), actualHealthDamage);
+                direct, owner == null ? direct : owner), scaled(actualHealthDamage));
     }
 
     public static double proactiveRange(EchoWarriorEntity1211 echo, double base, boolean waiting) {
@@ -224,7 +227,7 @@ public final class EchoAccessorySystem1211 {
     public static double proactiveRange(List<ItemStack> accessories, double base, boolean waiting) {
         double adjusted = contains(accessories, ModContent1211.BATTLE_BLINDFOLD_ACCESSORY) ? base * 0.25
                 : contains(accessories, ModContent1211.HAWKEYE_LENS_ACCESSORY) ? base * 1.50 : base;
-        return Math.min(adjusted, waiting ? 8.0 : 32.0);
+        return Math.max(0, Math.min(base + (adjusted - base) * EchoGearConfig.get().accessories(), waiting ? 8.0 : 32.0));
     }
 
     public static double attackBonus(SimpleContainer contents, double baseValue) { return attackBonus(contents.getItems(), baseValue); }
@@ -238,7 +241,7 @@ public final class EchoAccessorySystem1211 {
         if (contains(accessories, ModContent1211.BATTLE_BLINDFOLD_ACCESSORY)) value += 0.3;
         if (contains(accessories, ModContent1211.MEMORY_RITUAL_KNIFE_ACCESSORY)) value += 0.2;
         if (contains(accessories, ModContent1211.PEACEMAKER_ACCESSORY)) value -= 0.4;
-        return baseValue * value;
+        return baseValue * value * EchoGearConfig.get().accessories();
     }
 
     public static double armorBonus(SimpleContainer contents) { return armorBonus(contents.getItems()); }
@@ -250,7 +253,7 @@ public final class EchoAccessorySystem1211 {
         if (contains(accessories, ModContent1211.SPIKED_ARMOR_ACCESSORY)) value += 1.0;
         if (contains(accessories, ModContent1211.FRACTURED_CRYSTAL_BLADE_ACCESSORY)) value -= 6.0;
         if (contains(accessories, ModContent1211.TWIN_OATH_BADGE_ACCESSORY)) value += 2.0;
-        return value;
+        return value * EchoGearConfig.get().accessories();
     }
 
     public static double maximumHealthBonus(SimpleContainer contents, double baseValue) { return maximumHealthBonus(contents.getItems(), baseValue); }
@@ -261,7 +264,7 @@ public final class EchoAccessorySystem1211 {
         if (contains(accessories, ModContent1211.FEAST_HAM_ACCESSORY)) value += 0.35;
         if (contains(accessories, ModContent1211.PEACEMAKER_ACCESSORY)) value += 0.6;
         if (contains(accessories, ModContent1211.HOLLOW_BIRD_BONE_ACCESSORY)) value -= 0.25;
-        return baseValue * value;
+        return baseValue * value * EchoGearConfig.get().accessories();
     }
 
     public static double movementMultiplier(SimpleContainer contents) { return movementMultiplier(contents.getItems()); }
@@ -273,7 +276,7 @@ public final class EchoAccessorySystem1211 {
         if (contains(accessories, ModContent1211.FEAST_HAM_ACCESSORY)) value -= 0.15;
         if (contains(accessories, ModContent1211.WINDCHASER_FEATHER_ACCESSORY)) value += 0.10;
         if (contains(accessories, ModContent1211.HOLLOW_BIRD_BONE_ACCESSORY)) value += 0.20;
-        return Math.max(0.25, value);
+        return Math.max(0.25, 1 + (value - 1) * EchoGearConfig.get().accessories());
     }
 
     public static int worldExperienceReward(int base, boolean boosted) {

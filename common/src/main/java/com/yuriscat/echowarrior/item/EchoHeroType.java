@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.item;
 
+import com.yuriscat.echowarrior.config.TunerConfig;
 import net.minecraft.world.item.ItemStack;
 
 public enum EchoHeroType {
@@ -94,6 +95,16 @@ public enum EchoHeroType {
 	public double baseMovementSpeed() { return this.baseMovementSpeed; }
 	public double baseKnockbackResistance() { return this.baseKnockbackResistance; }
 	public int baseAttackIntervalTicks() { return this.baseAttackIntervalTicks; }
+	public double attackRate() { return TunerConfig.value(this, "attackSpeed"); }
+	public double attackReach(double blocks) { return blocks * TunerConfig.value(this, "reach"); }
+	public double attackReachSquared(double blocks) {
+		double reach = attackReach(blocks);
+		return reach * reach;
+	}
+	/** Accessories and the activity cap are applied after the configured sight distance. */
+	public double baseSight() {
+		return (this == EGYPTIAN_ARCHER ? 24.0 : 16.0) * TunerConfig.value(this, "sight");
+	}
 	public int skillCount() { return this.skillCount; }
 	public int allSkillsEnabledMask() { return (1 << this.skillCount) - 1; }
 	public int defaultEnabledSkillsMask() {

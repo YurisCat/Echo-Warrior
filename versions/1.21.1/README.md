@@ -1,6 +1,10 @@
 # Echo Warrior for Minecraft 1.21.1
 
 
+## Echo Tuner candidate — 2026-12-21
+
+The creative tab includes the Echo Tuner and two cosmetic debug tools. Both loaders share the [preset format](../../docs/ECHO_TUNER_FILES.md) and the [server permission checks](../../docs/ECHO_TUNER_CONFIG.md). Accessory scaling works. Six armor and weapon options round-trip through storage, presets and network snapshots while the equipment system awaits porting. Their tooltips flag this limitation. The legacy renderer uses four precomputed glass textures.
+
 ## Accessory growth candidate — 2026-11-12
 
 Attack accessories now add percentages of the current base attack. Maximum-health

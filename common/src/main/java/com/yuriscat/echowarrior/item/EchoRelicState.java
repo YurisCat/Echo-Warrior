@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.item;
 
+import com.yuriscat.echowarrior.config.TunerConfig;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
@@ -469,24 +470,35 @@ public final class EchoRelicState {
 	}
 
 	public static double armor(ItemStack relic) {
-		return EchoHeroType.fromRelic(relic).baseArmor() + (hasTrait(relic, EchoTrait.STURDY) ? 2.0 : 0.0);
+		return EchoRelicProgress.armor(EchoHeroType.fromRelic(relic), EchoRelicProgress.level(relic))
+				+ (hasTrait(relic, EchoTrait.STURDY) ? 2.0 : 0.0);
 	}
 
 	public static double movementSpeed(ItemStack relic) {
-		return EchoHeroType.fromRelic(relic).baseMovementSpeed() * movementPercent(relic) / 100.0;
+		return EchoHeroType.fromRelic(relic).baseMovementSpeed() * movementPercentExact(relic) / 100.0;
 	}
 
 	public static double knockbackResistance(ItemStack relic) {
-		return EchoHeroType.fromRelic(relic).baseKnockbackResistance();
+		var hero = EchoHeroType.fromRelic(relic);
+		return hero.baseKnockbackResistance() * TunerConfig.value(hero, "resist");
 	}
 
 	public static int movementPercent(ItemStack relic) {
-		return hasTrait(relic, EchoTrait.SKINNY) ? 110 : 100;
+		return (int)Math.round(movementPercentExact(relic));
+	}
+
+	public static double movementPercentExact(ItemStack relic) {
+		return (hasTrait(relic, EchoTrait.SKINNY) ? 110 : 100) * TunerConfig.value(EchoHeroType.fromRelic(relic), "move");
 	}
 
 	public static int attackSpeedPercent(ItemStack relic) {
-		int base = Math.round(2000.0F / EchoHeroType.fromRelic(relic).baseAttackIntervalTicks());
-		return hasTrait(relic, EchoTrait.SKINNY) ? Math.round(base * 1.10F) : base;
+		return (int)Math.round(attackSpeedPercentExact(relic, EchoHeroType.fromRelic(relic)));
+	}
+
+	private static double attackSpeedPercentExact(ItemStack relic, EchoHeroType hero) {
+		int base = Math.round(2000.0F / hero.baseAttackIntervalTicks());
+		int innate = hasTrait(relic, EchoTrait.SKINNY) ? Math.round(base * 1.10F) : base;
+		return innate * hero.attackRate();
 	}
 
 	public static int addWiseGrowthExperience(ItemStack relic, int baseAmount) {
@@ -501,9 +513,9 @@ public final class EchoRelicState {
 	}
 
 	public static int attackIntervalTicks(ItemStack relic) {
-		int percent = attackSpeedPercent(relic);
 		EchoHeroType heroType = EchoHeroType.fromRelic(relic);
-		int calculated = Math.round(20.0F * 100.0F / percent);
+		// Scale the actual cadence, not a rounded display percent that can drop to zero.
+		int calculated = (int)Math.round(2000.0 / attackSpeedPercentExact(relic, heroType));
 		if (heroType == EchoHeroType.JAPANESE_SAMURAI) return Math.clamp(calculated, 24, 80);
 		int minimum = heroType == EchoHeroType.EGYPTIAN_ARCHER ? 24 : 4;
 		return Math.max(minimum, calculated);

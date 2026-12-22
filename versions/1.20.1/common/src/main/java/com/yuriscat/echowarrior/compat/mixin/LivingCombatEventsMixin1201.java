@@ -1,5 +1,8 @@
 package com.yuriscat.echowarrior.compat.mixin;
 
+import com.yuriscat.echowarrior.compat.entity.EchoCombatState1201;
+import com.yuriscat.echowarrior.compat.entity.EchoPvp1201;
+
 import com.yuriscat.echowarrior.compat.binding.EchoBindingSystem1201;
 import com.yuriscat.echowarrior.compat.entity.EchoCombatEvents1201;
 import com.yuriscat.echowarrior.compat.entity.EchoWarriorEntity1201;
@@ -39,7 +42,11 @@ public abstract class LivingCombatEventsMixin1201 {
         if (self.getHealth() < previousHealth && self.level() instanceof net.minecraft.server.level.ServerLevel world)
             com.yuriscat.echowarrior.compat.item.VikingAccessoryCombat1201.afterHealthLoss(world, self, source);
         float damage = Math.max(0, previous - self.getHealth() - self.getAbsorptionAmount());
-        EchoExperienceSystem1201.afterDamage(self, source, damage, false);
+        if (damage > 0) {
+            if (self instanceof EchoWarriorEntity1201) EchoCombatState1201.of(self).markCombat(self.tickCount);
+            EchoPvp1201.record(self, source);
+            EchoExperienceSystem1201.recordDamage(self, source);
+        }
         EchoTalentSystem1201.afterDamage(self, source, damage, false);
         EchoAccessorySystem1201.afterDamage(self, source, damage, false);
         EchoCombatEvents1201.afterDamage(self, source, damage, false);

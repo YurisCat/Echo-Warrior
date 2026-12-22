@@ -1,5 +1,7 @@
 package com.yuriscat.echowarrior.compat.entity;
 
+import com.yuriscat.echowarrior.config.TunerConfig;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
 import java.util.HashMap;
@@ -23,6 +25,31 @@ public final class EchoCombatState1211 {
     // Only the echo's combat AI filters these events. Vanilla keeps its original attacker and victim.
     private UUID lastFriendlyAttacker;
     private UUID lastFriendlyTarget;
+
+    private EchoPvp1211 retaliation;
+    private int lastEngagedTick;
+
+    EchoPvp1211 pvp() {
+        if (retaliation == null) retaliation = new EchoPvp1211();
+        return retaliation;
+    }
+
+    void prunePvp(int mode, long now, UUID departed) {
+        if (retaliation != null && retaliation.prune(mode, now, departed)) retaliation = null;
+    }
+
+    boolean mayRetaliate(int mode, UUID actor, long now) {
+        return retaliation != null && retaliation.active(mode, actor, now);
+    }
+
+    public void markCombat(int tick) { lastEngagedTick = tick; }
+
+    static boolean readyToHeal(LivingEntity hero, long now, long lastHealAt) {
+        int lastCombat = Math.max(of(hero).lastEngagedTick,
+                Math.max(hero.getLastHurtByMobTimestamp(), hero.getLastHurtMobTimestamp()));
+        return hero.tickCount - lastCombat >= TunerConfig.integer("restDelay") * 20
+                && now - lastHealAt >= Math.round(TunerConfig.value("healPeriod") * 20);
+    }
 
     public void recordAttacker(LivingEntity subject, LivingEntity attacker) {
         lastFriendlyAttacker = EchoAssistPolicy1211.alliedAtHit(subject, attacker) ? attacker.getUUID() : null;

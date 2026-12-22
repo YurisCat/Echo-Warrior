@@ -21,6 +21,9 @@ public final class ModContent1201 {
     public static final Item SUSPICIOUS_RED_SAND_ITEM = register("suspicious_red_sand",
             new com.yuriscat.echowarrior.compat.item.SuspiciousBlockItem1201(SUSPICIOUS_RED_SAND, new Item.Properties().stacksTo(1)));
     public static final Item SUSPICIOUS_DIRT_ITEM = register("suspicious_dirt", new com.yuriscat.echowarrior.compat.item.SuspiciousBlockItem1201(SUSPICIOUS_DIRT, new Item.Properties().stacksTo(1)));
+    public static final Item ECHO_TUNER = register("echo_tuner", new com.yuriscat.echowarrior.compat.item.EchoTunerItem1201());
+    public static final Item DEBUG_TOOL_A = register("debug_tool_a", new Item(new Item.Properties().stacksTo(1)));
+    public static final Item DEBUG_TOOL_B = register("debug_tool_b", new Item(new Item.Properties().stacksTo(1)));
     public static final Item ECHO_COMPASS = register("echo_compass", new com.yuriscat.echowarrior.compat.item.EchoCompassItem1201(new Item.Properties().stacksTo(1)));
     public static final com.yuriscat.echowarrior.compat.block.RecyclerChestBlock1201 ECHO_RECYCLER = block("echo_recycler",
             new com.yuriscat.echowarrior.compat.block.RecyclerChestBlock1201(net.minecraft.world.level.block.state.BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.CHEST).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));

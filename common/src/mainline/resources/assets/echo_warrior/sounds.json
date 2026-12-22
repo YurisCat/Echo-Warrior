@@ -19,5 +19,117 @@
         "preload": true
       }
     ]
+  },
+  "tuner.boot": {
+    "sounds": [
+      {
+        "name": "echo_warrior:tuner/boot",
+        "preload": true
+      }
+    ]
+  },
+  "tuner.halt": {
+    "sounds": [
+      {
+        "name": "echo_warrior:tuner/halt",
+        "preload": true
+      }
+    ]
+  },
+  "tuner.tab": {
+    "sounds": [
+      {
+        "name": "echo_warrior:tuner/tab",
+        "preload": true
+      }
+    ]
+  },
+  "tuner.push": {
+    "sounds": [
+      {
+        "name": "echo_warrior:tuner/push",
+        "preload": true
+      }
+    ]
+  },
+  "tuner.tick": {
+    "sounds": [
+      {
+        "name": "echo_warrior:tuner/tick",
+        "preload": true
+      }
+    ]
+  },
+  "tuner.snap": {
+    "sounds": [
+      {
+        "name": "echo_warrior:tuner/snap",
+        "preload": true
+      }
+    ]
+  },
+  "tuner.up": {
+    "sounds": [
+      {
+        "name": "echo_warrior:tuner/up",
+        "preload": true
+      }
+    ]
+  },
+  "tuner.down": {
+    "sounds": [
+      {
+        "name": "echo_warrior:tuner/down",
+        "preload": true
+      }
+    ]
+  },
+  "tuner.on": {
+    "sounds": [
+      {
+        "name": "echo_warrior:tuner/on",
+        "preload": true
+      }
+    ]
+  },
+  "tuner.off": {
+    "sounds": [
+      {
+        "name": "echo_warrior:tuner/off",
+        "preload": true
+      }
+    ]
+  },
+  "tuner.undo": {
+    "sounds": [
+      {
+        "name": "echo_warrior:tuner/undo",
+        "preload": true
+      }
+    ]
+  },
+  "tuner.hover": {
+    "sounds": [
+      {
+        "name": "echo_warrior:tuner/hover",
+        "preload": true
+      }
+    ]
+  },
+  "tuner.save": {
+    "sounds": [
+      {
+        "name": "echo_warrior:tuner/save",
+        "preload": true
+      }
+    ]
+  },
+  "tuner.deny": {
+    "sounds": [
+      {
+        "name": "echo_warrior:tuner/deny",
+        "preload": true
+      }
+    ]
   }
 }

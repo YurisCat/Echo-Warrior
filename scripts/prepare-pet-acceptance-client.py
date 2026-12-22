@@ -26,6 +26,20 @@ def sha(path: Path, algorithm: str = "sha256") -> str:
         return hashlib.file_digest(stream, algorithm).hexdigest()
 
 
+def complete_assets(assets: Path, index_name: str, expected: str) -> bool:
+    # A prior isolated installation is a cache only. Trust neither its index nor its objects.
+    index = assets / "indexes" / (index_name + ".json")
+    if not index.is_file() or sha(index, "sha1") != expected:
+        return False
+    for digest in {e["hash"] for e in json.loads(index.read_bytes())["objects"].values()}:
+        if not re.fullmatch(r"[0-9a-f]{40}", digest):
+            return False
+        path = assets / "objects" / digest[:2] / digest
+        if not path.is_file() or sha(path, "sha1") != digest:
+            return False
+    return True
+
+
 def quote(value: str) -> str:
     if "\n" in value or "\r" in value:
         raise ValueError("Newline in Java argument")
@@ -80,6 +94,9 @@ def main() -> None:
     parser.add_argument("--baseline", action="store_true",
                         help="Prepare an ordinary Echo Warrior client without requiring a pet mod.")
     args = parser.parse_args()
+    capture_gear = os.environ.get("ECHO_WARRIOR_CAPTURE_GEAR") == "1"
+    if capture_gear and (args.mode != "smoke" or args.minecraft not in ("1.20.1", "1.21.1")):
+        raise ValueError("Gear snapshots require an isolated legacy single-player smoke test")
     if os.environ.get("COMPUTERNAME", "").upper() != "FOXY-NODE":
         raise RuntimeError("Long acceptance preparation belongs on FOXY-NODE")
     base = args.root.resolve()
@@ -182,14 +199,13 @@ def main() -> None:
     install.install_libraries(args.minecraft, vanilla["libraries"], str(runtime), callback, max_workers=4)
     client = vanilla["downloads"]["client"]
     download(client["url"], vanilla_path.with_suffix(".jar"), sha1=client["sha1"])
-    assets = cache / "neoformruntime/assets"
-    index = assets / "indexes" / (vanilla["assets"] + ".json")
-    complete = index.is_file() and sha(index, "sha1") == vanilla["assetIndex"]["sha1"]
-    if complete:
-        complete = all((assets / "objects" / e["hash"][:2] / e["hash"]).is_file()
-                       and sha(assets / "objects" / e["hash"][:2] / e["hash"], "sha1") == e["hash"]
-                       for e in json.loads(index.read_text())["objects"].values())
-    if not complete:
+    # Prefer a complete verified set over thousands of individual cache lookups and downloads.
+    # Reuse prior runs only during isolated smoke tests under the node lease.
+    candidates = [cache / "neoformruntime/assets", cache / "fabric-loom/assets", runtime / "assets"]
+    if args.mode == "smoke" or (args.mode == "multiplayer" and os.environ.get("ECHO_WARRIOR_VERIFY_GEAR") == "1"):
+        candidates.extend(previous / "assets" for previous in prior_runtimes)
+    assets = next((p for p in candidates if complete_assets(p, vanilla["assets"], vanilla["assetIndex"]["sha1"])), None)
+    if assets is None:
         install.install_assets(vanilla, str(runtime), callback, max_workers=4)
         assets = runtime / "assets"
     if args.loader == "fabric":
@@ -269,9 +285,13 @@ def main() -> None:
     artifacts[target.name] = sha(target)
     if args.world:
         shutil.copytree(args.world, instance / "saves/CATTEST", ignore=shutil.ignore_patterns("session.lock"))
+    capture_tuner = args.mode == "smoke" and os.environ.get("ECHO_WARRIOR_CAPTURE_TUNER") == "1"
+    # The 1.x movement tutorial can cover the search field and the first row during a press.
+    # Suppress it only in the freshly provisioned screenshot fixture.
+    tutorial = "tutorialStep:none\n" if (capture_tuner or capture_gear) and args.minecraft.startswith("1.") else ""
     (instance / "options.txt").write_text(
         "onboardAccessibility:false\nlang:zh_cn\nsoundCategory_master:0.2\npauseOnLostFocus:false\n"
-        "renderDistance:6\nsimulationDistance:6\nmaxFps:40\nguiScale:2\n", encoding="utf-8")
+        f"{tutorial}renderDistance:6\nsimulationDistance:6\nmaxFps:40\nguiScale:{4 if capture_tuner else 3 if capture_gear else 2}\n", encoding="utf-8")
     username = {
         ("1.20.1", "fabric"): "Echo1201Fabric", ("1.20.1", "forge"): "Echo1201Forge",
         ("1.21.1", "fabric"): "Echo1211Fabric", ("1.21.1", "neoforge"): "Echo1211Neo",
@@ -286,6 +306,8 @@ def main() -> None:
              "-Decho_warrior.acceptance_queue=" + str(instance / "acceptance-queue")]
     if args.mode == "smoke":
         flags.append("-Decho_warrior.auto_pause_after_quick_play=true")
+    if capture_gear:
+        flags.extend(["-Decho_warrior.gear_client_test=true", "-Decho_warrior.gear_reload_test=true"])
     options = {
         "username": username, "uuid": str(player_uuid), "token": "0",
         "executablePath": str(java), "gameDirectory": str(instance),
@@ -294,6 +316,10 @@ def main() -> None:
     options["quickPlayMultiplayer" if args.mode == "multiplayer" else "quickPlaySingleplayer"] = (
         args.server if args.mode == "multiplayer" else "CATTEST")
     command = launch.get_minecraft_command(profile_id, runtime, options)
+    if capture_tuner:
+        command.extend(["--width", "1920", "--height", "1080"])
+    elif capture_gear:
+        command.extend(["--width", "1600", "--height", "900"])
     command[command.index("--assetsDir") + 1] = str(assets)
     if "--userType" in command:
         command[command.index("--userType") + 1] = "legacy"
@@ -305,7 +331,7 @@ def main() -> None:
     arguments = instance / "client-arguments.txt"
     arguments.write_text("\n".join(map(quote, command[1:])), encoding="utf-8")
     descriptor = {
-        "production": True, "minecraft": args.minecraft, "loader": args.loader, "profile": profile_id,
+        "production": True, "capture_gear": capture_gear, "minecraft": args.minecraft, "loader": args.loader, "profile": profile_id,
         "java": str(java), "username": username, "run_directory": str(instance),
         "argument_file": str(arguments), "argument_sha256": sha(arguments), "artifacts": artifacts,
         "acceptance_queue": str(instance / "acceptance-queue"), "mode": args.mode,

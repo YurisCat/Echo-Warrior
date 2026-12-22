@@ -19,12 +19,15 @@ public final class GuandaoWarriorModel1201 extends GeoModel<GuandaoWarriorEchoEn
             "geo/guandao_warrior_echo.geo.json");
     private static final ResourceLocation TEXTURE = ModContent1201.id(
             "textures/entity/guandao_warrior_echo.png");
+    private final EchoGearTextures gear = new EchoGearTextures(TEXTURE);
     private static final ResourceLocation ANIMATION = ModContent1201.id(
             "animations/guandao_warrior_echo.animation.json");
     private final Map<Integer, VisualState> visualStates = new HashMap<>();
 
     @Override public ResourceLocation getModelResource(GuandaoWarriorEchoEntity1201 entity) { return MODEL; }
-    @Override public ResourceLocation getTextureResource(GuandaoWarriorEchoEntity1201 entity) { return TEXTURE; }
+    @Override public ResourceLocation getTextureResource(GuandaoWarriorEchoEntity1201 entity) {
+        return gear.texture(entity, entity.gearLook(), TEXTURE);
+    }
     @Override public ResourceLocation getAnimationResource(GuandaoWarriorEchoEntity1201 entity) { return ANIMATION; }
 
     @Override

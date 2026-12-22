@@ -59,7 +59,7 @@ public final class TestEchoSummonerItem extends Item {
 		return relic.getItem() instanceof EchoRelicItem
 				? Component.translatable(
 						"item.echo_warrior.test_echo_summoner.bound",
-						Component.translatable(EchoHeroType.fromRelic(relic).nameTranslationKey())
+						EchoIdentity.title(relic)
 				)
 				: Component.translatable(this.getDescriptionId());
 	}
@@ -128,7 +128,7 @@ public final class TestEchoSummonerItem extends Item {
 		stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(contents.getItems());
 		ItemStack input = contents.getItem(SummonerMenu.FUEL_SLOT);
 		int value = SummonerFuel.value(input);
-		if (value <= 0 || SummonerFuel.amount(stack) + value > SummonerFuel.CAPACITY) {
+		if (value <= 0 || SummonerFuel.amount(stack) + value > SummonerFuel.capacity()) {
 			return;
 		}
 		input.shrink(1);
@@ -187,7 +187,7 @@ public final class TestEchoSummonerItem extends Item {
 		}
 		boolean insertedFuel = SummonerFuel.isFuel(other);
 		ItemStack fuelForFeedback = insertedFuel ? other.copyWithCount(1) : ItemStack.EMPTY;
-		boolean insertedAccessory = EchoSummonerAccessory.isAccessory(other);
+		boolean insertedAccessory = EchoSummonerAccessory.isAccessory(other) || EchoGear.slot(other) >= 0;
 		boolean insertedRelic = other.getItem() instanceof EchoRelicItem;
 		boolean inserted = openMenu == null
 				? insertIntoInternalSlot(self, other)
@@ -237,6 +237,12 @@ public final class TestEchoSummonerItem extends Item {
 				contents.setItem(moduleSlot, carried.copyWithCount(1));
 				break;
 			}
+		} else {
+			int index = EchoGear.slot(carried);
+			if (index >= 0 && contents.getItem(index).isEmpty()) {
+				inserted = 1;
+				contents.setItem(index, carried.copyWithCount(1));
+			}
 		}
 		if (inserted <= 0) return false;
 		carried.shrink(inserted);
@@ -281,6 +287,13 @@ public final class TestEchoSummonerItem extends Item {
 		ItemStack relic = relicStack(stack);
 		if (!(relic.getItem() instanceof EchoRelicItem)) {
 			return SummonResult.NO_RELIC;
+		}
+		int wait = EchoBindingSystem.respawnWait(relic, level.getGameTime());
+		if (wait > 0) {
+			if (serverPlayer.connection != null) {
+				serverPlayer.sendOverlayMessage(Component.translatable("message.echo_warrior.tuner.respawn_wait", wait));
+			}
+			return SummonResult.COOLDOWN;
 		}
 		EchoRelicState.ensureInitialized(relic, level.getRandom(), level.getGameTime());
 		int summonCost = SummonerFuel.summonCost(relic, accessoryStacks(binding.summonerState()));
@@ -547,6 +560,7 @@ public final class TestEchoSummonerItem extends Item {
 		NO_RELIC,
 		NOT_ENOUGH_FUEL,
 		NO_SAFE_POSITION,
+		COOLDOWN,
 		LIMIT_REACHED
 	}
 }

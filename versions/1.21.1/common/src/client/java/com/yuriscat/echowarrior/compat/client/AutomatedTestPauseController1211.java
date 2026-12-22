@@ -46,7 +46,9 @@ public final class AutomatedTestPauseController1211 {
     }
 
     public static void tick(Minecraft client) {
+        if (LegacyGearClientAcceptance.tick(client)) return;
         PetAcceptanceClient1211.tick(client);
+        if (com.yuriscat.echowarrior.client.tuner.TunerClient.tick(client)) return;
         if (!ENABLED || stage == Stage.DONE || client.player == null || client.level == null) return;
         stageTicks++;
         try {
@@ -132,7 +134,7 @@ public final class AutomatedTestPauseController1211 {
                 ItemStack deletionSummoner = new ItemStack(ModContent1211.ECHO_SUMMONER);
                 EchoSummonerItem1211.setRelicStack(
                         deletionSummoner, new ItemStack(ModContent1211.ROMAN_LEGIONARY_RELIC));
-                SummonerFuel1211.setAmount(deletionSummoner, SummonerFuel1211.CAPACITY);
+                SummonerFuel1211.setAmount(deletionSummoner, SummonerFuel1211.capacity());
                 EchoBindingSystem1211.SpawnAttempt attempt = EchoBindingSystem1211.summonNew(
                         player.serverLevel(), player, deletionSummoner);
                 if (!attempt.succeeded()) {
@@ -145,7 +147,7 @@ public final class AutomatedTestPauseController1211 {
                 ItemStack catalogDeletionSummoner = new ItemStack(ModContent1211.ECHO_SUMMONER);
                 EchoSummonerItem1211.setRelicStack(
                         catalogDeletionSummoner, new ItemStack(ModContent1211.ROMAN_LEGIONARY_RELIC));
-                SummonerFuel1211.setAmount(catalogDeletionSummoner, SummonerFuel1211.CAPACITY);
+                SummonerFuel1211.setAmount(catalogDeletionSummoner, SummonerFuel1211.capacity());
                 EchoBindingSystem1211.SpawnAttempt catalogAttempt = EchoBindingSystem1211.summonNew(
                         player.serverLevel(), player, catalogDeletionSummoner);
                 if (!catalogAttempt.succeeded()) {
@@ -384,6 +386,7 @@ public final class AutomatedTestPauseController1211 {
     }
 
     private static void finish(Minecraft client) {
+        LegacyGearPlatform.checkRendering(client);
         GuandaoPresentationClientSelfTest1211.run(client);
         SkillTooltipClientSelfTest1211.run();
         EchoWarrior1211.LOGGER.info(

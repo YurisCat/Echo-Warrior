@@ -25,7 +25,6 @@ import com.yuriscat.echowarrior.compat.item.EchoRelicState1201;
 import com.yuriscat.echowarrior.compat.item.EchoTalentSystem1201;
 import com.yuriscat.echowarrior.compat.item.SummonerFuel1201;
 import com.yuriscat.echowarrior.compat.item.EchoSummonerItem1201;
-import com.yuriscat.echowarrior.compat.progress.EchoExperienceSystem1201;
 import com.yuriscat.echowarrior.compat.item.EchoSkillScaling1201;
 import com.yuriscat.echowarrior.compat.item.EchoRelicProgress1201;
 import com.yuriscat.echowarrior.compat.ModDamageTypes1201;
@@ -76,7 +75,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-public final class AztecWarriorEchoEntity1201 extends PathfinderMob
+public final class AztecWarriorEchoEntity1201 extends EquippedEchoMob1201
 		implements EchoWarriorEntity1201, GeoEntity {
     private EchoRelicState1201.AssistMode assistMode = EchoRelicState1201.AssistMode.SAFE;
 	public static final byte VISUAL_NORMAL = 0;
@@ -278,10 +277,11 @@ public final class AztecWarriorEchoEntity1201 extends PathfinderMob
 	@Override
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
-		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.05, 1, () -> !isFollowMovementSuppressed() && !isPursuing()));
+		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.05, 1, () -> !isFollowMovementSuppressed() && !isPursuing(),
+				target -> reducedMeleeReach() && !isWithinMeleeAttackHorizontalRange(target)));
 		this.goalSelector.addGoal(3, new EchoFollowOwner1201<>(this));
 		this.goalSelector.addGoal(1, new EchoMeleeGoal(this, 14, this::meleeAttackInterval,
-				this::canPerformMeleeHit, this::canPerformMeleeHit,
+				target -> canPerformMeleeHit(target, false), target -> canPerformMeleeHit(target, true),
 				this::startMeleeAttackAnimation, this::doHurtTarget));
 	}
 
@@ -291,19 +291,24 @@ public final class AztecWarriorEchoEntity1201 extends PathfinderMob
 		this.triggerAnim(ACTION_CONTROLLER, ATTACK_TRIGGER);
 	}
 
-	private boolean canPerformMeleeHit(LivingEntity target) {
+	private boolean canPerformMeleeHit(LivingEntity target, boolean impact) {
 		return !isPursuing() && target.isAlive() && this.canAttack(target)
-				&& this.hasLineOfSight(target) && this.isWithinMeleeAttackHorizontalRange(target);
+				&& this.hasLineOfSight(target) && (isWithinMeleeAttackHorizontalRange(target)
+				|| impact && withinContactSwing(target, meleeReach(target)));
+	}
+
+	private double meleeReach(LivingEntity target) {
+		return heroType().attackReach(MELEE_ATTACK_BASE_HORIZONTAL_RANGE) + target.getBbWidth() * 0.5;
 	}
 
 	private boolean isWithinMeleeAttackHorizontalRange(LivingEntity target) {
 		AABB ownBox = this.getBoundingBox();
 		AABB targetBox = target.getBoundingBox();
 		if (targetBox.maxY <= ownBox.minY || targetBox.minY >= ownBox.maxY) return false;
-		double reach = MELEE_ATTACK_BASE_HORIZONTAL_RANGE + target.getBbWidth() * 0.5;
+		double reach = meleeReach(target);
 		double deltaX = target.getX() - this.getX();
 		double deltaZ = target.getZ() - this.getZ();
-		return deltaX * deltaX + deltaZ * deltaZ <= reach * reach;
+		return deltaX * deltaX + deltaZ * deltaZ <= reach * reach || inMeleeContact(target);
 	}
 
 	@Override
@@ -333,16 +338,13 @@ public final class AztecWarriorEchoEntity1201 extends PathfinderMob
 			if (this.tickCount % 10 == 0) tickBlessing(level, controllerAvailable ? owner : null, relic);
 			if (this.tickCount % 20 == 0) {
 				applyRelicState(relic, false);
-				tickNaturalHealing(level, relic);
 			}
+			tickNaturalHealing(level, relic);
 		}
 		if (this.tickCount % 5 == 0 && !isPursuing()) {
 			LivingEntity target = selectProtectiveTarget(owner);
 			applySelectedCombatTarget(target);
 			enforceActivityBoundary(owner);
-		}
-		if (this.tickCount % 20 == 0 && this.getTarget() != null) {
-			EchoExperienceSystem1201.markParticipation(this, this.getTarget());
 		}
 		EchoActivityMovement1201.tick(level, this, this.activityMode, this.activityAnchor,
 				this.getTarget() != null || isPursuing() || level.getGameTime() < this.attackAnimationUntil
@@ -406,10 +408,12 @@ public final class AztecWarriorEchoEntity1201 extends PathfinderMob
 	}
 
 	private void pursuitImpact(ServerLevel level, ItemStack relic) {
+		gearState().beginStrike();
 		float damage = (float)this.getAttributeValue(Attributes.ATTACK_DAMAGE);
-		for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(2.0), this::canAttack)) {
-			if (target.distanceToSqr(this) > 4.0 || !this.hasLineOfSight(target)) continue;
-			if (target.hurt(level.damageSources().mobAttack(this), damage)) {
+		double radius = EchoSkillScaling1201.radius(2.0);
+		for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(radius), this::canAttack)) {
+			if (target.distanceToSqr(this) > radius * radius || !this.hasLineOfSight(target)) continue;
+			if (gearState().strike(target, level.damageSources().mobAttack(this), damage)) {
 				target.knockback(0.6, this.getX() - target.getX(), this.getZ() - target.getZ());
 				if (EchoRelicState1201.skillEnabled(relic, SKILL_OBSIDIAN_WOUND) && this.random.nextFloat() < 0.15F) {
 					applyObsidianWound(level, target);
@@ -510,7 +514,16 @@ public final class AztecWarriorEchoEntity1201 extends PathfinderMob
 	@Override
 	public boolean doHurtTarget(Entity entity) {
 		if (!(this.level() instanceof ServerLevel level)) return false;
-		boolean hit = super.doHurtTarget(entity);
+		gearState().beginStrike();
+		boolean hit;
+		if (entity instanceof LivingEntity victim && !gearState().view(net.minecraft.world.entity.EquipmentSlot.MAINHAND).isEmpty()) {
+			hit = gearState().strike(victim, level.damageSources().mobAttack(this), (float)getAttributeValue(Attributes.ATTACK_DAMAGE));
+			if (hit) {
+				double force = getAttributeValue(Attributes.ATTACK_KNOCKBACK);
+				if (force > 0) victim.knockback(force * 0.5, Math.sin(Math.toRadians(getYRot())), -Math.cos(Math.toRadians(getYRot())));
+				setLastHurtMob(victim);
+			}
+		} else hit = super.doHurtTarget(entity);
 		if (!hit || !(entity instanceof LivingEntity mainTarget)) return hit;
 		ItemStack relic = currentRelic();
 		if (!relic.isEmpty() && EchoRelicState1201.skillEnabled(relic, SKILL_OBSIDIAN_WOUND) && this.random.nextFloat() < 0.30F) {
@@ -525,7 +538,7 @@ public final class AztecWarriorEchoEntity1201 extends PathfinderMob
 
 	private void performMacuahuitlSweep(ServerLevel level, LivingEntity mainTarget, ItemStack relic) {
 		boolean empowered = level.getGameTime() < this.pursuitBuffUntil;
-		double radius = empowered ? 5.0 : 4.5;
+		double radius = EchoSkillScaling1201.radius(empowered ? 5.0 : 4.5);
 		double halfAngle = empowered ? 90.0 : 80.0;
 		float splashDamage = (float)(this.getAttributeValue(Attributes.ATTACK_DAMAGE) * (empowered ? 0.75 : 0.50));
 		Vec3 facing = this.getLookAngle().multiply(1.0, 0.0, 1.0).normalize();
@@ -534,7 +547,7 @@ public final class AztecWarriorEchoEntity1201 extends PathfinderMob
 			Vec3 toward = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
 			double angle = Math.toDegrees(Math.acos(net.minecraft.util.Mth.clamp(facing.dot(toward), -1.0, 1.0)));
 			if (angle > halfAngle) continue;
-			if (target.hurt(level.damageSources().mobAttack(this), splashDamage)) {
+			if (gearState().strike(target, level.damageSources().mobAttack(this), splashDamage)) {
                 if (EchoRelicState1201.skillEnabled(relic, SKILL_OBSIDIAN_WOUND) && this.random.nextFloat() < 0.15F) {
                     applyObsidianWound(level, target);
                 }
@@ -1962,7 +1975,7 @@ public final class AztecWarriorEchoEntity1201 extends PathfinderMob
 		if (canProtectAgainst(current) && this.creeperTargeting.canTarget(this, current, now, false)
 				&& this.targetVisibility.canRetain(this, current, now)) return current;
 		if (this.alertMode == EchoRelicState1201.AlertMode.AGGRESSIVE) {
-			double range = EchoAccessorySystem1201.proactiveRange(this, 16.0,
+			double range = EchoAccessorySystem1201.proactiveRange(this, heroType().baseSight(),
 					this.activityMode == EchoRelicState1201.ActivityMode.WAIT);
 			AABB box = this.activityMode == EchoRelicState1201.ActivityMode.WAIT
 					? new AABB(this.activityAnchor.x - range, this.activityAnchor.y - 4.0, this.activityAnchor.z - range,
@@ -2078,9 +2091,10 @@ public final class AztecWarriorEchoEntity1201 extends PathfinderMob
 	}
 
 	private void tickNaturalHealing(ServerLevel level, ItemStack relic) {
+		if (this.getTarget() != null) EchoCombatState1201.of(this).markCombat(this.tickCount);
 		long now = level.getGameTime();
 		if (this.getHealth() >= this.getMaxHealth() || this.getTarget() != null
-				|| this.tickCount - this.getLastHurtByMobTimestamp() < 100 || now - this.lastNaturalHealAt < 40L) return;
+				|| !EchoCombatState1201.readyToHeal(this, now, this.lastNaturalHealAt)) return;
 		if (this.summonerUuid == null
 				|| !EchoBindingSystem1201.tryNaturalHealing(level, this.summonerUuid, this, relic)) return;
 		this.lastNaturalHealAt = now;
@@ -2222,7 +2236,7 @@ public final class AztecWarriorEchoEntity1201 extends PathfinderMob
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
+		super.readAdditionalSaveData(EchoBrainMigration.forLoad(tag));
         this.assistMode = EchoRelicState1201.AssistMode.byOrdinal(tag.contains("AssistMode") ? tag.getInt("AssistMode") : 1);
 		this.ownerUuid = tag.hasUUID("EchoOwner") ? tag.getUUID("EchoOwner") : null;
 		this.summonerUuid = tag.hasUUID("SummonerUuid") ? tag.getUUID("SummonerUuid") : null;
@@ -2239,6 +2253,7 @@ public final class AztecWarriorEchoEntity1201 extends PathfinderMob
 		this.lastNaturalHealAt = tag.getLong("LastNaturalHealAt");
 		this.pursuitBuffUntil = tag.getLong("PursuitBuffUntil");
 		updatePursuitModifiers();
+		gearState().afterLoad(tag);
 	}
 
 	@Override protected boolean shouldDropLoot() { return false; }

@@ -19,12 +19,15 @@ public final class AztecWarriorModel1211 extends GeoModel<AztecWarriorEchoEntity
             "geo/aztec_warrior_echo.geo.json");
     private static final ResourceLocation TEXTURE = ModContent1211.id(
             "textures/entity/aztec_warrior_echo.png");
+    private final EchoGearTextures gear = new EchoGearTextures(TEXTURE);
     private static final ResourceLocation ANIMATION = ModContent1211.id(
             "animations/aztec_warrior_echo.animation.json");
     private final Map<Integer, VisualState> visualStates = new HashMap<>();
 
     @Override public ResourceLocation getModelResource(AztecWarriorEchoEntity1211 entity) { return MODEL; }
-    @Override public ResourceLocation getTextureResource(AztecWarriorEchoEntity1211 entity) { return TEXTURE; }
+    @Override public ResourceLocation getTextureResource(AztecWarriorEchoEntity1211 entity) {
+        return gear.texture(entity, entity.gearLook(), TEXTURE);
+    }
     @Override public ResourceLocation getAnimationResource(AztecWarriorEchoEntity1211 entity) { return ANIMATION; }
 
     @Override

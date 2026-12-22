@@ -1,6 +1,13 @@
 package com.yuriscat.echowarrior.compat.fabric;
 
 import com.yuriscat.echowarrior.compat.ModContent1211;
+import com.yuriscat.echowarrior.client.tuner.EchoTunerScreen;
+import com.yuriscat.echowarrior.client.tuner.TunerSession;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import com.yuriscat.echowarrior.client.tuner.TunerClient;
+import com.yuriscat.echowarrior.compat.network.TunerPayload1211;
+import com.yuriscat.echowarrior.config.TunerConfig;
+import com.yuriscat.echowarrior.platform.PlatformServices;
 import com.yuriscat.echowarrior.compat.client.AutomatedTestPauseController1211;
 import com.yuriscat.echowarrior.compat.client.CompatColorProviders1211;
 import com.yuriscat.echowarrior.compat.client.CreativeSummonerDestructionSender1211;
@@ -30,6 +37,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -40,8 +48,21 @@ import net.minecraft.client.gui.screens.Screen;
 public final class EchoWarrior1211FabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        ClientPlayNetworking.registerGlobalReceiver(com.yuriscat.echowarrior.compat.network.EchoProgressionPayload1211.TYPE, (packet, context) -> context.client().execute(packet::apply));
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> com.yuriscat.echowarrior.compat.item.EchoProgressionConfig1211.resetConnection());
+        var session = new TunerSession<ClientPacketListener>(() -> TunerConfig.disconnect());
+        ClientPlayConnectionEvents.INIT.register((handler, client) -> session.begin(handler));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> session.end(handler));
+        PlatformServices.installClient(request -> {
+            if (!ClientPlayNetworking.canSend(TunerPayload1211.Request.TYPE)) return false;
+            ClientPlayNetworking.send(new TunerPayload1211.Request(request));
+            return true;
+        }, EchoTunerScreen::receive);
+        ClientPlayNetworking.registerGlobalReceiver(TunerPayload1211.Reply.TYPE, (packet, context) -> {
+            receive(session, context, () -> PlatformServices.receive(packet.message()));
+        });
+        TunerClient.initialize();
+        ClientPlayNetworking.registerGlobalReceiver(com.yuriscat.echowarrior.compat.network.EchoProgressionPayload1211.TYPE, (packet, context) -> {
+            receive(session, context, packet::apply);
+        });
         CreativeSummonerInsertionSender1211.setSender((slot, carried) ->
                 ClientPlayNetworking.send(new CreativeSummonerInsertionPayload1211(slot, carried)));
         CreativeSummonerDestructionSender1211.setSender(summonerIds ->
@@ -85,4 +106,14 @@ public final class EchoWarrior1211FabricClient implements ClientModInitializer {
         BlockEntityRenderers.register(ModContent1211.RECYCLER_CHEST, RecyclerChestRenderer1211::new);
         TooltipShiftState1211.setClientShiftDownSupplier(Screen::hasShiftDown);
     }
+
+    private static void receive(TunerSession<ClientPacketListener> session, ClientPlayNetworking.Context context, Runnable apply) {
+        // Context.player() reads the current player, even for a callback queued by a previous connection.
+        context.client().execute(() -> {
+            var handler = context.client().getConnection();
+            if (handler != null && handler.getConnection().isConnected() && ClientPlayNetworking.getSender() == context.responseSender())
+                session.receive(handler, apply);
+        });
+    }
+
 }

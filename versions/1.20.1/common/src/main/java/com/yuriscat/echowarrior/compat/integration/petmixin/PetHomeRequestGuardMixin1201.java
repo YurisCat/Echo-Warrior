@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import java.util.List;
 import java.util.UUID;
 @Pseudo
-@Mixin(targets = "com.github.yzqdev.pethome.server.misc.DIWorldData", remap = false)
+@Mixin(targets = {"com.github.yzqdev.pethome.server.misc.DIWorldData", "com.github.yzqdev.pethome.server.misc.PHWorldData"}, remap = false)
 public abstract class PetHomeRequestGuardMixin1201 {
     @Inject(method = "addRespawnRequest", at = @At("HEAD"), cancellable = true)
     private void echoWarrior$noNewRespawn(@Coerce Object request, CallbackInfo ci) {

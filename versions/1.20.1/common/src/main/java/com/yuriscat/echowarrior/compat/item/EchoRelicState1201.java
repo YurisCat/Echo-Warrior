@@ -1,5 +1,7 @@
 package com.yuriscat.echowarrior.compat.item;
 
+import com.yuriscat.echowarrior.config.TunerConfig;
+
 import com.yuriscat.echowarrior.compat.EchoHeroType1201;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
@@ -394,7 +396,7 @@ public final class EchoRelicState1201 {
 
     public static int summonCostPercent(ItemStack relic) { return hasTrait(relic, EchoTrait1201.LAZY) ? 85 : 100; }
     public static int summonCost(ItemStack relic) {
-        return (int)Math.ceil(SummonerFuel1201.SUMMON_COST * summonCostPercent(relic) / 100.0);
+        return SummonerFuel1201.summonCost(summonCostPercent(relic));
     }
     public static double naturalHealingCost(ItemStack relic, int baseCost) {
         return Math.max(0, baseCost) * summonCostPercent(relic) / 100.0;
@@ -407,22 +409,44 @@ public final class EchoRelicState1201 {
         return hasTrait(relic, EchoTrait1201.COURAGE) ? value + 1.0 : value;
     }
     public static double armor(ItemStack relic) {
-        return EchoHeroType1201.fromRelic(relic).armor() + (hasTrait(relic, EchoTrait1201.STURDY) ? 2.0 : 0.0);
+        return EchoRelicProgress1201.armor(EchoHeroType1201.fromRelic(relic), EchoRelicProgress1201.level(relic))
+                + (hasTrait(relic, EchoTrait1201.STURDY) ? 2.0 : 0.0);
     }
+
     public static double movementSpeed(ItemStack relic) {
-        return EchoHeroType1201.fromRelic(relic).movementSpeed() * movementPercent(relic) / 100.0;
+        return EchoHeroType1201.fromRelic(relic).baseMovementSpeed() * movementPercentExact(relic) / 100.0;
     }
-    public static double knockbackResistance(ItemStack relic) { return EchoHeroType1201.fromRelic(relic).knockbackResistance(); }
-    public static int movementPercent(ItemStack relic) { return hasTrait(relic, EchoTrait1201.SKINNY) ? 110 : 100; }
+
+    public static double knockbackResistance(ItemStack relic) {
+        var hero = EchoHeroType1201.fromRelic(relic);
+        return hero.baseKnockbackResistance() * TunerConfig.value(hero, "resist");
+    }
+
+    public static int movementPercent(ItemStack relic) {
+        return (int)Math.round(movementPercentExact(relic));
+    }
+
+    public static double movementPercentExact(ItemStack relic) {
+        return (hasTrait(relic, EchoTrait1201.SKINNY) ? 110 : 100) * TunerConfig.value(EchoHeroType1201.fromRelic(relic), "move");
+    }
+
     public static int attackSpeedPercent(ItemStack relic) {
-        int base = Math.round(2000.0F / EchoHeroType1201.fromRelic(relic).baseAttackIntervalTicks());
-        return hasTrait(relic, EchoTrait1201.SKINNY) ? Math.round(base * 1.10F) : base;
+        return (int)Math.round(attackSpeedPercentExact(relic, EchoHeroType1201.fromRelic(relic)));
     }
+
+    private static double attackSpeedPercentExact(ItemStack relic, EchoHeroType1201 hero) {
+        int base = Math.round(2000.0F / hero.baseAttackIntervalTicks());
+        int innate = hasTrait(relic, EchoTrait1201.SKINNY) ? Math.round(base * 1.10F) : base;
+        return innate * hero.attackRate();
+    }
+
     public static int attackIntervalTicks(ItemStack relic) {
-        int calculated = Math.round(20.0F * 100.0F / attackSpeedPercent(relic));
-        EchoHeroType1201 hero = EchoHeroType1201.fromRelic(relic);
-        if (hero == EchoHeroType1201.JAPANESE_SAMURAI) return Math.max(24, Math.min(80, calculated));
-        return Math.max(hero == EchoHeroType1201.EGYPTIAN_ARCHER ? 24 : 4, calculated);
+        EchoHeroType1201 heroType = EchoHeroType1201.fromRelic(relic);
+        // Scale the actual cadence, not a rounded display percent that can drop to zero.
+        int calculated = (int)Math.round(2000.0 / attackSpeedPercentExact(relic, heroType));
+        if (heroType == EchoHeroType1201.JAPANESE_SAMURAI) return Math.max(24, Math.min(calculated, 80));
+        int minimum = heroType == EchoHeroType1201.EGYPTIAN_ARCHER ? 24 : 4;
+        return Math.max(minimum, calculated);
     }
     public static int addWiseGrowthExperience(ItemStack relic, int baseAmount) {
         if (baseAmount <= 0 || !hasTrait(relic, EchoTrait1201.WISE)) return Math.max(0, baseAmount);

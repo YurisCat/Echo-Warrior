@@ -32,6 +32,22 @@ def check_archive(archive, label):
                 raise ValueError(f"{label}: SBL constraint in {name}")
 
 
+def check_legacy_brain_readers(archive, mc):
+    suffix = mc.replace(".", "")
+    base = "com/yuriscat/echowarrior/compat/entity/"
+    migration = base + "EchoBrainMigration"
+    archive.getinfo(migration + ".class")
+    archive.getinfo(migration + "SelfTest.class")
+    test = archive.read(f"{base}SkillUpdateSelfTest{suffix}.class")
+    if (migration + "SelfTest").encode() not in test:
+        raise ValueError(f"{mc}: unregistered legacy Brain self-test")
+    for hero in ("RomanLegionary", "AztecWarrior", "EgyptianArcher", "GuandaoWarrior",
+                 "JapaneseSamurai", "VikingBerserker"):
+        name = f"{base}{hero}EchoEntity{suffix}.class"
+        if migration.encode() not in archive.read(name):
+            raise ValueError(f"{name}: missing legacy Brain read migration")
+
+
 def main():
     for mc in ("26.1.2", "26.3", "1.21.1", "1.20.1"):
         project = ROOT if mc == "26.1.2" else ROOT / "versions" / mc
@@ -42,6 +58,8 @@ def main():
             with ZipFile(jar) as archive:
                 for goal in ("EchoMeleeGoal", "EchoPursuitGoal"):
                     archive.getinfo(f"com/yuriscat/echowarrior/ai/{goal}.class")
+                if mc in ("1.20.1", "1.21.1"):
+                    check_legacy_brain_readers(archive, mc)
                 check_archive(archive, jar.name)
             print(f"PASS {jar.name}")
 

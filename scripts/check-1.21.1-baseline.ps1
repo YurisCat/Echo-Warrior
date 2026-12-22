@@ -336,8 +336,16 @@ Assert-Condition ($knowledgeFragmentSource -match 'KnowledgeTooltip1211\.appendF
 Assert-Condition ($relicItemSource -match 'if \(mask == 0\)' `
     -and $relicItemSource -match 'tooltip\.echo_warrior\.relic\.talents\.none') `
     'Relics without talents must keep the mainline concise no-talents tooltip instead of showing an empty header.'
-Assert-Condition ($bindingConfigSource -match 'echo_warrior-bindings\.json' `
-    -and $bindingConfigSource -match 'maxLivingEchoesPerController' `
+$tunerStoreSource = Get-Content -LiteralPath (Join-Path $repositoryRoot `
+    'common\src\main\java\com\yuriscat\echowarrior\config\TunerStore.java') -Raw
+Assert-Condition ($mixinConfigSource -match 'BrushableLootMixin1211' `
+    -and $fabricMainSource -match 'TunerServer\.sync\(' -and $neoForgeMainSource -match 'TunerServer\.sync\(' `
+    -and $fabricMainSource -match 'TunerServer\.handle\(' -and $neoForgeMainSource -match 'TunerServer\.handle\(' `
+    -and $fabricClientSource -match 'TunerConfig\.disconnect\(' -and $neoForgeClientSource -match 'TunerConfig\.disconnect\(') `
+    'Both loaders must register server-authoritative tuner requests and join sync, clear remote state on logout, and include the shared archaeology hook.'
+Assert-Condition ($bindingConfigSource -match 'TunerConfig\.load\(configDirectory\)' `
+    -and $bindingConfigSource -match 'TunerConfig\.integer\("maxLivingEchoesPerController"\)' `
+    -and $tunerStoreSource -match '"maxLivingEchoesPerController", "preserveEnchantWithMobBooks" -> BINDINGS' `
     -and $fabricMainSource -match 'EchoBindingConfig1211\.load\(FabricLoader\.getInstance\(\)\.getConfigDir\(\)\)' `
     -and $neoForgeMainSource -match 'EchoBindingConfig1211\.load\(FMLPaths\.CONFIGDIR\.get\(\)\)' `
     -and $bindingSystemSource -match 'canAddControllerEcho' `
@@ -362,8 +370,8 @@ Assert-Condition ($gameplayCommandSource -match 'EchoBindingCommands1211\.comman
     -and $selfTestCommandSource -match 'stateRevision\(\) > stateRevisionBeforeControls' `
     -and $selfTestCommandSource -match 'roundTripped\.stateRevision\(\) == binding\.stateRevision\(\)') `
     'The compatibility line must preserve mainline binding diagnostics, conservative recovery, and persistent state-revision self-tests.'
-Assert-Condition ($summonerScreenSource -match 'this\.menu\.spiritHealth\(\) \+ "/" \+ this\.menu\.spiritMaximumHealth\(\)' `
-    -and $summonerScreenSource -notmatch 'spiritPresent\(\) \? this\.menu\.spiritHealth') `
+Assert-Condition ($summonerScreenSource -match '\bmenu\.spiritHealth\(\) \+ "/" \+ (?:this\.)?menu\.spiritMaximumHealth\(\)' `
+    -and $summonerScreenSource -notmatch 'spiritPresent\(\) \? (?:this\.)?menu\.spiritHealth') `
     'The summoner screen must show stored health instead of replacing it with a dash while dismissed.'
 Assert-Condition ($summonerScreenSource -match 'blitScaled16') `
     'The summoner screen must scale full talent icons instead of cropping them.'
@@ -388,7 +396,7 @@ Assert-Condition ($egyptianSource -match 'setAnimationSpeedHandler' `
     -and $egyptianSource -match 'EgyptianArcherAnimationServer' `
     -and $egyptianSource -match 'animation\.egyptian_archer\.draw_bow_upper' `
     -and $egyptianSource -match 'animation\.egyptian_archer\.reload_bow_upper' `
-    -and $egyptianSource -match 'rangedPhaseBudget\(archer\.attackInterval\(\)\)\.releaseTicks\(\)' `
+    -and $egyptianSource -match 'rangedPhaseBudget\(archer\.rangedAttackInterval\(\)\)\.releaseTicks\(\)' `
     -and $egyptianSource -match 'UNNOCK_ANIMATION_SECONDS' `
     -and $egyptianSource -match 'ACTION_CONTROLLER, 0, this::selectActionAnimation' `
     -and $egyptianSource -notmatch 'FIRST_DRAW_TRIGGER' `
@@ -752,13 +760,37 @@ function Assert-Archive {
         )
         $simpleTextureItemIds = @(
             'test_echo_summoner',
+            'echo_tuner', 'debug_tool_a', 'debug_tool_b',
             'knowledge_fragment',
             'knowledge_fragment_collection',
             'tutorial_manual'
         ) + $relicIds + $legacyIds + $accessoryIds
         $blockItemIds = @('echo_recycler', 'suspicious_grass_block', 'suspicious_dirt', 'suspicious_red_sand')
         $itemIds = @('echo_compass') + $simpleTextureItemIds + $blockItemIds
-        Assert-Condition ($itemIds.Count -eq 50) 'The expected 1.21.1 item catalogue must contain 50 items.'
+        Assert-Condition ($itemIds.Count -eq 53) 'The expected 1.21.1 item catalogue must contain 53 items.'
+        $commonEntries += @(
+            'com/yuriscat/echowarrior/config/TunerAuthoritySelfTest.class',
+            'com/yuriscat/echowarrior/compat/item/EchoTunerItem1211.class',
+            'com/yuriscat/echowarrior/compat/mixin/BrushableLootMixin1211.class',
+            'com/yuriscat/echowarrior/config/TunerConfig.class',
+            'com/yuriscat/echowarrior/config/TunerServer.class',
+            'com/yuriscat/echowarrior/config/TunerStore.class',
+            'com/yuriscat/echowarrior/network/TunerPackets.class',
+            'com/yuriscat/echowarrior/compat/network/TunerPayload1211$Request.class',
+            'com/yuriscat/echowarrior/compat/network/TunerPayload1211$Reply.class',
+            'com/yuriscat/echowarrior/client/tuner/EchoTunerScreen.class',
+            'com/yuriscat/echowarrior/client/tuner/TunerClient.class',
+            'com/yuriscat/echowarrior/client/tuner/TunerPresetFile.class',
+            'assets/echo_warrior/tuner/pinyin.json',
+            'assets/echo_warrior/textures/gui/tuner/fields.png'
+        )
+        foreach ($scale in 1..4) {
+            $commonEntries += "assets/echo_warrior/textures/gui/tuner/glass_$scale.png"
+        }
+        foreach ($side in @('left', 'right')) {
+            $commonEntries += "assets/echo_warrior/models/item/echo_tuner_$side.json"
+            $commonEntries += "assets/echo_warrior/textures/item/echo_tuner_$side.png"
+        }
         foreach ($itemId in $itemIds) {
             $commonEntries += "assets/echo_warrior/models/item/$itemId.json"
         }
@@ -967,6 +999,18 @@ function Assert-Archive {
         )
         foreach ($entryName in $commonEntries) {
             Assert-Condition ($null -ne $archive.GetEntry($entryName)) "$Loader JAR is missing $entryName"
+        }
+
+        $languageRoot = Join-Path $repositoryRoot 'common\src\main\resources\assets\echo_warrior\lang'
+        foreach ($file in Get-ChildItem -LiteralPath $languageRoot -Filter '*.json' -File) {
+            $languageEntry = "assets/echo_warrior/lang/$($file.Name)"
+            $expected = Get-Content -Raw -LiteralPath $file.FullName | ConvertFrom-Json -AsHashtable
+            $actual = Get-ArchiveEntryText $archive $languageEntry | ConvertFrom-Json -AsHashtable
+            foreach ($key in $expected.Keys) {
+                if ($key -match '^(gui\.echo_warrior\.tuner\.|item\.echo_warrior\.(echo_tuner|debug_tool_))') {
+                    Assert-Condition ($actual[$key] -ceq $expected[$key]) "$Loader $languageEntry differs from reviewed text for $key"
+                }
+            }
         }
 
         foreach ($recipeId in @('test_echo_summoner', 'echo_recycler') + $accessoryIds) {

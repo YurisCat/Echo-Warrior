@@ -3,6 +3,7 @@ package com.yuriscat.echowarrior.world;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.yuriscat.echowarrior.EchoWarrior;
+import com.yuriscat.echowarrior.config.TunerConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
@@ -156,7 +157,7 @@ public final class BattlefieldSavedData extends SavedData {
 			if (relicCompleted) {
 				this.completedSites.add(new CompletedSite(state.centerPos, now, remaining));
 				while (this.completedSites.size() > 96) this.completedSites.removeFirst();
-				entry.setValue(state.cooldown(now + 24000L));
+				entry.setValue(state.cooldown(now + 1200L * TunerConfig.integer("battlefieldTime")));
 				if (!relayedSites.remove(state.centerPos)) requestRelay(BlockPos.of(state.centerPos), now);
 			} else {
 				entry.setValue(state.withBrushables(remaining));

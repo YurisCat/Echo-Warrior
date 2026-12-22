@@ -1,5 +1,7 @@
 package com.yuriscat.echowarrior.compat.item;
 
+import com.yuriscat.echowarrior.config.TunerConfig;
+
 import com.yuriscat.echowarrior.compat.EchoHeroType1211;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -398,7 +400,7 @@ public final class EchoRelicState1211 {
 
     public static int summonCostPercent(ItemStack relic) { return hasTrait(relic, EchoTrait1211.LAZY) ? 85 : 100; }
     public static int summonCost(ItemStack relic) {
-        return (int)Math.ceil(SummonerFuel1211.SUMMON_COST * summonCostPercent(relic) / 100.0);
+        return SummonerFuel1211.summonCost(summonCostPercent(relic));
     }
     public static double naturalHealingCost(ItemStack relic, int baseCost) {
         return Math.max(0, baseCost) * summonCostPercent(relic) / 100.0;
@@ -411,22 +413,44 @@ public final class EchoRelicState1211 {
         return hasTrait(relic, EchoTrait1211.COURAGE) ? value + 1.0 : value;
     }
     public static double armor(ItemStack relic) {
-        return EchoHeroType1211.fromRelic(relic).armor() + (hasTrait(relic, EchoTrait1211.STURDY) ? 2.0 : 0.0);
+        return EchoRelicProgress1211.armor(EchoHeroType1211.fromRelic(relic), EchoRelicProgress1211.level(relic))
+                + (hasTrait(relic, EchoTrait1211.STURDY) ? 2.0 : 0.0);
     }
+
     public static double movementSpeed(ItemStack relic) {
-        return EchoHeroType1211.fromRelic(relic).movementSpeed() * movementPercent(relic) / 100.0;
+        return EchoHeroType1211.fromRelic(relic).baseMovementSpeed() * movementPercentExact(relic) / 100.0;
     }
-    public static double knockbackResistance(ItemStack relic) { return EchoHeroType1211.fromRelic(relic).knockbackResistance(); }
-    public static int movementPercent(ItemStack relic) { return hasTrait(relic, EchoTrait1211.SKINNY) ? 110 : 100; }
+
+    public static double knockbackResistance(ItemStack relic) {
+        var hero = EchoHeroType1211.fromRelic(relic);
+        return hero.baseKnockbackResistance() * TunerConfig.value(hero, "resist");
+    }
+
+    public static int movementPercent(ItemStack relic) {
+        return (int)Math.round(movementPercentExact(relic));
+    }
+
+    public static double movementPercentExact(ItemStack relic) {
+        return (hasTrait(relic, EchoTrait1211.SKINNY) ? 110 : 100) * TunerConfig.value(EchoHeroType1211.fromRelic(relic), "move");
+    }
+
     public static int attackSpeedPercent(ItemStack relic) {
-        int base = Math.round(2000.0F / EchoHeroType1211.fromRelic(relic).baseAttackIntervalTicks());
-        return hasTrait(relic, EchoTrait1211.SKINNY) ? Math.round(base * 1.10F) : base;
+        return (int)Math.round(attackSpeedPercentExact(relic, EchoHeroType1211.fromRelic(relic)));
     }
+
+    private static double attackSpeedPercentExact(ItemStack relic, EchoHeroType1211 hero) {
+        int base = Math.round(2000.0F / hero.baseAttackIntervalTicks());
+        int innate = hasTrait(relic, EchoTrait1211.SKINNY) ? Math.round(base * 1.10F) : base;
+        return innate * hero.attackRate();
+    }
+
     public static int attackIntervalTicks(ItemStack relic) {
-        int calculated = Math.round(20.0F * 100.0F / attackSpeedPercent(relic));
-        EchoHeroType1211 hero = EchoHeroType1211.fromRelic(relic);
-        if (hero == EchoHeroType1211.JAPANESE_SAMURAI) return Math.max(24, Math.min(80, calculated));
-        return Math.max(hero == EchoHeroType1211.EGYPTIAN_ARCHER ? 24 : 4, calculated);
+        EchoHeroType1211 heroType = EchoHeroType1211.fromRelic(relic);
+        // Scale the actual cadence, not a rounded display percent that can drop to zero.
+        int calculated = (int)Math.round(2000.0 / attackSpeedPercentExact(relic, heroType));
+        if (heroType == EchoHeroType1211.JAPANESE_SAMURAI) return Math.max(24, Math.min(calculated, 80));
+        int minimum = heroType == EchoHeroType1211.EGYPTIAN_ARCHER ? 24 : 4;
+        return Math.max(minimum, calculated);
     }
     public static int addWiseGrowthExperience(ItemStack relic, int baseAmount) {
         if (baseAmount <= 0 || !hasTrait(relic, EchoTrait1211.WISE)) return Math.max(0, baseAmount);

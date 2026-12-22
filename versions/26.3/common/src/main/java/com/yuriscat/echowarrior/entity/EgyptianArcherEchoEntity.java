@@ -1,5 +1,8 @@
 package com.yuriscat.echowarrior.entity;
 
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.entity.EquipmentSlot;
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
@@ -20,7 +23,6 @@ import com.yuriscat.echowarrior.item.EchoAccessorySystem;
 import com.yuriscat.echowarrior.item.EchoRelicState;
 import com.yuriscat.echowarrior.item.EchoTalentSystem;
 import com.yuriscat.echowarrior.item.TestEchoSummonerItem;
-import com.yuriscat.echowarrior.progress.EchoExperienceSystem;
 import com.yuriscat.echowarrior.item.EchoSkillScaling;
 import com.yuriscat.echowarrior.item.EchoRelicProgress;
 import net.minecraft.core.BlockPos;
@@ -77,7 +79,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-public final class EgyptianArcherEchoEntity extends PathfinderMob implements EchoWarriorEntity, GeoEntity {
+public final class EgyptianArcherEchoEntity extends EquippedEchoMob implements EchoWarriorEntity, GeoEntity {
 	public static final byte VISUAL_NORMAL = 0;
 	public static final byte VISUAL_ALERT = 1;
 	public static final byte VISUAL_STARTLED = 2;
@@ -434,10 +436,8 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 		if (!relic.isEmpty()) {
 			EchoRelicState.backstepCharges(relic, level.getGameTime());
 			persistCurrentRelic(relic);
-			if (this.tickCount % 20 == 0) {
-				applyRelicState(relic, false);
-				tickNaturalHealing(level, relic);
-			}
+			if (this.tickCount % 20 == 0) applyRelicState(relic, false);
+			tickNaturalHealing(level, relic);
 		}
 		validateSelfDefenseTarget();
 		tickCombatSightMemory(level.getGameTime());
@@ -458,9 +458,6 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 		}
 		CatGodCreeperSystem.tickAura(level, this);
 		tickCombat(level, relic);
-		if (this.getTarget() != null && this.tickCount % 20 == 0) {
-			EchoExperienceSystem.markParticipation(this, this.getTarget());
-		}
 		tickMovement(level, owner);
 		EchoActivityMovement.tick(level, this, this.activityMode, this.activityAnchor,
 				this.getTarget() != null || action() != ACTION_IDLE || isVisualInteractionMovementOwned());
@@ -677,9 +674,10 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 			boolean eligible = canLandCommittedMeleeHit(meleeTarget);
 			boolean damaged = false;
 			if (eligible) {
-				float damage = (float)this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.5F;
+				beginStrike();
+				float damage = (float)(this.getAttributeValue(Attributes.ATTACK_DAMAGE) + archerBonus(false)) * 0.5F;
                 if (skillEnabled(SKILL_CAT_GOD) && meleeTarget.getType().builtInRegistryHolder().is(EntityTypeTags.UNDEAD)) damage *= 1.2F;
-				damaged = meleeTarget.hurtServer(level, level.damageSources().mobAttack(this), damage);
+				damaged = strike(level, meleeTarget, level.damageSources().mobAttack(this), damage);
 				if (damaged) {
 					meleeTarget.knockback(MELEE_KNOCKBACK, this.getX() - meleeTarget.getX(), this.getZ() - meleeTarget.getZ(), this.damageSources().mobAttack(this), 0.0F, true);
 				}
@@ -707,8 +705,18 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 		if (!stillPressured) clearMeleeEscape();
 	}
 
+	public int rangedAttackInterval() {
+		int cycle = attackInterval();
+		ItemStack bow = equippedBow();
+		if (bow.getItem() instanceof CrossbowItem) {
+			float seconds = EnchantmentHelper.modifyCrossbowChargingTime(bow, this, 1.25F);
+			cycle += Math.round((seconds - 1.25F) * 20);
+		}
+		return Math.max(cycle, MIN_RANGED_ATTACK_INTERVAL);
+	}
+
 	private void startNock(long now, @Nullable LivingEntity target, boolean reloadStyle) {
-		this.rangedPhaseBudget = rangedPhaseBudget(attackInterval());
+		this.rangedPhaseBudget = rangedPhaseBudget(rangedAttackInterval());
 		this.entityData.set(ACTION, ACTION_NOCK);
 		this.entityData.set(ACTION_DURATION_TICKS, this.rangedPhaseBudget.nockTicks());
 		this.entityData.set(RANGED_RELOAD_STYLE, reloadStyle);
@@ -767,13 +775,44 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 		this.triggerAnim(ACTION_CONTROLLER, SHOOT_TRIGGER);
 	}
 
-	private void fireMainShot(ServerLevel level, LivingEntity target, @Nullable Entity aimTarget) {
+	void fireMainShot(ServerLevel level, LivingEntity target, @Nullable Entity aimTarget) {
 		if (!target.isAlive() || aimTarget == null) return;
 		// RELEASE is committed after a valid AIM. Do not re-check ordinary line of
 		// sight here: any newly interposed wall is handled by projectile collision.
-		spawnArrow(level, target, aimTarget, COMMITTED_RELEASE_RANGE);
+		ItemStack bow = equippedBow();
+		if (spawnArrow(level, target, aimTarget, heroType().attackReach(COMMITTED_RELEASE_RANGE), 0) == null) return;
+		int cost = 1;
+		if (!bow.isEmpty()) {
+			int count = Math.clamp(EnchantmentHelper.processProjectileCount(level, bow, this, 1), 1, 32);
+			float spread = EnchantmentHelper.processProjectileSpread(level, bow, this, 0);
+			for (int i = 1; i < count; i++) {
+				float angle = (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * spread / (count / 2);
+				if (spawnArrow(level, target, aimTarget, heroType().attackReach(COMMITTED_RELEASE_RANGE), angle) != null) cost++;
+			}
+		}
+		try {
+			fireBonusShot(level, target);
+		} finally {
+			payForShot(bow, cost);
+		}
+	}
+
+	private void payForShot(ItemStack bow, int cost) {
+		if (bow.isEmpty()) return;
+		for (int i = 0; i < cost && !bow.isEmpty(); i++) bow.hurtAndBreak(1, this, EquipmentSlot.MAINHAND);
+		flushGear();
+	}
+
+	void fireBackstepVolley(ServerLevel level, List<LivingEntity> targets) {
+		boolean released = false;
+		for (LivingEntity target : targets.stream().limit(MAX_BACKSTEP_TARGETS).toList())
+			released |= spawnArrow(level, target) != null;
+		if (released) payForShot(equippedBow(), 1);
+	}
+
+	private void fireBonusShot(ServerLevel level, LivingEntity target) {
 		if (!skillEnabled(SKILL_CHARIOT_VOLLEY)) return;
-		List<LivingEntity> alternatives = combatTargets(level, VOLLEY_RANGE, target);
+		List<LivingEntity> alternatives = combatTargets(level, EchoSkillScaling.radius(VOLLEY_RANGE), target);
 		int enemyCount = alternatives.size() + 1;
 		if (enemyCount < 2) return;
 		float chance = Math.min(0.55F, 0.15F + 0.08F * (enemyCount - 2));
@@ -786,12 +825,13 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 	}
 
 	private @Nullable EgyptianArcherArrowEntity spawnArrow(ServerLevel level, LivingEntity target) {
-		Entity aimTarget = rangedAimTarget(target);
-		return aimTarget == null ? null : spawnArrow(level, target, aimTarget, MAX_RANGE);
+		double range = EchoSkillScaling.radius(MAX_RANGE);
+		Entity aimTarget = rangedAimTarget(target, range);
+		return aimTarget == null ? null : spawnArrow(level, target, aimTarget, range, 0);
 	}
 
 	private @Nullable EgyptianArcherArrowEntity spawnArrow(ServerLevel level, LivingEntity target,
-			Entity aimTarget, double permittedRange) {
+			Entity aimTarget, double permittedRange, float angle) {
 		if (!target.isAlive() || aimTarget.isRemoved()
 				|| this.distanceToSqr(aimTarget) > permittedRange * permittedRange) return null;
 		EgyptianArcherArrowEntity arrow = ModEntities.EGYPTIAN_ARCHER_ARROW.create(level,
@@ -799,13 +839,15 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 		if (arrow == null) return null;
 		arrow.setPos(this.getX(), this.getEyeY() - 0.18, this.getZ());
 		boolean pierce = this.arrowMode == EchoRelicState.EgyptianArrowMode.CONE && this.random.nextFloat() < EchoSkillScaling.conePierceChance(EchoRelicProgress.level(activeRelic()));
-		arrow.configure(this, this.arrowMode, (float)this.getAttributeValue(Attributes.ATTACK_DAMAGE), pierce);
+		arrow.configure(this, this.arrowMode, (float)(this.getAttributeValue(Attributes.ATTACK_DAMAGE) + archerBonus(true)), pierce);
+		arrow.setEchoWeapon(level, equippedBow());
 		double dx = aimTarget.getX() - arrow.getX();
 		double dz = aimTarget.getZ() - arrow.getZ();
 		double horizontal = Math.sqrt(dx * dx + dz * dz);
 		double targetY = aimTarget.getY() + aimTarget.getBbHeight() * 0.62;
 		double dy = ballisticAimHeight(horizontal, targetY - arrow.getY());
-		arrow.shoot(dx, dy, dz, ARROW_SPEED, ARROW_INACCURACY);
+		Vec3 direction = new Vec3(dx, dy, dz).yRot(angle * Mth.DEG_TO_RAD);
+		arrow.shoot(direction.x, direction.y, direction.z, ARROW_SPEED, ARROW_INACCURACY);
 		if (!level.addFreshEntity(arrow)) return null;
 		level.playSound(null, this.blockPosition(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.75F, 0.95F + this.random.nextFloat() * 0.1F);
 		return arrow;
@@ -815,12 +857,12 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 		if (!isCommittedTargetAlive(target)) return false;
 		Entity aimTarget = this.committedAimTarget;
 		if (aimTarget == null || aimTarget.isRemoved()
-				|| this.distanceToSqr(aimTarget) > COMMITTED_RELEASE_RANGE * COMMITTED_RELEASE_RANGE) {
+				|| this.distanceToSqr(aimTarget) > heroType().attackReachSquared(COMMITTED_RELEASE_RANGE)) {
 			aimTarget = committedAimTarget(target);
 			this.committedAimTarget = aimTarget;
 		}
 		return aimTarget != null && !aimTarget.isRemoved()
-				&& this.distanceToSqr(aimTarget) <= COMMITTED_RELEASE_RANGE * COMMITTED_RELEASE_RANGE;
+				&& this.distanceToSqr(aimTarget) <= heroType().attackReachSquared(COMMITTED_RELEASE_RANGE);
 	}
 
 	private boolean isCommittedTargetAlive(@Nullable LivingEntity target) {
@@ -831,7 +873,7 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 		if (!(target instanceof EnderDragon dragon)) return target;
 		return Arrays.stream(dragon.getSubEntities())
 				.filter(part -> !part.isRemoved())
-				.filter(part -> this.distanceToSqr(part) <= COMMITTED_RELEASE_RANGE * COMMITTED_RELEASE_RANGE)
+				.filter(part -> this.distanceToSqr(part) <= heroType().attackReachSquared(COMMITTED_RELEASE_RANGE))
 				.min(Comparator.comparingDouble(this::distanceToSqr))
 				.orElse(null);
 	}
@@ -839,19 +881,19 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 	private boolean canRangedAttack(@Nullable LivingEntity target) {
 		if (target == null) return false;
 		Entity aimTarget = rangedAimTarget(target);
-		return aimTarget != null && this.distanceToSqr(aimTarget) <= MAX_RANGE * MAX_RANGE;
+		return aimTarget != null && this.distanceToSqr(aimTarget) <= heroType().attackReachSquared(MAX_RANGE);
 	}
 
 	private boolean isAimStable(LivingEntity target) {
 		Entity aimTarget = rangedAimTarget(target);
-		if (aimTarget == null || this.distanceToSqr(aimTarget) > MAX_RANGE * MAX_RANGE
+		if (aimTarget == null || this.distanceToSqr(aimTarget) > heroType().attackReachSquared(MAX_RANGE)
 				|| !isFacingTarget(target)) return false;
 		return aimAlignmentDot(aimTarget) >= AIM_ALIGNMENT_DOT;
 	}
 
 	private boolean canReleaseAfterAimAlignmentGrace(LivingEntity target) {
 		Entity aimTarget = rangedAimTarget(target);
-		return aimTarget != null && this.distanceToSqr(aimTarget) <= MAX_RANGE * MAX_RANGE
+		return aimTarget != null && this.distanceToSqr(aimTarget) <= heroType().attackReachSquared(MAX_RANGE)
 				&& isFacingTarget(target);
 	}
 
@@ -866,10 +908,11 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 	}
 
 	private static RangedPhaseBudget rangedPhaseBudget(int requestedInterval) {
-		int interval = Mth.clamp(requestedInterval, MIN_RANGED_ATTACK_INTERVAL, BASE_RANGED_ATTACK_INTERVAL);
-		float progress = (interval - MIN_RANGED_ATTACK_INTERVAL)
+		int interval = Math.max(requestedInterval, MIN_RANGED_ATTACK_INTERVAL);
+		float progress = (Math.min(interval, BASE_RANGED_ATTACK_INTERVAL) - MIN_RANGED_ATTACK_INTERVAL)
 				/ (float)(BASE_RANGED_ATTACK_INTERVAL - MIN_RANGED_ATTACK_INTERVAL);
-		int nockTicks = Math.round(13.0F + 10.0F * progress);
+		// Slower settings extend preparation without changing aim or release timing.
+		int nockTicks = Math.round(13.0F + 10.0F * progress) + Math.max(0, interval - BASE_RANGED_ATTACK_INTERVAL);
 		int drawTicks = Mth.floor(5.0F + 3.0F * progress + 1.0E-5F);
 		int releaseTicks = Math.round(3.0F + 2.0F * progress);
 		int aimTicks = interval - nockTicks - drawTicks - releaseTicks;
@@ -937,11 +980,15 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 	}
 
 	private @Nullable Entity rangedAimTarget(LivingEntity target) {
+		return rangedAimTarget(target, heroType().attackReach(MAX_RANGE));
+	}
+
+	private @Nullable Entity rangedAimTarget(LivingEntity target, double range) {
 		if (!(target instanceof EnderDragon dragon)) {
 			return this.hasLineOfSight(target) ? target : null;
 		}
 		return Arrays.stream(dragon.getSubEntities())
-				.filter(part -> this.distanceToSqr(part) <= MAX_RANGE * MAX_RANGE)
+				.filter(part -> this.distanceToSqr(part) <= range * range)
 				.filter(this::hasLineOfSight)
 				.min(Comparator.comparingDouble(this::distanceToSqr))
 				.orElse(null);
@@ -991,10 +1038,11 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 		this.stopTriggeredAnim(ACTION_CONTROLLER, HURT_TRIGGER);
 		this.setTarget(target);
 		this.entityData.set(ACTION, ACTION_MELEE);
-		this.entityData.set(ACTION_DURATION_TICKS, 20);
+		int meleeTicks = Math.max(4, (int)Math.round(20 / (weaponRate() * heroType().attackRate())));
+		this.entityData.set(ACTION_DURATION_TICKS, meleeTicks);
 		this.actionStartedAt = now;
-		this.actionEndsAt = now + 20L;
-		this.shotReleaseAt = now + 8L;
+		this.actionEndsAt = now + meleeTicks;
+		this.shotReleaseAt = now + Math.max(1, Math.round(meleeTicks * 0.4F));
 		this.shotReleased = false;
 		this.aimTargetUuid = null;
 		this.committedAimTarget = null;
@@ -1006,7 +1054,7 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 		this.meleeRetargetUsed = false;
 		this.meleeHitAgainDuringAction = false;
 		beginCombatFacing();
-		this.nextAttackAt = now + 20L;
+		this.nextAttackAt = now + meleeTicks;
 		this.triggerAnim(ACTION_CONTROLLER, MELEE_TRIGGER);
 		EchoWarrior.LOGGER.debug(
 				"[EgyptianArcherMelee] archer={} tick={} event=start target={} type={} previousAction={} centerDistance={} boxGap={} activity={}",
@@ -1017,13 +1065,14 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 
 	private boolean isInMeleeRange(LivingEntity target) {
 		return canDefendAgainst(target)
-				&& boundingBoxDistanceSqr(target) <= IMMEDIATE_MELEE_BOUNDING_BOX_GAP * IMMEDIATE_MELEE_BOUNDING_BOX_GAP
+				&& boundingBoxDistanceSqr(target) <= Math.min(IMMEDIATE_MELEE_BOUNDING_BOX_GAP * IMMEDIATE_MELEE_BOUNDING_BOX_GAP,
+						heroType().attackReachSquared(IMMEDIATE_MELEE_BOUNDING_BOX_GAP))
 				&& this.hasLineOfSight(target);
 	}
 
 	private boolean canLandCommittedMeleeHit(@Nullable LivingEntity target) {
 		return canDefendAgainst(target)
-				&& this.distanceToSqr(target) <= COMMITTED_MELEE_HIT_RANGE * COMMITTED_MELEE_HIT_RANGE
+				&& this.distanceToSqr(target) <= heroType().attackReachSquared(COMMITTED_MELEE_HIT_RANGE)
 				&& this.hasLineOfSight(target);
 	}
 
@@ -1233,8 +1282,7 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 			// 13/24 seconds. Tick 11 is the first 20 TPS simulation step at or
 			// after that keyframe. Re-scan here so a dead or newly hidden target
 			// never receives a phantom projectile from the committed jump.
-			for (LivingEntity target : combatTargets(level, BACKSTEP_VOLLEY_RANGE, null).stream()
-					.limit(MAX_BACKSTEP_TARGETS).toList()) spawnArrow(level, target);
+			fireBackstepVolley(level, combatTargets(level, EchoSkillScaling.radius(BACKSTEP_VOLLEY_RANGE), null));
 		}
 		if (elapsed >= BACKSTEP_TICKS) {
 			this.snapTo(this.backstepLanding.x, this.backstepLanding.y, this.backstepLanding.z,
@@ -1308,10 +1356,12 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 
 	private List<LivingEntity> combatTargets(ServerLevel level, double range, @Nullable LivingEntity excluded) {
 		long now = level.getGameTime();
-		return level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(range), candidate ->
+		// canDefendAgainst rejects all targets beyond 32 blocks, even with large volley settings.
+		double permittedRange = EchoSkillScaling.radius(MAX_RANGE);
+		return level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(Math.min(32.0, range)), candidate ->
 				candidate != excluded && (candidate instanceof Enemy || candidate == this.getTarget())
 						&& candidate.distanceToSqr(this) <= range * range && canDefendAgainst(candidate)
-						&& rangedAimTarget(candidate) != null
+						&& rangedAimTarget(candidate, permittedRange) != null
 						&& this.creeperTargeting.canTarget(this, candidate, now,
 								allowProactiveCreeperTargeting())
 						&& this.hasLineOfSight(candidate)).stream()
@@ -1352,9 +1402,9 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 			if (skillEnabled(SKILL_CHARIOT_VOLLEY)) {
 				boolean wasKiting = this.combatKiting;
 				if (this.combatKiting) {
-					this.combatKiting = nearestThreatDistance <= CLOSE_THREAT_RELEASE_RANGE;
+					this.combatKiting = nearestThreatDistance <= Math.min(CLOSE_THREAT_RELEASE_RANGE, heroType().attackReach(CLOSE_THREAT_RELEASE_RANGE));
 				} else {
-					this.combatKiting = nearestThreatDistance < CLOSE_THREAT_TRIGGER_RANGE;
+					this.combatKiting = nearestThreatDistance < Math.min(CLOSE_THREAT_TRIGGER_RANGE, heroType().attackReach(CLOSE_THREAT_TRIGGER_RANGE));
 				}
 				if (this.combatKiting) {
 					this.combatApproaching = false;
@@ -1389,8 +1439,8 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 	}
 
 	private void tickCombatApproach(LivingEntity target, double distance, boolean hasSight) {
-		if (!hasSight || distance > 20.0) this.combatApproaching = true;
-		else if (distance <= 18.0) this.combatApproaching = false;
+		if (!hasSight || distance > heroType().attackReach(20.0)) this.combatApproaching = true;
+		else if (distance <= heroType().attackReach(18.0)) this.combatApproaching = false;
 		if (this.combatApproaching) this.getNavigation().moveTo(target, 1.0);
 		else stopMovementIntent();
 	}
@@ -3332,7 +3382,7 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 		if (isRecentWithin(owner, owner.getLastHurtMobTimestamp(), EchoTargetVisibilityMemory.GRACE_TICKS)
 				&& canProtectAgainst(ownerTarget)) return ownerTarget;
 		if (this.alertMode != EchoRelicState.AlertMode.AGGRESSIVE) return null;
-		double range = EchoAccessorySystem.proactiveRange(this, MAX_RANGE,
+		double range = EchoAccessorySystem.proactiveRange(this, heroType().baseSight(),
 				this.activityMode == EchoRelicState.ActivityMode.WAIT);
 		return this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(range),
 				candidate -> candidate instanceof Enemy
@@ -3363,7 +3413,7 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 			return ownerTarget;
 		}
 		if (this.alertMode != EchoRelicState.AlertMode.AGGRESSIVE) return null;
-		double range = EchoAccessorySystem.proactiveRange(this, MAX_RANGE,
+		double range = EchoAccessorySystem.proactiveRange(this, heroType().baseSight(),
 				this.activityMode == EchoRelicState.ActivityMode.WAIT);
 		return this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(range),
 				candidate -> candidate != hiddenCurrent && candidate instanceof Enemy
@@ -3679,7 +3729,7 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 	private void tickNaturalHealing(ServerLevel level, ItemStack relic) {
 		long now = level.getGameTime();
 		if (this.getHealth() >= this.getMaxHealth() || this.getTarget() != null
-				|| this.tickCount - this.getLastHurtByMobTimestamp() < 100 || now - this.lastNaturalHealAt < 40L) return;
+				|| !EchoCombatState.readyToHeal(this, now, this.lastNaturalHealAt)) return;
 		if (this.summonerUuid == null || !EchoBindingSystem.tryNaturalHealing(level, this.summonerUuid, this, relic)) return;
 		this.lastNaturalHealAt = now;
 		level.sendParticles(ParticleTypes.SOUL, this.getX(), this.getY() + 1.0, this.getZ(), 2, 0.15, 0.3, 0.15, 0.0);
@@ -3687,6 +3737,9 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 
 	private byte action() { return this.entityData.get(ACTION); }
 	private int attackInterval() { return this.entityData.get(ATTACK_INTERVAL); }
+	@Override public double skillTooltipAttackDamage() {
+		return getAttributeValue(Attributes.ATTACK_DAMAGE) + archerBonus(true);
+	}
 	private boolean skillEnabled(int skill) { return (this.enabledSkills & 1 << skill) != 0; }
 	private void finishAction() {
 		byte completedAction = action();
@@ -3953,6 +4006,7 @@ public final class EgyptianArcherEchoEntity extends PathfinderMob implements Ech
 		float sourceSeconds = switch (archer.action()) {
 			case ACTION_NOCK -> archer.entityData.get(RANGED_RELOAD_STYLE)
 					? RELOAD_NOCK_ANIMATION_SECONDS : FIRST_NOCK_ANIMATION_SECONDS;
+			case ACTION_MELEE -> 1.0F;
 			case ACTION_DRAW -> DRAW_ANIMATION_SECONDS;
 			case ACTION_SHOOT -> RELEASE_ANIMATION_SECONDS;
 			case ACTION_UNNOCK -> RELOAD_NOCK_ANIMATION_SECONDS;

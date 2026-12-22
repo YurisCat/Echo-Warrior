@@ -20,6 +20,7 @@ public final class SummonerMenuSelfTest1201 {
 
     public static void run(MinecraftServer server) {
         checks = 0;
+        com.yuriscat.echowarrior.compat.test.GearMenuSelfTest1201.run(server);
         ServerPlayer player = new ServerPlayer(server, server.overworld(), new GameProfile(UUID.randomUUID(), "MenuSelfTest"));
         ItemStack summoner = new ItemStack(ModContent1201.ECHO_SUMMONER);
         player.getInventory().setItem(0, summoner);
@@ -42,9 +43,9 @@ public final class SummonerMenuSelfTest1201 {
                 } finally { bytes.release(); }
                 previousFeedback = value;
             }
-            check(menu.stillValid(player) && menu.slots.size() == 44, "original eight + 36 slots");
-            check(menu.getSlot(6).x == 179 && menu.getSlot(6).y == 172
-                    && menu.getSlot(7).x == 217 && menu.getSlot(43).y == 177, "authored coordinates");
+            check(menu.stillValid(player) && menu.slots.size() == 49, "original eight + five equipment + 36 player slots");
+            check(menu.getSlot(6).x == 199 && menu.getSlot(6).y == 172
+                    && menu.getSlot(7).x == 237 && menu.getSlot(48).y == 177, "authored coordinates");
             menu.setCarried(new ItemStack(Items.ROTTEN_FLESH, 12));
             long revision = binding.stateRevision();
             menu.clicked(6, 0, ClickType.PICKUP, player);
@@ -52,24 +53,24 @@ public final class SummonerMenuSelfTest1201 {
                     && binding.stateRevision() == revision + 1, "cursor insertion commits once");
             menu.clicked(6, 1, ClickType.PICKUP, player);
             check(menu.getCarried().getCount() == 6 && binding.contents().get(6).getCount() == 6, "right click half withdrawal");
-            menu.clicked(8, 0, ClickType.PICKUP, player);
+            menu.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT, 0, ClickType.PICKUP, player);
             check(player.getInventory().getItem(9).getCount() == 6 && menu.getCarried().isEmpty(), "withdrawn items reach inventory");
             menu.removed(player);
             menu = new SummonerMenu1201(6, player.getInventory(), 0);
             player.containerMenu = menu;
             check(menu.getSlot(6).getItem().getCount() == 6, "reopen does not resurrect withdrawn items");
-            menu.clicked(8, 0, ClickType.QUICK_MOVE, player);
+            menu.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT, 0, ClickType.QUICK_MOVE, player);
             check(player.getInventory().getItem(9).isEmpty() && binding.contents().get(6).getCount() == 12, "shift insert");
             menu.clicked(6, 0, ClickType.QUICK_MOVE, player);
             check(binding.contents().get(6).isEmpty() && player.getInventory().getItem(8).getCount() == 12, "shift withdraw");
             for (ClickType type : new ClickType[]{ClickType.PICKUP, ClickType.QUICK_MOVE, ClickType.THROW, ClickType.SWAP}) {
-                menu.clicked(35, 0, type, player);
+                menu.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT + 27, 0, type, player);
                 check(player.getInventory().getItem(0) == summoner && menu.getCarried().isEmpty(), "summoner lock " + type);
             }
             menu.clicked(6, 0, ClickType.SWAP, player);
             check(player.getInventory().getItem(0) == summoner, "number key cannot swap locked summoner into another slot");
             menu.setCarried(new ItemStack(Items.SOUL_SAND, 3));
-            menu.clicked(35, 0, ClickType.PICKUP, player);
+            menu.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT + 27, 0, ClickType.PICKUP, player);
             check(menu.getCarried().isEmpty() && binding.contents().get(6).getCount() == 3, "fuel onto locked summoner");
             menu.setCarried(new ItemStack(Items.DIAMOND, 2));
             menu.clicked(0, 0, ClickType.PICKUP, player);
@@ -107,7 +108,7 @@ public final class SummonerMenuSelfTest1201 {
             check(!menu.stillValid(player), "source removed invalidates menu");
             player.getInventory().setItem(40, summoner);
             menu = new SummonerMenu1201(8, player.getInventory(), 40);
-            menu.clicked(8, 40, ClickType.SWAP, player);
+            menu.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT, 40, ClickType.SWAP, player);
             check(menu.stillValid(player) && player.getInventory().getItem(40) == summoner, "offhand source locked against swap");
         } finally {
             player.containerMenu = player.inventoryMenu;

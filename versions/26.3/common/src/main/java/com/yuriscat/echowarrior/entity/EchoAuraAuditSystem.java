@@ -94,9 +94,7 @@ public final class EchoAuraAuditSystem {
 				ServerPlayer controller = controllerId == null ? null : server.getPlayerList().getPlayer(controllerId);
 				boolean controllerAvailable = controller != null && controller.isAlive() && !controller.isSpectator()
 						&& controller.level() == level;
-				int strength = controllerAvailable && source.distanceToSqr(controller) <= FORMATION_ENTER_SQR
-						&& (controller.getMainHandItem().getItem() instanceof ShieldItem
-						|| controller.getOffhandItem().getItem() instanceof ShieldItem) ? 1 : 0;
+				int strength = controllerAvailable ? formationStrength(source, controller) : 0;
 				considerLink(FORMATION_LINKS, seen, desired, source, source,
 						strength, FORMATION_ENTER_SQR, FORMATION_EXIT_SQR);
 				if (controllerId == null) continue;
@@ -207,7 +205,13 @@ public final class EchoAuraAuditSystem {
 		SUN_HEAL_TIMES.put(beneficiary.getUUID(), now);
 	}
 
-	private static void applyFormation(LivingEntity beneficiary, Integer desired, boolean reverseAudit) {
+	static int formationStrength(RomanLegionaryEchoEntity source, ServerPlayer controller) {
+		return source.distanceToSqr(controller) <= FORMATION_ENTER_SQR
+				&& (controller.getMainHandItem().getItem() instanceof ShieldItem
+				|| controller.getOffhandItem().getItem() instanceof ShieldItem) ? 1 : 0;
+	}
+
+	static void applyFormation(LivingEntity beneficiary, Integer desired, boolean reverseAudit) {
 		boolean legacy = beneficiary.hasEffect(ModEffects.LEGACY_SOLDIER_FORMATION);
 		boolean weapons = beneficiary.hasEffect(ModEffects.WEAPONS_RAISED);
 		boolean shields = beneficiary.hasEffect(ModEffects.SHIELDS_RAISED);

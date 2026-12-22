@@ -65,8 +65,14 @@ public final class EgyptianArcherEchoRenderer extends GeoEntityRenderer<Egyptian
 
 	private final Map<Integer, VisualState> visualStates = new HashMap<>();
 
+	private final EchoGearTextures gearTextures = new EchoGearTextures();
+
 	public EgyptianArcherEchoRenderer(EntityRendererProvider.Context context) {
-		super(context, ModEntities.EGYPTIAN_ARCHER_ECHO);
+		super(context, new com.geckolib.model.DefaultedEntityGeoModel<EgyptianArcherEchoEntity>(ModEntities.EGYPTIAN_ARCHER_ECHO) {
+			@Override public net.minecraft.resources.Identifier getTextureResource(com.geckolib.renderer.base.GeoRenderState state) {
+				return EchoGearTextures.texture(state, super.getTextureResource(state));
+			}
+		});
 		this.shadowRadius = 0.45F;
 		this.shadowStrength = 0.7F;
 	}
@@ -74,6 +80,7 @@ public final class EgyptianArcherEchoRenderer extends GeoEntityRenderer<Egyptian
 	@Override
 	public void captureDefaultRenderState(EgyptianArcherEchoEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
 		super.captureDefaultRenderState(entity, relatedObject, renderState, partialTick);
+		gearTextures.capture(entity, renderState, false);
 		renderState.addGeckolibData(ENTITY_ID, entity.getId());
 		renderState.addGeckolibData(ENTITY_POSITION, new Vec3(
 				Mth.lerp(partialTick, entity.xo, entity.getX()),

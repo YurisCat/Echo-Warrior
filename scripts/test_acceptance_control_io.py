@@ -9,6 +9,39 @@ spec = importlib.util.spec_from_file_location("acceptance_server", Path(__file__
 server = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(server)
 
+spec = importlib.util.spec_from_file_location("foxy_worker", Path(__file__).with_name("foxy-test-worker.py"))
+worker = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(worker)
+
+
+class StatusWrites(unittest.TestCase):
+    def test_busy_reader_only_retries_atomic_replace(self):
+        path = Mock()
+        temporary = path.with_suffix.return_value
+        temporary.replace.side_effect = [PermissionError("shared"), PermissionError("shared"), None]
+        with patch.object(worker.time, "sleep") as wait:
+            worker.write_json(path, {"state": "passed"})
+        temporary.write_text.assert_called_once()
+        self.assertEqual(temporary.replace.call_count, 3)
+        temporary.replace.assert_called_with(path)
+        self.assertEqual(wait.call_count, 2)
+
+    def test_access_denied_is_bounded(self):
+        path = Mock()
+        temporary = path.with_suffix.return_value
+        temporary.replace.side_effect = PermissionError("denied")
+        with patch.object(worker.time, "sleep") as wait, self.assertRaises(PermissionError):
+            worker.write_json(path, {"state": "running"})
+        self.assertEqual(temporary.replace.call_count, 40)
+        self.assertEqual(wait.call_count, 39)
+
+    def test_other_io_error_propagates(self):
+        path = Mock()
+        path.with_suffix.return_value.replace.side_effect = OSError("device failure")
+        with patch.object(worker.time, "sleep") as wait, self.assertRaises(OSError):
+            worker.write_json(path, {"state": "running"})
+        wait.assert_not_called()
+
 
 class ControlReads(unittest.TestCase):
     def test_short_sharing_conflict_then_one_payload(self):

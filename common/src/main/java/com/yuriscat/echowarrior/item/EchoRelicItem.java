@@ -23,6 +23,12 @@ public class EchoRelicItem extends Item {
 		this.heroType = heroType;
 	}
 
+	@Override
+	public Component getName(ItemStack stack) {
+		String name = EchoIdentity.name(stack);
+		return name.isEmpty() ? super.getName(stack) : Component.translatable("item.echo_warrior.relic.named", name);
+	}
+
 	public EchoHeroType heroType() {
 		return this.heroType;
 	}
@@ -40,6 +46,7 @@ public class EchoRelicItem extends Item {
 			Consumer<Component> builder,
 			TooltipFlag tooltipFlag
 	) {
+		if (!EchoIdentity.name(stack).isEmpty()) builder.accept(Component.translatable(this.heroType.nameTranslationKey()).withStyle(ChatFormatting.GRAY));
 		com.yuriscat.echowarrior.integration.PetCollarCompat.appendTooltip(stack, builder);
 		int level = EchoRelicProgress.level(stack);
 		builder.accept(Component.translatable(

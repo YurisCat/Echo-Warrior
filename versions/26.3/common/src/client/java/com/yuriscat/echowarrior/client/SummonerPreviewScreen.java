@@ -1,6 +1,16 @@
 package com.yuriscat.echowarrior.client;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.world.inventory.Slot;
+import com.yuriscat.echowarrior.entity.EquippedEchoMob;
+import com.yuriscat.echowarrior.item.EchoGear;
+import com.yuriscat.echowarrior.item.EchoIdentity;
+import com.yuriscat.echowarrior.item.EchoRelicState;
+import com.yuriscat.echowarrior.network.RenameEchoPayload;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import com.yuriscat.echowarrior.EchoWarrior;
 import com.yuriscat.echowarrior.ModEntities;
 import com.yuriscat.echowarrior.ModItems;
@@ -12,6 +22,7 @@ import com.yuriscat.echowarrior.layout.SummonerLayout;
 import com.yuriscat.echowarrior.layout.SummonerLayout.Element;
 import com.yuriscat.echowarrior.menu.SummonerMenu;
 import com.yuriscat.echowarrior.item.SummonerFuel;
+import com.yuriscat.echowarrior.config.TunerConfig;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -59,7 +70,7 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 			"gui.echo_warrior.summoner.alert.peaceful"
 	};
 
-	private static final Identifier BACKGROUND = EchoWarrior.id("textures/gui/summoner/summoner_screen.png");
+	private static final Identifier BACKGROUND = EchoWarrior.id("textures/gui/summoner/gear/screen.png");
 	private static final Identifier[] ATTRIBUTE_ICONS = {
 			icon("attributes/health.png"),
 			icon("attributes/level.png"),
@@ -229,6 +240,18 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 	protected void init() {
 		super.init();
 		refreshPreviewEntity();
+		previousWeapon = menu.getSlot(EchoGear.WEAPON).getItem();
+		previousRelic = hasRelicLoaded() ? EchoRelicState.relicId(menu.relicStackForProgress()) : "";
+		nameEditor = addRenderableWidget(new EditBox(font, 0, 0, 80, 11, gearText("edit")));
+		nameEditor.setBordered(false);
+		nameEditor.setMaxLength(EchoIdentity.MAX_CHARS * 2);
+		nameEditor.setResponder(text -> {
+			if (text.codePointCount(0, text.length()) > EchoIdentity.MAX_CHARS)
+				nameEditor.setValue(text.substring(0, text.offsetByCodePoints(0, EchoIdentity.MAX_CHARS)));
+		});
+		nameEditor.setTextColor(0xFFFFFFFF);
+		nameEditor.setVisible(false);
+		editingId = "";
 	}
 
 	@Override
@@ -250,6 +273,15 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 
 		boolean relicLoaded = hasRelicLoaded();
 		if (relicLoaded && this.previewEntity != null) {
+			if (previewEntity instanceof EquippedEchoMob preview) {
+				preview.previewLook(menu.gearLook());
+				for (int i = 0; i < EchoGear.SLOTS.length; i++) {
+					ItemStack item = menu.getSlot(EchoGear.START + i).getItem();
+					if (i == 4 && EchoGear.ranged(item) && !rangedHero()) item = ItemStack.EMPTY;
+					if (!ItemStack.matches(preview.getItemBySlot(EchoGear.SLOTS[i]), item))
+						preview.setItemSlot(EchoGear.SLOTS[i], item.copy());
+				}
+			}
 			if (previewEntity instanceof com.yuriscat.echowarrior.entity.VikingBerserkerEchoEntity viking) viking.setPreviewEnraged(menu.vikingEnraged());
 			InventoryScreen.extractEntityInInventoryFollowsMouse(
 					graphics,
@@ -274,34 +306,33 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 		renderFuelTransferParticles(graphics);
 		renderButtonSoulParticles(graphics, partialTick);
 		renderEmptySlotHints(graphics);
+		renderGear(graphics, mouseX, mouseY);
 	}
 
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		boolean relicLoaded = hasRelicLoaded();
-		Component heroName = relicLoaded
-				? Component.translatable(EchoHeroType.values()[Math.clamp(
-						this.menu.heroType(), 0, EchoHeroType.values().length - 1
-				)].nameTranslationKey())
-				: Component.translatable("gui.echo_warrior.summoner.hero.none");
-		drawFittedText(graphics, heroName, rx(Element.TITLE, 8), ry(Element.TITLE, 7), 115, PRIMARY_TEXT_COLOR, true);
+		if (editingId.isEmpty()) {
+			Component heroName = relicLoaded ? EchoIdentity.title(menu.relicStackForProgress()) : Component.translatable("gui.echo_warrior.summoner.hero.none");
+			int available = relicLoaded ? nameWidth() : 115;
+			int x = rx(Element.TITLE, 8), y = ry(Element.TITLE, 7);
+			if (font.width(heroName) > available) {
+				graphics.text(font, font.plainSubstrByWidth(heroName.getString(), available - font.width("…")) + "…", x, y, PRIMARY_TEXT_COLOR, true);
+				if (isInside(mouseX, mouseY, leftPos + x, topPos + y, available, 10)) graphics.setTooltipForNextFrame(font, heroName, mouseX, mouseY);
+			} else drawFittedText(graphics, heroName, x, y, available, PRIMARY_TEXT_COLOR, true);
+		}
 		if (relicLoaded) {
-			graphics.text(
-					this.font,
-					decimal(this.menu.spiritHealth()) + "/" + decimal(this.menu.spiritMaximumHealth()),
-					rx(Element.BASIC_INFO, 72),
-					ry(Element.BASIC_INFO, 21),
-					attributeColor(this.menu.accessoryMaximumHealthChange()),
-					true
-			);
-			graphics.text(this.font, Integer.toString(this.menu.relicLevel()), rx(Element.BASIC_INFO, 145), ry(Element.BASIC_INFO, 21), PRIMARY_TEXT_COLOR, true);
-			graphics.text(this.font, decimal(this.menu.spiritAttackDamage()), rx(Element.BASIC_INFO, 72), ry(Element.BASIC_INFO, 34),
-					attributeColor(this.menu.accessoryAttackDamageChange()), true);
-			graphics.text(this.font, this.menu.spiritAttackSpeed() + "%", rx(Element.BASIC_INFO, 127), ry(Element.BASIC_INFO, 34), PRIMARY_TEXT_COLOR, true);
-			graphics.text(this.font, decimal(this.menu.spiritArmor()), rx(Element.BASIC_INFO, 72), ry(Element.BASIC_INFO, 47),
-					attributeColor(this.menu.accessoryArmorChange()), true);
-			graphics.text(this.font, this.menu.spiritMovement() + "%", rx(Element.BASIC_INFO, 127), ry(Element.BASIC_INFO, 47),
-					attributeColor(this.menu.accessoryMovementChange()), true);
+			drawFittedText(graphics, Component.literal(decimal(menu.spiritHealth()) + "/" + decimal(menu.spiritMaximumHealth())),
+					rx(Element.BASIC_INFO, 72), ry(Element.BASIC_INFO, 21), 60, attributeColor(menu.maximumHealthChange()), true);
+			drawFittedText(graphics, Component.literal(Integer.toString(menu.relicLevel())), rx(Element.BASIC_INFO, 145),
+					ry(Element.BASIC_INFO, 21), 24, PRIMARY_TEXT_COLOR, true);
+			drawFittedText(graphics, Component.literal(decimal(menu.spiritAttackDamage())), rx(Element.BASIC_INFO, 72),
+					ry(Element.BASIC_INFO, 34), 42, attributeColor(menu.attackDamageChange()), true);
+			graphics.text(this.font, this.menu.spiritAttackSpeed() + "%", rx(Element.BASIC_INFO, 127), ry(Element.BASIC_INFO, 34), attributeColor(menu.attackSpeedChange()), true);
+			drawFittedText(graphics, Component.literal(decimal(menu.spiritArmor())), rx(Element.BASIC_INFO, 72),
+					ry(Element.BASIC_INFO, 47), 42, attributeColor(menu.armorChange()), true);
+			drawFittedText(graphics, Component.literal(menu.spiritMovement() + "%"), rx(Element.BASIC_INFO, 127),
+					ry(Element.BASIC_INFO, 47), 42, attributeColor(menu.movementChange()), true);
 			graphics.text(this.font, Integer.toString(this.menu.spiritAlertRange()),
 					rx(Element.BASIC_INFO, 72), ry(Element.BASIC_INFO, 60),
 					attributeColor(this.menu.accessoryAlertRangeChange()), true);
@@ -324,13 +355,14 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 	private void renderFeedbackToast(GuiGraphicsExtractor graphics) {
 		Component message = feedbackText();
 		if (message == null) return;
-		int left = 178;
+		int left = 178 + SummonerLayout.SHIFT;
 		int top = 4;
 		int width = 63;
 		boolean error = this.feedbackCode == SummonerMenu.ACTION_NO_RELIC
 				|| this.feedbackCode == SummonerMenu.ACTION_INVALID_SUMMONER
 				|| this.feedbackCode == SummonerMenu.ACTION_CREATE_FAILED
 				|| this.feedbackCode == SummonerMenu.ACTION_NOT_ENOUGH_FUEL
+				|| this.feedbackCode == SummonerMenu.ACTION_RESPAWN_WAIT
 				|| this.feedbackCode == SummonerMenu.ACTION_NO_SAFE_POSITION;
 		List<FormattedCharSequence> lines = this.font.split(message, width - 12);
 		int visibleLines = Math.min(lines.size(), 6);
@@ -550,7 +582,7 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 		}
 		int fuelX = x(Element.FUEL_BAR, 179);
 		int fuelY = y(Element.FUEL_BAR, 165);
-		int fuelWidth = Math.clamp(Math.round(this.menu.fuelAmount() * 54.0F / SummonerFuel.CAPACITY), 0, 54);
+		int fuelWidth = Math.clamp(Math.round(this.menu.fuelAmount() * 54.0F / SummonerFuel.capacity()), 0, 54);
 		if (fuelWidth > 0) {
 			blitRegion(graphics, FUEL_FILL, fuelX, fuelY, fuelWidth, 3, 54, 3);
 			renderFuelParticles(graphics, fuelX, fuelY, fuelWidth);
@@ -586,7 +618,7 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 		for (int index = 0; index < count && this.fuelTransferParticles.size() < 24; index++) {
 			int startX = x(Element.FUEL_SLOT, 187) + this.minecraft.level.getRandom().nextInt(7) - 3;
 			int startY = y(Element.FUEL_SLOT, 180) + this.minecraft.level.getRandom().nextInt(7) - 3;
-			int endX = x(Element.FUEL_BAR, 179) + Math.max(1, Math.round(this.menu.fuelAmount() * 53.0F / SummonerFuel.CAPACITY));
+			int endX = x(Element.FUEL_BAR, 179) + Math.clamp(Math.round(this.menu.fuelAmount() * 53.0F / SummonerFuel.capacity()), 1, 53);
 			int endY = y(Element.FUEL_BAR, 166);
 			int lifetime = 8 + this.minecraft.level.getRandom().nextInt(5);
 			int color = soulSand ? (index % 2 == 0 ? 0xFF77D6CE : 0xFFB7F4E9) : (index % 2 == 0 ? 0xFF8B4A42 : 0xFFB66A55);
@@ -876,23 +908,23 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 			return;
 		}
 		if (isInside(mouseX, mouseY, x(Element.FUEL_BAR, 179), y(Element.FUEL_BAR, 165), 54, 3)) {
-			int summonCost = (int)Math.ceil(SummonerFuel.BASE_SUMMON_COST * this.menu.summonCostPercent() / 100.0);
-			double healCost = SummonerFuel.BASE_HEAL_COST * this.menu.summonCostPercent() / 100.0;
+			int summonCost = SummonerFuel.summonCost(this.menu.summonCostPercent());
+			double healCost = SummonerFuel.healCost(this.menu.summonCostPercent());
 			showTooltip(graphics, mouseX, mouseY,
 					Component.translatable("gui.echo_warrior.summoner.fuel.title"),
-					Component.literal(this.menu.fuelAmount() + "/" + SummonerFuel.CAPACITY),
+					Component.literal(this.menu.fuelAmount() + "/" + SummonerFuel.capacity()),
 					Component.translatable("gui.echo_warrior.summoner.fuel.summon_cost", summonCost),
 					Component.translatable("gui.echo_warrior.summoner.fuel.heal_cost",
-							String.format(java.util.Locale.ROOT, "%.1f", healCost)),
-					Component.translatable("gui.echo_warrior.summoner.fuel.summons", this.menu.fuelAmount() / summonCost));
+							java.math.BigDecimal.valueOf(healCost).setScale(6, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()),
+					Component.translatable("gui.echo_warrior.summoner.fuel.summons", summonCost == 0 ? "∞" : this.menu.fuelAmount() / summonCost));
 			return;
 		}
 		if (this.menu.summonerContainer().getItem(SummonerMenu.FUEL_SLOT).isEmpty()
 				&& isInside(mouseX, mouseY, x(Element.FUEL_SLOT, 179), y(Element.FUEL_SLOT, 172), 16, 16)) {
 			showTooltip(graphics, mouseX, mouseY,
 					Component.translatable("gui.echo_warrior.summoner.fuel_input.title"),
-					Component.translatable("gui.echo_warrior.summoner.fuel_input.rotten_flesh"),
-					Component.translatable("gui.echo_warrior.summoner.fuel_input.soul"),
+					Component.translatable("gui.echo_warrior.summoner.fuel_input.rotten_flesh_value", TunerConfig.integer("fleshFuel")),
+					Component.translatable("gui.echo_warrior.summoner.fuel_input.soul_value", TunerConfig.integer("soulFuel")),
 					Component.translatable("gui.echo_warrior.summoner.fuel_input.full"));
 			return;
 		}
@@ -908,9 +940,9 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 		}
 	}
 
-	private static String decimal(int tenths) {
+	private static String decimal(long tenths) {
 		return tenths % 10 == 0
-				? Integer.toString(tenths / 10)
+				? Long.toString(tenths / 10)
 				: String.format(java.util.Locale.ROOT, "%.1f", tenths / 10.0);
 	}
 
@@ -1036,6 +1068,10 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 	}
 
 	private Component[] summonButtonTooltip(boolean relicLoaded) {
+		if (relicLoaded && !this.menu.isSpiritPresent() && this.menu.respawnWait() > 0) {
+			return new Component[] {Component.translatable("gui.echo_warrior.summoner.button.summon"),
+					Component.translatable("message.echo_warrior.tuner.respawn_wait", this.menu.respawnWait())};
+		}
 		Component feedback = feedbackText();
 		if (!relicLoaded) {
 			return feedback == null
@@ -1067,6 +1103,8 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 			case SummonerMenu.ACTION_MODE_CHANGED -> Component.translatable("gui.echo_warrior.summoner.feedback.mode_changed");
 			case SummonerMenu.ACTION_SKILL_CHANGED -> Component.translatable("gui.echo_warrior.summoner.feedback.skill_changed");
 			case SummonerMenu.ACTION_LIMIT_REACHED -> Component.translatable("gui.echo_warrior.summoner.feedback.limit_reached");
+			case SummonerMenu.ACTION_RESPAWN_WAIT -> this.menu.respawnWait() <= 0 ? null
+					: Component.translatable("message.echo_warrior.tuner.respawn_wait", this.menu.respawnWait());
 			case SummonerMenu.ACTION_STALE_STATE -> Component.translatable("gui.echo_warrior.summoner.feedback.stale_state");
 			default -> null;
 		};
@@ -1196,6 +1234,20 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			if (hasRelicLoaded()) {
+				if (isInside(event.x(), event.y(), lookX(), lookY(), 9, 8)) {
+					sendMenuButton(SummonerMenu.BUTTON_LOOK);
+					return true;
+				}
+				for (int i = 0; i < 2; i++) {
+					if (isInside(event.x(), event.y(), nameX() + 11 * i, y(Element.TITLE, 7), 9, 9)) {
+						nameHeld = i;
+						return true;
+					}
+				}
+				if (!editingId.isEmpty() && nameEditor.isMouseOver(event.x(), event.y())) {
+					setFocused(nameEditor);
+					return nameEditor.mouseClicked(event, doubleClick);
+				}
 				for (int index = 0; index < 3; index++) {
 					if (isInside(event.x(), event.y(), x(Element.ASSIST, 178 + index * 19), y(Element.ASSIST, 57), 18, 18)) {
                         sendMenuButton(SummonerMenu.BUTTON_ASSIST_START + index);
@@ -1242,7 +1294,149 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		this.summonButtonHeld = false;
+		if (nameHeld >= 0 && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+			int i = nameHeld;
+			nameHeld = -1;
+			if (hasRelicLoaded() && isInside(event.x(), event.y(), nameX() + 11 * i, y(Element.TITLE, 7), 9, 9)) {
+				if (!editingId.isEmpty()) finishName(i == 1);
+				else if (i == 0) sendMenuButton(SummonerMenu.BUTTON_NAME);
+				else startName();
+			}
+			return true;
+		}
 		return super.mouseReleased(event);
+	}
+
+	private EditBox nameEditor;
+	private String editingId = "", previousRelic = "";
+	private int nameHeld = -1;
+	private ItemStack previousWeapon = ItemStack.EMPTY;
+	private boolean wasOverWeapon;
+	private long warningUntil;
+	private float warningOpacity;
+
+	private static String percent(float value) {
+		return new java.math.BigDecimal(Float.toString(value)).stripTrailingZeros().toPlainString();
+	}
+
+	private static Component gearText(String key, Object... args) {
+		return Component.translatable("gui.echo_warrior.gear." + key, args);
+	}
+
+	private boolean rangedHero() { return hasRelicLoaded() && menu.heroType() == EchoHeroType.EGYPTIAN_ARCHER.ordinal(); }
+	private int lookX() { return x(Element.MODEL, 10); }
+	private int lookY() { return y(Element.MODEL, 22); }
+	private int nameX() { return x(Element.TALENTS, 168 - Integer.bitCount(menu.traitMask()) * 11) - 4 - 20; }
+	private int nameWidth() { return Math.max(12, nameX() - x(Element.TITLE, 8) - 4); }
+
+	private void startName() {
+		var relic = menu.relicStackForProgress();
+		editingId = EchoRelicState.relicId(relic);
+		if (editingId.isEmpty()) return;
+		nameEditor.setPosition(x(Element.TITLE, 8), y(Element.TITLE, 7));
+		nameEditor.setWidth(nameWidth());
+		nameEditor.setVisible(true);
+		nameEditor.setValue(EchoIdentity.name(relic));
+		nameEditor.setHint(EchoIdentity.title(relic));
+		nameEditor.setHighlightPos(0);
+		setFocused(nameEditor);
+		nameEditor.setFocused(true);
+	}
+
+	private void finishName(boolean commit) {
+		String text = nameEditor.getValue().strip();
+		if (commit && text.codePointCount(0, text.length()) > EchoIdentity.MAX_CHARS) return;
+		if (commit && minecraft.getConnection() != null && editingId.equals(EchoRelicState.relicId(menu.relicStackForProgress()))) {
+			minecraft.getConnection().send(new ServerboundCustomPayloadPacket(new RenameEchoPayload(menu.containerId, editingId, text)));
+		}
+		editingId = "";
+		nameEditor.setVisible(false);
+		nameEditor.setFocused(false);
+		setFocused(null);
+	}
+
+	@Override public boolean keyPressed(KeyEvent event) {
+		if (editingId.isEmpty()) return super.keyPressed(event);
+		if (event.key() == InputConstants.KEY_ESCAPE) finishName(false);
+		else if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER) finishName(true);
+		else nameEditor.keyPressed(event);
+		return true;
+	}
+
+	@Override public boolean charTyped(CharacterEvent event) {
+		return editingId.isEmpty() ? super.charTyped(event) : nameEditor.charTyped(event);
+	}
+
+	private static void gearIcon(GuiGraphicsExtractor g, String id, int x, int y, int width, int height, float alpha) {
+		if (alpha <= 0) return;
+		int tint = Math.round(Math.min(1, alpha) * 255) << 24 | 0xFFFFFF;
+		g.blit(RenderPipelines.GUI_TEXTURED, icon("gear/" + id + ".png"), x, y, 0F, 0F, width, height, width, height, tint);
+	}
+
+	private static final String[] HINTS = {"head", "chest", "legs", "feet", "sword"};
+	private void renderGear(GuiGraphicsExtractor g, int mx, int my) {
+		long now = System.nanoTime() / 1_000_000;
+		boolean loaded = hasRelicLoaded();
+		var relic = menu.relicStackForProgress();
+		String id = loaded ? EchoRelicState.relicId(relic) : "";
+		if (!editingId.isEmpty() && !id.equals(editingId)) finishName(false);
+		int count = 0;
+		for (int i = 0; i < HINTS.length; i++) {
+			Slot slot = menu.getSlot(EchoGear.START + i);
+			if (slot.hasItem()) { count++; continue; }
+			float bow = 0;
+			if (i == 4 && rangedHero()) {
+				long phase = now % 4000;
+				bow = Math.clamp(Math.min(phase - 1500, 4000 - phase) / 500F, 0F, 1F);
+			}
+			gearIcon(g, HINTS[i], leftPos + slot.x, topPos + slot.y, 16, 16, 1 - bow);
+			if (bow > 0) gearIcon(g, "bow", leftPos + slot.x, topPos + slot.y, 16, 16, bow);
+		}
+		boolean info = isInside(mx, my, leftPos + 5, topPos + 112, 18, 6);
+		gearIcon(g, info ? "info_hover" : "info", leftPos + 5, topPos + 112, 18, 6, 1);
+		if (info) showTooltip(g, mx, my, gearText("info"), gearText("armor", percent(menu.gearPercent(0))),
+				gearText("damage", percent(menu.gearPercent(1))), gearText("speed", percent(menu.gearPercent(2))), gearText("config"));
+		if (loaded) {
+			boolean hover = isInside(mx, my, lookX(), lookY(), 9, 8);
+			gearIcon(g, "look_" + menu.gearLook() + (hover ? "_hover" : ""), lookX(), lookY(), 9, 8, hover ? 1 : count * 0.2F);
+			if (hover) showTooltip(g, mx, my, gearText("look_" + menu.gearLook()), gearText("cycle"));
+			for (int i = 0; i < 2; i++) {
+				String icon = editingId.isEmpty() ? (i == 0 ? (EchoIdentity.visible(relic) ? "show" : "hide") : "edit") : (i == 0 ? "cancel" : "ok");
+				int bx = nameX() + 11 * i, by = y(Element.TITLE, 7);
+				boolean over = isInside(mx, my, bx, by, 9, 9);
+				gearIcon(g, icon + (nameHeld == i && over ? "_down" : ""), bx, by, 9, 9, over ? 1F : .5F);
+				if (over) g.setTooltipForNextFrame(font, gearText(icon), mx, my);
+			}
+		}
+		Slot weapon = menu.getSlot(EchoGear.WEAPON);
+		boolean over = isInside(mx, my, leftPos + weapon.x - 1, topPos + weapon.y - 1, 18, 18);
+		boolean mismatch = loaded && weapon.hasItem() && rangedHero() != EchoGear.ranged(weapon.getItem());
+		boolean changed = !previousRelic.equals(id) || !ItemStack.matchesIgnoringComponents(previousWeapon, weapon.getItem(),
+				type -> type == net.minecraft.core.component.DataComponents.DAMAGE);
+		if (!mismatch) warningUntil = 0;
+		else if (changed || over && !wasOverWeapon) warningUntil = now + 5000;
+		if (mismatch && warningUntil > now - 1000 && overWarning(mx, my)) warningUntil = Math.max(warningUntil, now);
+		warningOpacity = mismatch ? Math.clamp((warningUntil + 1000 - now) / 1000F, 0F, 1F) : 0;
+		wasOverWeapon = over;
+		previousRelic = id;
+		previousWeapon = weapon.getItem();
+	}
+
+	private boolean overWarning(int mx, int my) { return isInside(mx, my, leftPos + 16, topPos + 93, 6, 8); }
+
+	@Override public void extractContents(GuiGraphicsExtractor graphics, int mx, int my, float partialTick) {
+		super.extractContents(graphics, mx, my, partialTick);
+		if (warningOpacity > 0) {
+			graphics.nextStratum();
+			gearIcon(graphics, "warning", leftPos + 16, topPos + 93, 6, 8, warningOpacity);
+		}
+	}
+
+	@Override protected void extractTooltip(GuiGraphicsExtractor graphics, int mx, int my) {
+		if (warningOpacity > 0 && overWarning(mx, my)) {
+			String key = rangedHero() ? "melee_only" : "unsupported";
+			showTooltip(graphics, mx, my, gearText(key), gearText(key + ".hint"));
+		} else super.extractTooltip(graphics, mx, my);
 	}
 
 	private int x(Element element, int baseX) {

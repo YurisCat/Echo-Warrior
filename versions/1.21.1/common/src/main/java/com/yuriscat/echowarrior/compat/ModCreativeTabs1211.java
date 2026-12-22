@@ -44,6 +44,9 @@ public final class ModCreativeTabs1211 {
                     output.accept(ModContent1211.GUANDAO_WARRIOR_RELIC);
                     output.accept(ModContent1211.JAPANESE_SAMURAI_RELIC);
                     output.accept(ModContent1211.VIKING_BERSERKER_RELIC);
+                    output.accept(ModContent1211.ECHO_TUNER);
+                    output.accept(ModContent1211.DEBUG_TOOL_A);
+                    output.accept(ModContent1211.DEBUG_TOOL_B);
                 }).build());
         tabs.put(ModContent1211.id("echo_warrior_accessories"), CreativeModeTab.builder(CreativeModeTab.Row.BOTTOM, 1)
                 .title(Component.translatable("itemGroup.echo_warrior.accessories"))

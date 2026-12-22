@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "echo_warrior:item/echo_tuner" },
+  "overrides": [
+    { "predicate": { "echo_warrior:tuner_tilt": 0.5 }, "model": "echo_warrior:item/echo_tuner_left" },
+    { "predicate": { "echo_warrior:tuner_tilt": 1 }, "model": "echo_warrior:item/echo_tuner_right" }
+  ]
+}

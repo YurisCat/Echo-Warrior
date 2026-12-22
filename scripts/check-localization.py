@@ -24,6 +24,9 @@ TRANSLATION_KEY_VALUE_PATTERN = re.compile(r"^(?:[a-z0-9_]+\.){2,}[a-z0-9_.-]+$"
 REPORT_LIMIT = 12
 
 LOCALE_FORBIDDEN_FRAGMENTS: dict[str, dict[str, str]] = {
+    "zh_cn": {
+        "英灵回声": "模组简中正式名称为「英灵回响」",
+    },
     "en_us": {
         "raccoon servants": "linu 是古人对猫的爱称，不保留错误的字面动物释义",
     },
@@ -83,6 +86,7 @@ LOCALE_FORBIDDEN_FRAGMENTS: dict[str, dict[str, str]] = {
 
 LOCALE_REQUIRED_VALUES: dict[str, dict[str, str]] = {
     "en_us": {
+        "item.echo_warrior.echo_tuner": "Echo Tuner",
         "trait.echo_warrior.raider_slayer.name": "Raider Slayer",
         "trait.echo_warrior.raider_slayer.description": "Deals 20% more damage to raider mobs",
         "gui.echo_warrior.summoner.skill.samurai.zanshin.description.2": "Gain 20% dodge for 1 second after landing an attack, up to 80% total.",
@@ -92,11 +96,14 @@ LOCALE_REQUIRED_VALUES: dict[str, dict[str, str]] = {
         "item.echo_warrior.accessory.memory_ritual_knife.effect.2": "Kills have a 0.5% chance to yield 1 random Legacy",
     },
     "zh_cn": {
+        "item.echo_warrior.echo_tuner": "英灵回响配置器",
+        "itemGroup.echo_warrior.echo_warrior": "英灵回响",
         "trait.echo_warrior.raider_slayer.name": "袭击者杀手",
         "trait.echo_warrior.raider_slayer.description": "对袭击类生物造成的伤害提高20%",
         "gui.echo_warrior.tutorial.page.discoveries.body.1": "每处战场遗迹都保证有一个英灵遗物。",
     },
     "zh_tw": {
+        "item.echo_warrior.echo_tuner": "英靈回響調校器",
         "itemGroup.echo_warrior.echo_warrior": "英靈回聲",
         "item.echo_warrior.test_echo_summoner": "回聲召喚器",
         "item.echo_warrior.echo_compass": "回聲羅盤",
@@ -109,6 +116,7 @@ LOCALE_REQUIRED_VALUES: dict[str, dict[str, str]] = {
         "gui.echo_warrior.tutorial.page.discoveries.body.1": "每處戰場遺蹟都保證有一個英靈遺物。",
     },
     "ja_jp": {
+        "item.echo_warrior.echo_tuner": "エコー調整器",
         "itemGroup.echo_warrior.echo_warrior": "エコー・ウォリアー",
         "item.echo_warrior.test_echo_summoner": "エコー召喚器",
         "item.echo_warrior.echo_compass": "エコーコンパス",
@@ -121,6 +129,7 @@ LOCALE_REQUIRED_VALUES: dict[str, dict[str, str]] = {
         "gui.echo_warrior.tutorial.page.discoveries.body.1": "どの古戦場跡にも、エコーの遺物が一つあります。",
     },
     "ru_ru": {
+        "item.echo_warrior.echo_tuner": "Калибратор отголосков",
         "itemGroup.echo_warrior.echo_warrior": "Воин отголоска",
         "item.echo_warrior.test_echo_summoner": "Устройство призыва отголосков",
         "item.echo_warrior.echo_compass": "Компас отголосков",
@@ -139,6 +148,7 @@ LOCALE_REQUIRED_VALUES: dict[str, dict[str, str]] = {
         "message.echo_warrior.echo_count_performance_warning": "Сейчас под вашим управлением живых воинов-отголосков: %s. Большие группы могут повлиять на производительность сервера.",
     },
     "pt_br": {
+        "item.echo_warrior.echo_tuner": "Configurador de Ecos",
         "itemGroup.echo_warrior.echo_warrior": "Guerreiro do Eco",
         "item.echo_warrior.test_echo_summoner": "Invocador de Ecos",
         "item.echo_warrior.echo_compass": "Bússola dos Ecos",
@@ -154,6 +164,7 @@ LOCALE_REQUIRED_VALUES: dict[str, dict[str, str]] = {
         "tag.item.echo_warrior.accessories.culture.aztec": "Acessórios Mexicas",
     },
     "es_es": {
+        "item.echo_warrior.echo_tuner": "Calibrador de Ecos",
         "itemGroup.echo_warrior.echo_warrior": "Guerrero del Eco",
         "item.echo_warrior.test_echo_summoner": "Invocador de Ecos",
         "item.echo_warrior.echo_compass": "Brújula de los Ecos",
@@ -169,6 +180,7 @@ LOCALE_REQUIRED_VALUES: dict[str, dict[str, str]] = {
         "tag.item.echo_warrior.accessories.culture.aztec": "Accesorios mexicas",
     },
     "es_mx": {
+        "item.echo_warrior.echo_tuner": "Calibrador de Ecos",
         "itemGroup.echo_warrior.echo_warrior": "Guerrero del Eco",
         "item.echo_warrior.test_echo_summoner": "Invocador de Ecos",
         "item.echo_warrior.echo_compass": "Brújula de los Ecos",

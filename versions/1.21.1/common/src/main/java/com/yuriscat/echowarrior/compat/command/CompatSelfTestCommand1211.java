@@ -71,7 +71,10 @@ public final class CompatSelfTestCommand1211 {
         UUID testSummonerId = null;
         UUID testCreeperId = null;
         try {
-            require(ModContent1211.items().size() == 50, "complete item catalogue");
+            require(ModContent1211.items().size() == 53
+                            && ModContent1211.items().containsValue(ModContent1211.ECHO_TUNER)
+                            && ModContent1211.items().containsValue(ModContent1211.DEBUG_TOOL_A)
+                            && ModContent1211.items().containsValue(ModContent1211.DEBUG_TOOL_B), "complete item catalogue");
             ModContent1211.items().forEach((id, item) ->
                     require(id.equals(BuiltInRegistries.ITEM.getKey(item)), "item registry id " + id));
             require(ModContent1211.items().containsValue(ModContent1211.ECHO_COMPASS)
@@ -163,6 +166,8 @@ public final class CompatSelfTestCommand1211 {
                             && accessoryTypes.size() == 30,
                     "complete accessory catalogue");
 
+            com.yuriscat.echowarrior.config.TunerAuthoritySelfTest.run(source.getLevel());
+        com.yuriscat.echowarrior.compat.test.GearMenuSelfTest1211.run(source.getServer());
             com.yuriscat.echowarrior.compat.item.EchoProgressionSelfTest1211.run(source.getLevel());
             com.yuriscat.echowarrior.compat.integration.EchoExternalCompanionSelfTest1211.run(source.getServer());
             for (EchoHeroType1211 heroType : EchoHeroType1211.values()) {

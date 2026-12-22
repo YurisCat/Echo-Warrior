@@ -19,12 +19,15 @@ public final class JapaneseSamuraiModel1211 extends GeoModel<JapaneseSamuraiEcho
             "geo/japanese_samurai_echo.geo.json");
     private static final ResourceLocation TEXTURE = ModContent1211.id(
             "textures/entity/japanese_samurai_echo.png");
+    private final EchoGearTextures gear = new EchoGearTextures(TEXTURE);
     private static final ResourceLocation ANIMATION = ModContent1211.id(
             "animations/japanese_samurai_echo.animation.json");
     private final Map<Integer, VisualState> visualStates = new HashMap<>();
 
     @Override public ResourceLocation getModelResource(JapaneseSamuraiEchoEntity1211 entity) { return MODEL; }
-    @Override public ResourceLocation getTextureResource(JapaneseSamuraiEchoEntity1211 entity) { return TEXTURE; }
+    @Override public ResourceLocation getTextureResource(JapaneseSamuraiEchoEntity1211 entity) {
+        return gear.texture(entity, entity.gearLook(), TEXTURE);
+    }
     @Override public ResourceLocation getAnimationResource(JapaneseSamuraiEchoEntity1211 entity) { return ANIMATION; }
 
     @Override

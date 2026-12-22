@@ -26,7 +26,10 @@ public final class RelicEquipmentSelfTest1201 {
     public static void run(MinecraftServer server) {
         checks = 0;
         EchoProgressionSelfTest1201.schedule(server.overworld());
-        check(ModContent1201.items().size() == 50, "50 complete registered items including exploration");
+        check(ModContent1201.items().size() == 53
+                && ModContent1201.items().containsValue(ModContent1201.ECHO_TUNER)
+                && ModContent1201.items().containsValue(ModContent1201.DEBUG_TOOL_A)
+                && ModContent1201.items().containsValue(ModContent1201.DEBUG_TOOL_B), "53 registered items including the tuner");
         ModContent1201.items().forEach((id, item) -> check(BuiltInRegistries.ITEM.get(id) == item, "registered " + id));
         for (String id : new String[]{"echo_warrior", "echo_warrior_accessories", "echo_warrior_knowledge"}) {
             check(BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(new net.minecraft.resources.ResourceLocation("echo_warrior", id)), "creative tab " + id);
@@ -128,32 +131,32 @@ public final class RelicEquipmentSelfTest1201 {
             EchoRelicState1201.toggleSkill(relic, 0);
             menu.setCarried(relic.copy());
             long revision = binding.stateRevision();
-            menu.clicked(35, 0, ClickType.PICKUP, player);
+            menu.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT + 27, 0, ClickType.PICKUP, player);
             check(menu.getCarried().isEmpty() && ItemStack.matches(binding.contents().get(7), relic)
                     && binding.stateRevision() == revision + 1, "relic onto locked summoner with all state");
             ItemStack other = relic(EchoHeroType1201.EGYPTIAN_ARCHER);
             menu.setCarried(other);
-            menu.clicked(35, 0, ClickType.PICKUP, player);
+            menu.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT + 27, 0, ClickType.PICKUP, player);
             check(menu.getCarried() == other && binding.stateRevision() == revision + 1, "occupied relic bundle insertion preserves cursor");
             menu.setCarried(new ItemStack(ModContent1201.accessory(AccessoryType.PLATE_ARMOR)));
-            menu.clicked(35, 0, ClickType.PICKUP, player);
+            menu.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT + 27, 0, ClickType.PICKUP, player);
             check(menu.getCarried().isEmpty() && binding.contents().get(0).is(ModContent1201.accessory(AccessoryType.PLATE_ARMOR)), "accessory first free slot");
             ItemStack duplicate = new ItemStack(ModContent1201.accessory(AccessoryType.PLATE_ARMOR));
             duplicate.setHoverName(Component.literal("Renamed fixture"));
             menu.setCarried(duplicate);
             revision = binding.stateRevision();
             menu.clicked(1, 0, ClickType.PICKUP, player);
-            menu.clicked(35, 0, ClickType.PICKUP, player);
+            menu.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT + 27, 0, ClickType.PICKUP, player);
             check(menu.getCarried() == duplicate && binding.contents().get(1).isEmpty()
                     && binding.stateRevision() == revision, "renaming cannot bypass duplicate rule; failed clicks do not consume");
             menu.setCarried(ItemStack.EMPTY);
             for (int index = 1; index < 6; index++) {
                 player.getInventory().setItem(9, new ItemStack(ModContent1201.accessory(AccessoryType.values()[index])));
-                menu.clicked(8, 0, ClickType.QUICK_MOVE, player);
+                menu.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT, 0, ClickType.QUICK_MOVE, player);
             }
             check(binding.contents().subList(0, 6).stream().noneMatch(ItemStack::isEmpty), "all six accessory slots usable");
             player.getInventory().setItem(9, new ItemStack(ModContent1201.accessory(AccessoryType.TWIN_OATH_BADGE)));
-            menu.clicked(8, 0, ClickType.QUICK_MOVE, player);
+            menu.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT, 0, ClickType.QUICK_MOVE, player);
             check(player.getInventory().getItem(9).getCount() == 1, "full accessory slots preserve source");
             var invalid = new java.util.ArrayList<>(binding.contents());
             invalid.set(1, duplicate.copy());
@@ -164,7 +167,7 @@ public final class RelicEquipmentSelfTest1201 {
             menu.broadcastChanges();
             menu.clicked(0, 0, ClickType.PICKUP, player);
             check(!menu.getCarried().isEmpty() && binding.matches(spirit, generation), "accessory removal does not dismiss hero");
-            menu.clicked(9, 0, ClickType.PICKUP, player);
+            menu.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT + 1, 0, ClickType.PICKUP, player);
             menu.removed(player);
             menu = new SummonerMenu1201(13, player.getInventory(), 0); player.containerMenu = menu;
             check(menu.getSlot(0).getItem().isEmpty() && player.getInventory().getItem(10).getCount() == 1, "accessory not restored after close/reopen");

@@ -3,6 +3,7 @@ package com.yuriscat.echowarrior;
 import com.yuriscat.echowarrior.item.EchoRelicItem;
 import com.yuriscat.echowarrior.item.EchoHeroType;
 import com.yuriscat.echowarrior.item.EchoCompassItem;
+import com.yuriscat.echowarrior.item.EchoTunerItem;
 import com.yuriscat.echowarrior.item.EchoAccessoryItem;
 import com.yuriscat.echowarrior.item.LegacyItem;
 import com.yuriscat.echowarrior.item.KnowledgeFragmentCollectionItem;
@@ -30,6 +31,10 @@ public final class ModItems {
 			"knowledge_fragment_collection", properties -> new KnowledgeFragmentCollectionItem(properties.stacksTo(1)));
 	public static final TutorialManualItem TUTORIAL_MANUAL = register(
 			"tutorial_manual", properties -> new TutorialManualItem(properties.stacksTo(1)));
+	public static final EchoTunerItem ECHO_TUNER = register(
+			"echo_tuner", properties -> new EchoTunerItem(properties.stacksTo(1)));
+	public static final Item DEBUG_TOOL_A = register("debug_tool_a", properties -> new Item(properties.stacksTo(1)));
+	public static final Item DEBUG_TOOL_B = register("debug_tool_b", properties -> new Item(properties.stacksTo(1)));
 	public static final LegacyItem COURAGE_LEGACY = legacy("courage_legacy", LegacyItem.LegacyType.COURAGE);
 	public static final LegacyItem FORTITUDE_LEGACY = legacy("fortitude_legacy", LegacyItem.LegacyType.FORTITUDE);
 	public static final LegacyItem PURITY_LEGACY = legacy("purity_legacy", LegacyItem.LegacyType.PURITY);

@@ -22,6 +22,7 @@ public final class RomanLegionaryModel1201 extends GeoModel<RomanLegionaryEchoEn
             "geo/roman_legionary_echo.geo.json");
     private static final ResourceLocation TEXTURE = ModContent1201.id(
             "textures/entity/roman_legionary_echo.png");
+    private final EchoGearTextures gear = new EchoGearTextures(TEXTURE);
     private static final ResourceLocation ANIMATION = ModContent1201.id(
             "animations/roman_legionary_echo.animation.json");
     private final Map<Integer, VisualState> visualStates = new HashMap<>();
@@ -33,7 +34,7 @@ public final class RomanLegionaryModel1201 extends GeoModel<RomanLegionaryEchoEn
 
     @Override
     public ResourceLocation getTextureResource(RomanLegionaryEchoEntity1201 animatable) {
-        return TEXTURE;
+        return gear.texture(animatable, animatable.gearLook(), TEXTURE);
     }
 
     @Override

@@ -1,0 +1,17 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "echo_warrior:tuner_tilt",
+    "cases": [
+      {
+        "when": "left",
+        "model": { "type": "minecraft:model", "model": "echo_warrior:item/echo_tuner_left" }
+      },
+      {
+        "when": "right",
+        "model": { "type": "minecraft:model", "model": "echo_warrior:item/echo_tuner_right" }
+      }
+    ],
+    "fallback": { "type": "minecraft:model", "model": "echo_warrior:item/echo_tuner" }
+  }
+}

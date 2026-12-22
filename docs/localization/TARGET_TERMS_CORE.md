@@ -17,7 +17,7 @@
 
 | ID | 目标语言候选 | 中文回译／说明 | 状态 |
 |---|---|---|---|
-| CORE-001 | 英靈回聲 | 模组名称“英灵回声” | 审校修订 |
+| CORE-001 | 英靈回聲 | 模组名称“英灵回响” | 审校修订 |
 | CORE-002 | 英靈 | 历史武士的回声投影 | 审校修订 |
 | CORE-003 | 回聲召喚器 | 用来召唤回声投影的装置 | 审校修订 |
 | CORE-004 | 回聲羅盤 | 回声罗盘；“羅盤”沿用原版 | 原版 |
@@ -174,6 +174,19 @@
 | `es_es` / `es_mx` | Cazador de asaltantes | criaturas de asalto |
 
 作者已确认“狸奴”是古人对猫的爱称。繁中保留“狸奴”，日语保留文化专名，俄语使用“лину”，葡语与西语使用“linu”；均不追加“浣熊仆人”解释。文化分类继续使用 Mexica，通俗英雄名仍可使用 Aztec。
+
+## 配置器与预设 · 2026-12-21
+
+本批锁定以下术语。导出将预设写入本机，载入草稿可撤销，确认保存才会更改生效配置。繁中物品名沿用手绘标题的「響」，既定模组名保留「英靈回聲」。香港繁中和五份拉美地区别名沿用各自基准文本。
+
+| 语言 | 配置器 | 导入配置 | 导出配置 | 载入草稿 | 覆盖预设 |
+|---|---|---|---|---|---|
+| `en_us` | Echo Tuner | Import settings | Export settings | Load draft | Replace preset |
+| `zh_tw` | 英靈回響調校器 | 匯入設定 | 匯出設定 | 載入草稿 | 覆寫預設檔 |
+| `ja_jp` | エコー調整器 | 設定をインポート | 設定をエクスポート | 下書きに反映 | 上書きする |
+| `ru_ru` | Калибратор отголосков | Импорт настроек | Экспорт настроек | В черновик | Заменить |
+| `pt_br` | Configurador de Ecos | Importar configurações | Exportar configurações | Carregar rascunho | Substituir |
+| `es_es` / `es_mx` | Calibrador de Ecos | Importar ajustes | Exportar ajustes | Cargar borrador | Reemplazar |
 
 ## 后续视觉验收重点
 

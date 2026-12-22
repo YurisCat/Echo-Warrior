@@ -24,3 +24,15 @@ mixin {
 
 sourceSets.main.java.srcDir rootProject.file('../../common/src/ai/java')
 sourceSets.main.java.srcDir rootProject.file('../../common/src/legacyAi/java')
+apply from: rootProject.file('../../common/src/legacyTuner/tuner.gradle')
+
+sourceSets.main.java.srcDir rootProject.file('../../common/src/legacyGearClient/java')
+def gearResources = tasks.register('stageLegacyGearArt', Sync) {
+    from(rootProject.file('../../common/src/main/resources')) {
+        include 'assets/echo_warrior/textures/entity/gear/**'
+        include 'data/minecraft/tags/entity_type/arrows.json'
+        eachFile { file -> file.path = file.path.replace('/tags/entity_type/', '/tags/entity_types/') }
+    }
+    into(layout.buildDirectory.dir('generated/gearResources'))
+}
+sourceSets.main.resources.srcDir gearResources

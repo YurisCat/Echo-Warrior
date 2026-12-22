@@ -45,11 +45,13 @@ public final class VikingBerserkerEchoRenderer extends GeoEntityRenderer<VikingB
 	static final DataTicket<Boolean> IN_WORLD = DataTickets.create("echo_warrior_viking_in_world", Boolean.class);
 	private final Map<Integer, VisualState> visualStates = new HashMap<>();
 	private ClientLevel visualLevel;
+	private final EchoGearTextures gearTextures = new EchoGearTextures();
+
 	public VikingBerserkerEchoRenderer(EntityRendererProvider.Context context) {
 		super(context, new com.geckolib.model.DefaultedEntityGeoModel<VikingBerserkerEchoEntity>(ModEntities.VIKING_BERSERKER_ECHO) {
 			@Override public net.minecraft.resources.Identifier getTextureResource(com.geckolib.renderer.base.GeoRenderState state) {
-				return state.getOrDefaultGeckolibData(ENRAGED, false)
-						? EchoWarrior.id("textures/entity/viking_berserker_echo_enraged.png") : super.getTextureResource(state);
+				return EchoGearTextures.texture(state, state.getOrDefaultGeckolibData(ENRAGED, false)
+						? EchoWarrior.id("textures/entity/viking_berserker_echo_enraged.png") : super.getTextureResource(state));
 			}
 		});
 		this.shadowRadius = 0.5F;
@@ -65,6 +67,7 @@ public final class VikingBerserkerEchoRenderer extends GeoEntityRenderer<VikingB
 			float partialTick
 	) {
 		super.captureDefaultRenderState(entity, relatedObject, renderState, partialTick);
+		gearTextures.capture(entity, renderState, entity.enraged());
 		renderState.addGeckolibData(ENTITY_ID, entity.getId());
 		renderState.addGeckolibData(ENTITY_POSITION, new Vec3(
 				Mth.lerp(partialTick, entity.xo, entity.getX()),

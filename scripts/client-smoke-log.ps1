@@ -10,14 +10,22 @@ function Remove-Known1201OfflineAuthenticationError {
     return $LogText -replace '(?m)^[^\r\n]*\[Render thread/ERROR\][^\r\n]*Failed to verify authentication\r?\n(?=com\.mojang\.authlib\.exceptions\.InvalidCredentialsException: Status: 401(?:\r?\n|$))', ''
 }
 
+function Test-PinnedPetHome1201FabricHash {
+    param([string]$VerifiedArtifactSha256)
+    # 1.1.4 and 1.2.0-beta.2 ship the identical PHEntityRegistry.class, SHA-256
+    # 0fb6f8c8ac0c8d778b219e29c2eecf6b3f82b968c177100fb84eed289270460d.
+    return $VerifiedArtifactSha256 -cin @(
+        '545828042d151f8665bbd975832768ba458f18809428728514630e3c081c1ec2',
+        'b2537bca9cfc353e5a0832cb8308de38b3865685b6dd3b251d6e0c77d66fa8b2'
+    )
+}
+
 function Remove-KnownPetHome1201ClientDataFixerErrors {
     param([string]$LogText, [string]$VerifiedArtifactSha256)
-    # Pinned official Fabric 1.1.4 only. The production launcher already verifies
-    # each installed artifact hash. Unknown versions/messages remain failures.
-    if ($VerifiedArtifactSha256 -cne '545828042d151f8665bbd975832768ba458f18809428728514630e3c081c1ec2') {
+    if (!(Test-PinnedPetHome1201FabricHash $VerifiedArtifactSha256)) {
         return $LogText
     }
-    return $LogText -replace '(?m)^\[\d{2}:\d{2}:\d{2}\] \[Render thread/ERROR\]: No data fixer registered for (?:chain_lightning|recall_ball|feather|giant_bubble|following_jukebox|highlighted_block|psychic_wall|net)(?:\r?\n|$)', ''
+    return $LogText -creplace '(?m)^\[\d{2}:\d{2}:\d{2}\] \[Render thread/ERROR\]: No data fixer registered for (?:chain_lightning|recall_ball|feather|giant_bubble|following_jukebox|highlighted_block|psychic_wall|net)(?:\r?\n|$)', ''
 }
 
 function Remove-KnownPetHome1211ClientDataFixerErrors {

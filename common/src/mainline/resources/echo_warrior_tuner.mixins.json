@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.yuriscat.echowarrior.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": ["BrushableLootMixin", "LivingEntityExperienceMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

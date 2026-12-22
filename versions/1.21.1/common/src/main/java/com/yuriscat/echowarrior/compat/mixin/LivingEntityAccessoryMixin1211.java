@@ -1,5 +1,10 @@
 package com.yuriscat.echowarrior.compat.mixin;
 
+import com.yuriscat.echowarrior.compat.entity.EchoCombatState1211;
+import com.yuriscat.echowarrior.compat.entity.EchoPvp1211;
+import com.yuriscat.echowarrior.compat.entity.EchoWarriorEntity1211;
+import com.yuriscat.echowarrior.compat.progress.EchoExperienceSystem1211;
+
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.yuriscat.echowarrior.compat.item.EchoAccessorySystem1211;
@@ -19,7 +24,13 @@ public abstract class LivingEntityAccessoryMixin1211 {
 	@WrapOperation(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V"))
 	private void echoWarrior$afterHealthLoss(LivingEntity victim, DamageSource source, float amount, Operation<Void> original) {
 		float before = victim.getHealth();
+		float absorption = victim.getAbsorptionAmount();
 		original.call(victim, source, amount);
+		if (victim.level() instanceof ServerLevel && (victim.getHealth() < before || victim.getAbsorptionAmount() < absorption)) {
+			if (victim instanceof EchoWarriorEntity1211) EchoCombatState1211.of(victim).markCombat(victim.tickCount);
+			EchoPvp1211.record(victim, source);
+			EchoExperienceSystem1211.recordDamage(victim, source);
+		}
 		if (victim.level() instanceof ServerLevel level && victim.getHealth() < before) com.yuriscat.echowarrior.compat.item.VikingAccessoryCombat1211.afterHealthLoss(level, victim, source);
 	}
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)

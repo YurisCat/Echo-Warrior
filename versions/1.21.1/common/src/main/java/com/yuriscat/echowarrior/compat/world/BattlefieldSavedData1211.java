@@ -1,5 +1,7 @@
 package com.yuriscat.echowarrior.compat.world;
 
+import com.yuriscat.echowarrior.config.TunerConfig;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -128,7 +130,7 @@ public final class BattlefieldSavedData1211 extends SavedData {
                 if (relicCompleted) {
                     this.completedSites.add(new CompletedSite(state.centerPos, now, remaining));
                     while (this.completedSites.size() > 96) this.completedSites.remove(0);
-                    this.regions.put(key, state.cooldown(now + 24000L));
+                    this.regions.put(key, state.cooldown(now + 1200L * TunerConfig.integer("battlefieldTime")));
                     if (!relayedSites.remove(state.centerPos)) requestRelay(BlockPos.of(state.centerPos), now);
                 } else {
                     this.regions.put(key, state.withBrushables(remaining));

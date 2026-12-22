@@ -42,8 +42,14 @@ public final class RomanLegionaryEchoRenderer extends GeoEntityRenderer<RomanLeg
 
 	private final Map<Integer, VisualState> visualStates = new HashMap<>();
 
+	private final EchoGearTextures gearTextures = new EchoGearTextures();
+
 	public RomanLegionaryEchoRenderer(EntityRendererProvider.Context context) {
-		super(context, ModEntities.ROMAN_LEGIONARY_ECHO);
+		super(context, new com.geckolib.model.DefaultedEntityGeoModel<RomanLegionaryEchoEntity>(ModEntities.ROMAN_LEGIONARY_ECHO) {
+			@Override public net.minecraft.resources.Identifier getTextureResource(com.geckolib.renderer.base.GeoRenderState state) {
+				return EchoGearTextures.texture(state, super.getTextureResource(state));
+			}
+		});
 		this.shadowRadius = 0.45F;
 		this.shadowStrength = 0.7F;
 	}
@@ -51,6 +57,7 @@ public final class RomanLegionaryEchoRenderer extends GeoEntityRenderer<RomanLeg
 	@Override
 	public void captureDefaultRenderState(RomanLegionaryEchoEntity entity, Void relatedObject, EntityRenderState renderState, float partialTick) {
 		super.captureDefaultRenderState(entity, relatedObject, renderState, partialTick);
+		gearTextures.capture(entity, renderState, false);
 		renderState.addGeckolibData(ENTITY_ID, entity.getId());
 		renderState.addGeckolibData(ENTITY_POSITION, new Vec3(
 				Mth.lerp(partialTick, entity.xo, entity.getX()),

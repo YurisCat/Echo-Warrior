@@ -18,11 +18,11 @@ import com.yuriscat.echowarrior.entity.behavior.EchoFollowOwner;
 import com.yuriscat.echowarrior.entity.behavior.EchoSafeTeleport;
 import com.yuriscat.echowarrior.entity.behavior.EchoWaterSafety;
 import com.yuriscat.echowarrior.item.EchoHeroType;
+import com.yuriscat.echowarrior.item.EchoSkillScaling;
 import com.yuriscat.echowarrior.item.EchoAccessorySystem;
 import com.yuriscat.echowarrior.item.EchoRelicState;
 import com.yuriscat.echowarrior.item.EchoTalentSystem;
 import com.yuriscat.echowarrior.item.TestEchoSummonerItem;
-import com.yuriscat.echowarrior.progress.EchoExperienceSystem;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -65,7 +65,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-public final class GuandaoWarriorEchoEntity extends PathfinderMob
+public final class GuandaoWarriorEchoEntity extends EquippedEchoMob
 		implements EchoWarriorEntity, GeoEntity,
 		GuandaoVisualBehavior.Host {
     private static final double COMBO_FLOAT_VERTICAL_SPEED = 0.22;
@@ -247,7 +247,8 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 	@Override
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
-		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.0, 2, () -> !isFollowMovementSuppressed()));
+		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.0, 2, () -> !isFollowMovementSuppressed(),
+				target -> reducedMeleeReach() && !inNormalAttackRange(target)));
 		this.goalSelector.addGoal(3, new EchoFollowOwner<>(this));
 		this.goalSelector.addGoal(1, new EchoMeleeGoal(this, 9, this::meleeAttackInterval,
 				this::canPerformMeleeHit, this::canPerformMeleeHit,
@@ -277,12 +278,16 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 						+ " alignmentBeforeLock=" + alignmentBeforeLock);
 	}
 
+	private boolean inNormalAttackRange(LivingEntity target) {
+		double reach = heroType().attackReach(NORMAL_RADIUS) + target.getBbWidth() * 0.5;
+		return horizontalDistanceSqr(this.position(), target.position()) <= reach * reach || inMeleeContact(target);
+	}
+
 	private boolean canPerformMeleeHit(LivingEntity target) {
 		if (isComboActive() || !target.isAlive() || !this.canAttack(target) || !this.hasLineOfSight(target)) return false;
 		if (getAnimationActionStateForDiagnostics() == ANIMATION_ACTION_HURT
 				&& this.level().getGameTime() < this.hurtAnimationUntil) return false;
-		double reach = NORMAL_RADIUS + target.getBbWidth() * 0.5;
-		if (horizontalDistanceSqr(this.position(), target.position()) > reach * reach) return false;
+		if (!inNormalAttackRange(target)) return false;
 		long now = this.level().getGameTime();
 		if (this.normalAttackTargetUuid != null && now < this.attackAnimationUntil) {
 			return this.normalAttackTargetUuid.equals(target.getUUID());
@@ -332,10 +337,8 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 		if (!relic.isEmpty()) {
 			if (isComboActive()) tickCombo(level);
 			else tryStartCombo(level, relic);
-			if (this.tickCount % 20 == 0) {
-				applyRelicState(relic, false);
-				tickNaturalHealing(level, relic);
-			}
+			if (this.tickCount % 20 == 0) applyRelicState(relic, false);
+			tickNaturalHealing(level, relic);
 		} else if (isComboActive()) {
 			finishCombo();
 		}
@@ -345,9 +348,6 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 			LivingEntity target = selectProtectiveTarget(owner);
 			applySelectedCombatTarget(target);
 			enforceActivityBoundary(owner);
-		}
-		if (this.tickCount % 20 == 0 && this.getTarget() != null) {
-			EchoExperienceSystem.markParticipation(this, this.getTarget());
 		}
 		EchoActivityMovement.tick(level, this, this.activityMode, this.activityAnchor,
 				this.getTarget() != null || isComboActive() || now < this.attackAnimationUntil
@@ -437,6 +437,7 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 			if (phase != this.comboPhase) {
 				this.comboPhase = phase;
 				this.comboPhaseHits.clear();
+				beginStrike();
 				this.comboPhaseAwardedValor = false;
 				this.comboPhaseValorMultiplier = valorDamageMultiplier();
 				logAnimationEvent("hit_window_start", ANIMATION_ACTION_COMBO,
@@ -446,14 +447,14 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 			}
 			int hits = performSectorAttack(
 					level,
-					COMBO_RADIUS[phase],
+					EchoSkillScaling.radius(COMBO_RADIUS[phase]),
 					COMBO_ANGLE[phase],
 					COMBO_FORWARD_OFFSET[phase],
 					this.comboYaw,
 					COMBO_YAW_OFFSET[phase],
 					COMBO_DAMAGE[phase] * this.comboPhaseValorMultiplier,
 					this.comboPhaseHits,
-					phase < 3
+					phase < 3, false
 			);
 			if (hits > 0 && !this.comboPhaseAwardedValor) {
 				this.comboPhaseAwardedValor = true;
@@ -661,8 +662,7 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 		if (isComboActive() || now < this.attackAnimationUntil || this.isDeadOrDying()) return;
 		LivingEntity target = this.getTarget();
 		if (target == null || !target.isAlive() || !this.canAttack(target) || !this.hasLineOfSight(target)) return;
-		double reach = NORMAL_RADIUS + target.getBbWidth() * 0.5;
-		if (horizontalDistanceSqr(this.position(), target.position()) > reach * reach) return;
+		if (!inNormalAttackRange(target)) return;
 		turnNormalAttackBodyToward(target, NORMAL_ATTACK_TURN_DEGREES_PER_TICK);
 	}
 
@@ -761,13 +761,14 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 	@Override
 	public boolean doHurtTarget(ServerLevel level, Entity ignoredPrimaryTarget) {
 		if (this.isDeadOrDying() || isComboActive()) return false;
+		beginStrike();
 		if ((this.normalAttackSkillSnapshot & 1 << SKILL_CRESCENT_BLADE) == 0) {
 			return performBasicNormalAttack(level, ignoredPrimaryTarget);
 		}
 		Set<UUID> hits = new HashSet<>();
 		float attackYaw = this.normalAttackTargetUuid == null ? this.getYRot() : this.normalAttackYaw;
-		int hitCount = performSectorAttack(level, NORMAL_RADIUS, NORMAL_ANGLE, 0.45, attackYaw, 0.0,
-				valorDamageMultiplier(), hits, false);
+		int hitCount = performSectorAttack(level, heroType().attackReach(NORMAL_RADIUS), NORMAL_ANGLE, 0.45, attackYaw, 0.0,
+				valorDamageMultiplier(), hits, false, true);
 		logAnimationEvent("hit", ANIMATION_ACTION_ATTACK, getAnimationActionStateForDiagnostics(),
 				ignoredPrimaryTarget instanceof LivingEntity living ? living : this.getTarget(),
 				"hits=" + hitCount + " targetCount=" + hits.size() + " attackYaw=" + attackYaw
@@ -782,11 +783,9 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 	private boolean performBasicNormalAttack(ServerLevel level, Entity primaryTarget) {
 		if (!(primaryTarget instanceof LivingEntity target) || !isValidCombatEnemy(target)
 				|| !this.hasLineOfSight(target)) return false;
-		double reach = NORMAL_RADIUS + target.getBbWidth() * 0.5;
-		if (horizontalDistanceSqr(this.position(), target.position()) > reach * reach) return false;
+		if (!inNormalAttackRange(target)) return false;
 		float damage = (float)(this.getAttributeValue(Attributes.ATTACK_DAMAGE) * valorDamageMultiplier());
-		if (!target.hurtServer(level, level.damageSources().mobAttack(this), damage)) return false;
-		EchoExperienceSystem.markParticipation(this, target);
+		if (!strike(level, target, level.damageSources().mobAttack(this), damage)) return false;
 		addValorStack(level.getGameTime());
 		level.playSound(null, this.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG,
 				SoundSource.PLAYERS, 0.48F, 0.95F);
@@ -802,7 +801,8 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 			double yawOffset,
 			double damageMultiplier,
 			Set<UUID> alreadyHit,
-			boolean launch
+			boolean launch,
+			boolean normalAttack
 	) {
 		if (this.isDeadOrDying()) return 0;
 		Vec3 attackFacing = facing(baseYaw + (float)yawOffset);
@@ -812,18 +812,18 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 		int hits = 0;
 		AABB area = new AABB(origin.x - radius, this.getY() - 0.75, origin.z - radius,
 				origin.x + radius, this.getY() + 2.75, origin.z + radius);
+		if (normalAttack && reducedMeleeReach()) area = area.minmax(getBoundingBox().inflate(CONTACT_MARGIN, 0, CONTACT_MARGIN));
 		for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area, this::isValidCombatEnemy)) {
 			if (this.isDeadOrDying()) break;
 			if (alreadyHit.contains(target.getUUID()) || !this.hasLineOfSight(target)) continue;
 			Vec3 toward = target.getBoundingBox().getCenter().subtract(origin).multiply(1.0, 0.0, 1.0);
 			double permittedRadius = radius + target.getBbWidth() * 0.5;
-			if (toward.lengthSqr() > permittedRadius * permittedRadius) continue;
+			if (toward.lengthSqr() > permittedRadius * permittedRadius && !(normalAttack && inMeleeContact(target))) continue;
 			if (toward.lengthSqr() > 1.0E-5 && attackFacing.dot(toward.normalize()) < cosine) continue;
 			Vec3 movementBeforeHit = target.getDeltaMovement();
-			if (!target.hurtServer(level, level.damageSources().mobAttack(this), damage)) continue;
+			if (!strike(level, target, level.damageSources().mobAttack(this), damage)) continue;
 			alreadyHit.add(target.getUUID());
 			hits++;
-			EchoExperienceSystem.markParticipation(this, target);
 			if (launch) {
                 launchTarget(target, origin, movementBeforeHit);
                 EchoCombatState.of(target).restrictReach(level.getGameTime());
@@ -949,7 +949,7 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 		if (canProtectAgainst(current) && this.creeperTargeting.canTarget(this, current, now, false)
 				&& this.targetVisibility.canRetain(this, current, now)) return current;
 		if (this.alertMode != EchoRelicState.AlertMode.AGGRESSIVE) return null;
-		double range = EchoAccessorySystem.proactiveRange(this, 16.0,
+		double range = EchoAccessorySystem.proactiveRange(this, heroType().baseSight(),
 				this.activityMode == EchoRelicState.ActivityMode.WAIT);
 		AABB box = this.activityMode == EchoRelicState.ActivityMode.WAIT
 				? new AABB(this.activityAnchor.x - range, this.activityAnchor.y - 4.0, this.activityAnchor.z - range,
@@ -1064,7 +1064,7 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 			boolean immediateRetaliation = legalRetaliation && directMelee && !committedAction
 					&& this.hasLineOfSight(livingAttacker)
 					&& horizontalDistanceSqr(this.position(), livingAttacker.position())
-					<= Math.pow(NORMAL_RADIUS + livingAttacker.getBbWidth() * 0.5, 2.0);
+					<= Math.pow(heroType().attackReach(NORMAL_RADIUS) + livingAttacker.getBbWidth() * 0.5, 2.0);
 
 			if (legalRetaliation && committedAction) queuePendingRetaliation(livingAttacker, now);
 			else if (legalRetaliation) this.setTarget(livingAttacker);
@@ -1172,8 +1172,7 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 	}
 
 	@Override
-	protected float getDamageAfterMagicAbsorb(DamageSource source, float damage) {
-		float adjusted = super.getDamageAfterMagicAbsorb(source, damage);
+	public float applySkillProtection(DamageSource source, float adjusted) {
 		if (skillEnabled(SKILL_ARMOR_CLAD) && source.is(DamageTypeTags.IS_PROJECTILE)) adjusted *= 0.50F;
 		boolean excluded = source.is(DamageTypeTags.IS_FIRE)
 				|| source.is(DamageTypeTags.BYPASSES_EFFECTS)
@@ -1207,7 +1206,7 @@ public final class GuandaoWarriorEchoEntity extends PathfinderMob
 	private void tickNaturalHealing(ServerLevel level, ItemStack relic) {
 		long now = level.getGameTime();
 		if (this.getHealth() >= this.getMaxHealth() || this.getTarget() != null || isComboActive()
-				|| this.tickCount - this.getLastHurtByMobTimestamp() < 100 || now - this.lastNaturalHealAt < 40L) return;
+				|| !EchoCombatState.readyToHeal(this, now, this.lastNaturalHealAt)) return;
 		if (this.summonerUuid == null || !EchoBindingSystem.tryNaturalHealing(level, this.summonerUuid, this, relic)) return;
 		this.lastNaturalHealAt = now;
 		level.sendParticles(ParticleTypes.SOUL, this.getX(), this.getY() + 1.0, this.getZ(), 2, 0.15, 0.3, 0.15, 0.0);

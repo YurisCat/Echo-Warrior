@@ -1,6 +1,12 @@
 package com.yuriscat.echowarrior.compat.mixin;
 
-import com.yuriscat.echowarrior.compat.combat.FormationAura1211;
+import com.yuriscat.echowarrior.compat.progress.EchoExperienceSystem1211;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+
+import net.minecraft.server.level.ServerLevel;
+
+import com.yuriscat.echowarrior.compat.combat.EchoProtection1211;
 import com.yuriscat.echowarrior.compat.entity.JapaneseSamuraiEchoEntity1211;
 import com.yuriscat.echowarrior.compat.item.EchoTalentSystem1211;
 import net.minecraft.world.damagesource.DamageSource;
@@ -56,9 +62,10 @@ public abstract class LivingEntityMixin1211 {
     @Inject(method = "getDamageAfterMagicAbsorb", at = @At("RETURN"), cancellable = true)
     private void echoWarrior1211$applyFormationShield(DamageSource source, float damage,
                                                        CallbackInfoReturnable<Float> callback) {
-        LivingEntity victim = (LivingEntity)(Object)this;
-        float formationAdjusted = FormationAura1211.modifyFinalIncomingDamage(victim, callback.getReturnValue());
-        callback.setReturnValue(EchoTalentSystem1211.modifyFinalIncomingDamage(victim, source, formationAdjusted));
+        if (EchoProtection1211.usesDamageEvent()) return;
+        float remaining = callback.getReturnValue();
+        float adjusted = EchoProtection1211.apply((LivingEntity)(Object)this, source, remaining);
+        if (adjusted != remaining) callback.setReturnValue(adjusted);
     }
 
     @Inject(method = "getDamageAfterArmorAbsorb", at = @At("HEAD"), cancellable = true)
@@ -70,5 +77,30 @@ public abstract class LivingEntityMixin1211 {
         float toughness = (float)victim.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS);
         // Outgoing talents/crit have already run. Apply armor once, at the normal mitigation boundary.
         callback.setReturnValue(net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(victim, damage, source, armor, toughness));
+    }
+
+    // Death events run before loot on NeoForge and after it on Fabric. Observe the
+    // common loot path instead, including the result of any loader XP adjustment.
+    @Unique private int echoWarrior$droppedXp;
+
+    @Inject(method = "dropAllDeathLoot", at = @At("HEAD"))
+    private void echoWarrior$beginDeathLoot(ServerLevel level, DamageSource source, CallbackInfo ci) {
+        echoWarrior$droppedXp = -1;
+    }
+
+    @ModifyArg(method = "dropExperience", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/ExperienceOrb;award(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;I)V"),
+            index = 2)
+    private int echoWarrior$observeExperienceDrop(int amount) {
+        echoWarrior$droppedXp = Math.max(0, amount);
+        return amount;
+    }
+
+    @Inject(method = "dropAllDeathLoot", at = @At("RETURN"))
+    private void echoWarrior$finishDeathLoot(ServerLevel level, DamageSource source, CallbackInfo ci) {
+        LivingEntity victim = (LivingEntity)(Object)this;
+        int reward = echoWarrior$droppedXp;
+        EchoExperienceSystem1211.afterDeath(victim, source, reward);
+        if (reward > 0) EchoTalentSystem1211.awardMentorBonus(victim, source, reward);
     }
 }

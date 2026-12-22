@@ -21,7 +21,9 @@ import com.yuriscat.echowarrior.compat.command.CompatSelfTestCommand1211;
 import com.yuriscat.echowarrior.compat.command.GameplayTestCommands1211;
 import com.yuriscat.echowarrior.compat.item.EchoAccessorySystem1211;
 import com.yuriscat.echowarrior.compat.item.EchoTalentSystem1211;
-import com.yuriscat.echowarrior.compat.progress.EchoExperienceSystem1211;
+import com.yuriscat.echowarrior.compat.network.TunerPayload1211;
+import com.yuriscat.echowarrior.config.TunerServer;
+import com.yuriscat.echowarrior.platform.PlatformServices;
 import com.yuriscat.echowarrior.compat.network.CreativeSummonerDestructionPayload1211;
 import com.yuriscat.echowarrior.compat.network.CreativeSummonerInsertionPayload1211;
 import net.minecraft.core.registries.Registries;
@@ -36,6 +38,8 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import com.yuriscat.echowarrior.compat.combat.EchoProtection1211;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -51,6 +55,8 @@ import net.minecraft.server.level.ServerLevel;
 public final class EchoWarrior1211NeoForge {
     public EchoWarrior1211NeoForge(IEventBus modBus) {
         EchoBindingConfig1211.load(FMLPaths.CONFIGDIR.get());
+        PlatformServices.installServer((player, reply) -> net.neoforged.neoforge.network.PacketDistributor
+                .sendToPlayer(player, new TunerPayload1211.Reply(reply)));
         net.neoforged.fml.ModList.get().getModContainerById("trulybestfriends").ifPresent(mod ->
                 com.yuriscat.echowarrior.compat.integration.TbfBridge1211.initialize(mod.getModInfo().getVersion().toString()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> { com.yuriscat.echowarrior.compat.integration.TbfBridge1211.tick(event.getServer()); });
@@ -67,6 +73,8 @@ public final class EchoWarrior1211NeoForge {
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
         NeoForge.EVENT_BUS.addListener(this::onLevelTick);
         NeoForge.EVENT_BUS.addListener(this::onServerTick);
+        EchoProtection1211.useDamageEvent();
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onFinalDamage);
         NeoForge.EVENT_BUS.addListener(this::onDamageApplied);
         NeoForge.EVENT_BUS.addListener(this::onDeath);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
@@ -83,7 +91,20 @@ public final class EchoWarrior1211NeoForge {
 
     private void registerPayloads(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1");
-        registrar.playToClient(com.yuriscat.echowarrior.compat.network.EchoProgressionPayload1211.TYPE, com.yuriscat.echowarrior.compat.network.EchoProgressionPayload1211.STREAM_CODEC, (packet, context) -> context.enqueueWork(packet::apply));
+        registrar.playToClient(TunerPayload1211.Reply.TYPE, TunerPayload1211.Reply.CODEC,
+                (packet, context) -> context.enqueueWork(() -> {
+                    if (context.connection().isConnected()) PlatformServices.receive(packet.message());
+                }));
+        registrar.playToServer(TunerPayload1211.Request.TYPE, TunerPayload1211.Request.CODEC,
+                (packet, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer player)
+                        TunerServer.handle(player, packet.message());
+                }));
+        registrar.playToClient(com.yuriscat.echowarrior.compat.network.EchoProgressionPayload1211.TYPE,
+                com.yuriscat.echowarrior.compat.network.EchoProgressionPayload1211.STREAM_CODEC,
+                (packet, context) -> context.enqueueWork(() -> {
+                    if (context.connection().isConnected()) packet.apply();
+                }));
         registrar.playToServer(
                 CreativeSummonerInsertionPayload1211.TYPE,
                 CreativeSummonerInsertionPayload1211.STREAM_CODEC,
@@ -170,31 +191,38 @@ public final class EchoWarrior1211NeoForge {
         EchoAuraAuditSystem1211.tick(event.getServer());
     }
 
+    private void onFinalDamage(LivingDamageEvent.Pre event) {
+        float remaining = event.getNewDamage();
+        float adjusted = EchoProtection1211.apply(event.getEntity(), event.getSource(), remaining);
+        if (adjusted != remaining) event.setNewDamage(adjusted);
+    }
+
     private void onDamageApplied(LivingDamageEvent.Post event) {
         boolean blocked = event.getBlockedDamage() > 0.0F;
-        EchoExperienceSystem1211.afterDamage(event.getEntity(), event.getSource(), event.getNewDamage(), blocked);
         EchoTalentSystem1211.afterDamage(event.getEntity(), event.getSource(), event.getNewDamage(), blocked);
         EchoAccessorySystem1211.afterDamage(event.getEntity(), event.getSource(), event.getNewDamage(), blocked);
         EchoCombatEvents1211.afterDamage(event.getEntity(), event.getSource(), event.getNewDamage(), blocked);
     }
 
     private void onDeath(LivingDeathEvent event) {
-        EchoExperienceSystem1211.afterDeath(event.getEntity(), event.getSource());
-        EchoTalentSystem1211.afterDeath(event.getEntity(), event.getSource());
         if (event.getEntity() instanceof com.yuriscat.echowarrior.compat.entity.EchoWarriorEntity1211 echo) {
             EchoBindingSystem1211.deactivate(echo);
+        } else if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+            com.yuriscat.echowarrior.compat.entity.EchoPvp1211.prune(player.serverLevel().getServer(), player.getUUID());
         }
     }
 
     private void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
             EchoBindingSystem1211.onPlayerJoin(player);
+            TunerServer.sync(player);
         }
     }
 
     private void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
             CreativeSummonerDestroyTracker1211.clearPlayer(player.getUUID());
+            com.yuriscat.echowarrior.compat.entity.EchoPvp1211.prune(player.serverLevel().getServer(), player.getUUID());
         }
     }
 

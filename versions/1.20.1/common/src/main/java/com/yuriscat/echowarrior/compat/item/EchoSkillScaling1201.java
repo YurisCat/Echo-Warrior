@@ -1,9 +1,12 @@
 package com.yuriscat.echowarrior.compat.item;
 
+import com.yuriscat.echowarrior.config.TunerConfig;
+
 /** Shared by authoritative combat and current-value tooltips. No artificial level cap. */
 public final class EchoSkillScaling1201 {
     private EchoSkillScaling1201() { }
 
+    public static double radius(double blocks) { return blocks * TunerConfig.value("skillReach"); }
     public static double legionArmor(int level) { return 12.0 + level * 0.1; }
     public static double legionRelease(int level) { return 1.0 + level / 100.0; }
     public static double cursePerEffect(int level) { return 1.0 + level / 100.0; }

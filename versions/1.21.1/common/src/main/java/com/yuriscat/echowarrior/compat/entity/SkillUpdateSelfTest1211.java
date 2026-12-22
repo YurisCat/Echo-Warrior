@@ -1,5 +1,17 @@
 package com.yuriscat.echowarrior.compat.entity;
 
+import com.yuriscat.echowarrior.compat.progress.EchoExperienceSystem1211;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.level.GameRules;
+
+import com.yuriscat.echowarrior.config.TunerConfig;
+import com.yuriscat.echowarrior.compat.binding.EchoBindingSystem1211;
+import com.yuriscat.echowarrior.compat.binding.EchoBindingSavedData1211;
+import com.yuriscat.echowarrior.compat.item.SummonerFuel1211;
+import com.yuriscat.echowarrior.compat.ModContent1211;
+import java.util.Map;
+import net.minecraft.world.item.Items;
+
 import com.yuriscat.echowarrior.ai.EchoGoalFixture;
 import com.yuriscat.echowarrior.ai.EchoMeleeGoal;
 import com.yuriscat.echowarrior.compat.EchoWarrior1211;
@@ -64,8 +76,10 @@ public final class SkillUpdateSelfTest1211 {
                     && EchoAssistPolicy1211.allowsStoredTarget(level, villager, null, null, 2),
                     "unloaded source still respects Assist mode");
 
+            EchoBrainMigrationSelfTest.checkFormats();
             for (String hero : new String[]{"roman_legionary", "aztec_warrior", "egyptian_archer", "guandao_warrior", "japanese_samurai", "viking_berserker"}) {
                 EchoWarriorEntity1211 echo = (EchoWarriorEntity1211)create(level, "echo_warrior:" + hero + "_echo", fixtures);
+                EchoBrainMigrationSelfTest.checkLoad(echo.livingEntity());
                 ItemStack relic = new ItemStack(BuiltInRegistries.ITEM.get(EchoWarrior1211.id(hero + "_relic")));
                 check(EchoRelicState1211.assistMode(relic) == EchoRelicState1211.AssistMode.SAFE, "old relic defaults to Protect");
                 echo.bindTo(owner, UUID.randomUUID());
@@ -97,13 +111,16 @@ public final class SkillUpdateSelfTest1211 {
             check(close(zombie.getAttributeValue(Attributes.ARMOR), 30), "ordinary armor cap preserved");
             zombie.getAttribute(Attributes.ARMOR).setBaseValue(0);
             testBleeding(level, now, zombie);
+            testProtection(level, fixtures);
             testViking(level, owner, fixtures);
             testFormation(level, fixtures);
             testGuandaoReach(level, fixtures);
             testGuandaoTooltipSnapshot(level, fixtures);
             testLiveLegionArmor(level, fixtures);
             testLegionPlayerRelease(level, owner, fixtures);
+            testTunerRules(level, owner, fixtures);
             testSameOwnerShieldStart(level, fixtures);
+            GearCombatSelfTest1211.run(level, owner, fixtures);
             testFriendlyCombatMemory(level, owner, fixtures);
             if (Boolean.getBoolean("echoWarrior.ftbTeamFixture")) testFtbTeamCombat(level, fixtures);
             testCurse(level, fixtures);
@@ -125,6 +142,38 @@ public final class SkillUpdateSelfTest1211 {
         } finally {
             for (LivingEntity fixture : fixtures) fixture.discard();
         }
+    }
+
+    private static void testProtection(ServerLevel level, List<LivingEntity> fixtures) {
+        var attacker = create(level, "minecraft:skeleton", fixtures);
+        var guandao = create(level, "echo_warrior:guandao_warrior_echo", fixtures);
+        var roman = create(level, "echo_warrior:roman_legionary_echo", fixtures);
+        var viking = create(level, "echo_warrior:viking_berserker_echo", fixtures);
+        for (var hero : List.of(guandao, roman, viking)) {
+            hero.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            hero.setYBodyRot(0);
+            hero.setHealth(hero.getMaxHealth());
+        }
+        var arrow = net.minecraft.world.entity.EntityType.ARROW.create(level);
+        arrow.setDeltaMovement(0, 0, 1);
+        guandao.setHealth(guandao.getMaxHealth() / 2);
+        float before = guandao.getHealth();
+        guandao.hurt(level.damageSources().arrow(arrow, attacker), 8);
+        arrow.discard();
+        check(close(before - guandao.getHealth(), 3.4), "arrow + growing valor HP " + (before - guandao.getHealth()));
+        attacker.setPos(0, 100, 1);
+        before = roman.getHealth();
+        roman.hurt(level.damageSources().mobAttack(attacker), 8);
+        check(close(before - roman.getHealth(), 4), "front bulwark HP " + (before - roman.getHealth()));
+        attacker.setPos(0, 100, -1);
+        before = viking.getHealth();
+        viking.hurt(level.damageSources().mobAttack(attacker), 8);
+        check(close(before - viking.getHealth(), 6), "rear protection HP " + (before - viking.getHealth()));
+        attacker.addEffect(new MobEffectInstance(ModEffects1211.SHIELDS_RAISED, 100));
+        before = attacker.getHealth();
+        attacker.hurt(level.damageSources().generic(), 4);
+        check(close(before - attacker.getHealth(), 3.4), "formation ally HP " + (before - attacker.getHealth()));
+        EchoWarrior1211.LOGGER.info("ECHO PROTECTION SELFTEST PASSED arrow=3.4 front=4 rear=6 ally=3.4");
     }
 
     private static void testViking(ServerLevel level, ServerPlayer owner, List<LivingEntity> fixtures) throws ReflectiveOperationException {
@@ -168,15 +217,15 @@ public final class SkillUpdateSelfTest1211 {
         var attack = level.damageSources().mobAttack(raider);
         echo.setYBodyRot(0);
         raider.setPos(0, 160, -1);
-        check(close(echo.getDamageAfterMagicAbsorb(attack, 8), 4), "rage rear melee protection");
+        check(close(echo.applySkillProtection(attack, 8), 4), "rage rear melee protection");
         for (int i = 2; i <= 21; i++) echo.tickRage(now + 20L * i);
         check(!echo.enraged() && echo.rage() == 0 && echo.attackSpeedMultiplier() == 1, "twenty seconds exhaust full rage and stacks");
-        check(close(echo.getDamageAfterMagicAbsorb(attack, 8), 6), "normal rear melee protection");
+        check(close(echo.applySkillProtection(attack, 8), 6), "normal rear melee protection");
         raider.setPos(0, 160, 1);
-        check(close(echo.getDamageAfterMagicAbsorb(attack, 8), 8), "front damage never protected");
+        check(close(echo.applySkillProtection(attack, 8), 8), "front damage never protected");
         var arrow = net.minecraft.world.entity.EntityType.ARROW.create(level);
         arrow.setDeltaMovement(0, 0, 1);
-        check(close(echo.getDamageAfterMagicAbsorb(level.damageSources().arrow(arrow, raider), 8), 4), "incoming rear arrow uses travel direction");
+        check(close(echo.applySkillProtection(level.damageSources().arrow(arrow, raider), 8), 4), "incoming rear arrow uses travel direction");
         VikingControl1211.apply(raider, true, EchoSkillScaling1211.vikingArmorBreak(7));
         check(raider.getEffect(ModEffects1211.HOOK_STUN).getDuration() == 20 && raider.getEffect(ModEffects1211.HOOK_ARMOR_BREAK).getAmplifier() == 3,
                 "hook stun and attack-scaled armor break");
@@ -741,7 +790,11 @@ public final class SkillUpdateSelfTest1211 {
         var select = roman.getClass().getDeclaredMethod("selectProtectiveTarget", ServerLevel.class, LivingEntity.class);
         select.setAccessible(true);
         check(select.invoke(roman, level, owner) != member, "friendly damage cannot trigger self-defense");
-        check(roman.canAttack(invited), "unaccepted invitation leaves opponent eligible");
+        level.players().add(owner);
+        try {
+            EchoPvp1211.record(owner, level.damageSources().playerAttack(invited));
+            check(roman.canAttack(invited) == owner.canHarmPlayer(invited), "unaccepted invitation leaves opponent eligible");
+        } finally { level.players().remove(owner); }
         testFtbCombatTransition(level, owner, member, roman, pet, fixtures);
     }
 
@@ -923,6 +976,23 @@ public final class SkillUpdateSelfTest1211 {
             tick.invoke(second, level, owner, true, now);
             check(second.isLegionEnduresActive() && waitingBinding.legionCooldownEnd() == now + 400,
                     "the next eligible update starts the second shield and its normal cooldown");
+            // A bare status effect on an unbound legionary would miss the previous duplicate reduction.
+            owner.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+            var formation = first.getClass().getDeclaredMethod("tickFormation", ServerLevel.class, LivingEntity.class, boolean.class);
+            formation.setAccessible(true);
+            formation.invoke(first, level, owner, true);
+            var recipient = (RomanLegionaryEchoEntity1211)create(level, "echo_warrior:roman_legionary_echo", fixtures);
+            recipient.setPos(first.position());
+            recipient.bindTo(owner, UUID.randomUUID());
+            recipient.setYBodyRot(0);
+            recipient.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            recipient.addEffect(new MobEffectInstance(ModEffects1211.SHIELDS_RAISED, 100));
+            check(first.isFormationActive() && recipient.getOwner() == owner, "active shield formation with same owner");
+            float before = recipient.getHealth();
+            check(recipient.hurt(level.damageSources().mobAttack(monsters.get(0)), 8)
+                            && close(before - recipient.getHealth(), 3.4),
+                    "legionary frontal protection and formation apply exactly once");
+            EchoWarrior1211.LOGGER.info("LEGION FORMATION DAMAGE PASSED raw=8 frontal=0.5 formation=0.85 loss=3.4");
             EchoWarrior1211.LOGGER.info("LEGION SHIELD HANDOFF PASSED same-owner=wait other-owner=concurrent "
                     + "radius=32 cooldown=start-only threats=rechecked");
         } finally {
@@ -952,6 +1022,10 @@ public final class SkillUpdateSelfTest1211 {
         long end = level.getGameTime() + 100;
         var memberHit = level.damageSources().playerAttack(member);
         var otherHit = level.damageSources().playerAttack(other);
+        EchoPvp1211.record(owner, memberHit);
+        EchoPvp1211.record(owner, otherHit);
+        EchoPvp1211.record(secondOwner, memberHit);
+        EchoPvp1211.record(secondOwner, otherHit);
         check(second.hurt(otherHit, 3), "second legionary really took a hit before charging");
         charge.setLong(first, end);
         charge.setLong(second, end);
@@ -1086,12 +1160,20 @@ public final class SkillUpdateSelfTest1211 {
             roman.hurt(level.damageSources().playerAttack(attacker), 3);
             check(!roman.canReceiveLegionRelease(attacker), "rejected damage never enrolls a player");
             roman.setInvulnerable(false);
+            check(!roman.canAttack(attacker), "a direct attack on the hero alone cannot start retaliation");
+            EchoPvp1211.record(owner, level.damageSources().playerAttack(attacker));
+            check(roman.canAttack(attacker) == owner.canHarmPlayer(attacker), "owner retaliation respects PvP");
+            check(EchoAssistPolicy1211.allowsStoredTarget(level, attacker, null, owner.getUUID(), 2)
+                    == owner.canHarmPlayer(attacker), "projectile and bleed recheck owner retaliation");
+            TunerConfig.withTestValues(Map.of("pvpStyle", 0d), () -> {
+                check(!roman.canAttack(attacker) && roman.canAttack(monster), "cooperation protects players only");
+            });
             roman.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200, 0));
             roman.setAbsorptionAmount(4);
             roman.invulnerableTime = 0;
             float health = roman.getHealth();
             roman.hurt(level.damageSources().playerAttack(attacker), 3);
-            check(roman.getHealth() == health && roman.getAbsorptionAmount() < 4, "attacker consumed absorption");
+            check(roman.getHealth() == health && (roman.getAbsorptionAmount() < 4) == attacker.canHarmPlayer(owner), "absorption only lost with PvP");
             check(roman.canReceiveLegionRelease(attacker) == owner.canHarmPlayer(attacker), "effective hit respects PvP");
             scoreboard.addPlayerToTeam(owner.getScoreboardName(), team);
             scoreboard.addPlayerToTeam(attacker.getScoreboardName(), team);
@@ -1123,6 +1205,169 @@ public final class SkillUpdateSelfTest1211 {
             level.players().remove(owner);
             scoreboard.removePlayerTeam(team);
         }
+    }
+
+    private static void testTunerRules(ServerLevel level, ServerPlayer owner, List<LivingEntity> fixtures)
+            throws ReflectiveOperationException {
+        var a = new EchoPvp1211();
+        var b = new EchoPvp1211();
+        UUID one = owner.getUUID(), two = UUID.randomUUID(), third = UUID.randomUUID();
+        a.hit(1, one, two, b, 20);
+        check(a.active(1, two, 20) && !b.active(1, one, 20) && !a.active(1, third, 20), "only the aggressor is eligible");
+        b.hit(1, two, one, a, 70);
+        a.hit(1, one, two, b, 119);
+        check(a.active(1, two, 119) && b.active(1, one, 119)
+                && !a.active(1, two, 120) && !b.active(1, one, 120), "one shared, non-renewable five-second window");
+        a.hit(2, one, two, null, 120);
+        a.hit(2, one, two, null, 319);
+        check(a.active(2, two, 518) && !a.active(2, two, 519) && !a.active(0, two, 319),
+                "conflict renews for ten seconds, cooperation cannot retaliate");
+        check(!a.prune(2, 518, third) && a.prune(2, 519, null), "expired windows are collected without affecting other fights");
+        b.hit(2, two, one, null, 600);
+        check(b.prune(2, 601, one) && !b.active(2, one, 601), "no retaliation against a respawned opponent");
+
+        var hero = (RomanLegionaryEchoEntity1211)create(level, "echo_warrior:roman_legionary_echo", fixtures);
+        var server = level.getServer();
+        var data = EchoBindingSavedData1211.get(server);
+        var first = data.getOrCreate(UUID.randomUUID());
+        var second = data.getOrCreate(UUID.randomUUID());
+        UUID id = first.summonerId(), secondId = second.summonerId();
+        var relic = new ItemStack(BuiltInRegistries.ITEM.get(EchoWarrior1211.id("roman_legionary_relic")));
+        long now = level.getGameTime();
+        try {
+            TunerConfig.withTestValues(Map.of("capacity", 90000d, "summonCost", 0d, "fleshFuel", 11d, "soulFuel", 73d,
+                    "healCost", 0d, "healAmount", 1.5, "healPeriod", 0.5, "maxSame", 1d, "death", 2d, "respawn", 86400d), () -> {
+                first.setFuel(88000);
+                check(first.fuel() == 88000 && SummonerFuel1211.summonCost(100) == 0
+                        && SummonerFuel1211.value(new ItemStack(Items.ROTTEN_FLESH)) == 11
+                        && SummonerFuel1211.value(new ItemStack(Items.SOUL_SOIL)) == 73
+                        && SummonerFuel1211.value(new ItemStack(Items.SOUL_SAND)) == 73, "custom fuel and zero-cost summon");
+                EchoRelicProgress1211.addExperience(relic, 39);
+                equipRelic(first, relic);
+                equipRelic(second, relic.copy());
+                hero.bindTo(owner, id);
+                hero.bindTo(owner, id, first.activate(one, hero.getUUID(), level.dimension().location().toString(),
+                        hero.getX(), hero.getY(), hero.getZ(), hero.getHealth()));
+                check(!EchoBindingSystem1211.canAddControllerEcho(server, one, secondId)
+                        && EchoBindingSystem1211.canAddControllerEcho(server, one, id), "same-hero cap excludes its own binding");
+                equipRelic(second, new ItemStack(BuiltInRegistries.ITEM.get(EchoWarrior1211.id("aztec_warrior_relic"))));
+                check(EchoBindingSystem1211.canAddControllerEcho(server, one, secondId), "different heroes remain available");
+                TunerConfig.withTestValues(Map.of("maxLivingEchoesPerController", 1d), () -> {
+                    check(!EchoBindingSystem1211.canAddControllerEcho(server, one, secondId)
+                            && first.active(), "total limit keeps the current hero");
+                    check(first.consumeFuel(100) && first.fuel() == 87900, "preserve over-capacity fuel");
+                });
+                hero.tickCount = 200;
+                hero.setHealth(hero.getMaxHealth() - 2);
+                check(!EchoCombatState1211.readyToHeal(hero, now, now - 9) && EchoCombatState1211.readyToHeal(hero, now, now - 10),
+                        "half-second healing interval");
+                check(EchoBindingSystem1211.tryNaturalHealing(level, id, hero, relic)
+                        && close(hero.getHealth(), hero.getMaxHealth() - 0.5) && first.fuel() == 87900,
+                        "configurable recovery and free healing");
+                testTunerExperience(level, fixtures, hero, first);
+                EchoBindingSystem1211.deactivate(hero);
+                EchoBindingSystem1211.deactivate(hero);
+                var after = EchoBindingSystem1211.relic(level, id).copy();
+                check(EchoRelicProgress1211.level(after) == 2 && EchoRelicProgress1211.experience(after) == 0,
+                        "death penalty applied once per binding generation");
+                check(EchoBindingSystem1211.respawnWait(after, now) == 86400
+                        && EchoBindingSystem1211.respawnWait(after, now + 1727999) == 1
+                        && EchoBindingSystem1211.respawnWait(after, now + 1728000) == 0, "relic cooldown survives copying and expires exactly");
+                EchoRelicProgress1211.applyDeathPenalty(after, 2);
+                EchoRelicProgress1211.applyDeathPenalty(after, 2);
+                check(EchoRelicProgress1211.level(after) == 1, "death has a level-one floor");
+            });
+            testReplacedSummonCredit(level, owner, fixtures, second);
+            EchoWarrior1211.LOGGER.info("TUNER GAMEPLAY SELFTEST PASSED pvp=brief-conflict-coop limits=checked fuel=wide healing=10t death=once cooldown=86400 xp=single-credit");
+        } finally {
+            data.remove(id);
+            data.remove(secondId);
+        }
+    }
+
+    /** Observe a real damage callback, then supply the exact XP amount observed by the loot hook. */
+    private static void testTunerExperience(ServerLevel level, List<LivingEntity> fixtures,
+            RomanLegionaryEchoEntity1211 hero, EchoBindingSavedData1211.Binding binding) {
+        hero.setPos(8, 255, 8);
+        level.getChunkAt(hero.blockPosition());
+        check(level.addFreshEntity(hero), "load the participating hero");
+        var victim = create(level, "minecraft:husk", fixtures);
+        var other = create(level, "minecraft:husk", fixtures);
+        victim.setPos(9, 255, 8);
+        var hit = level.damageSources().mobAttack(hero);
+        var finisher = level.damageSources().mobAttack(other);
+        int before = EchoRelicProgress1211.experience(binding.relic());
+        var area = victim.getBoundingBox().inflate(3);
+        int orbs = level.getEntitiesOfClass(ExperienceOrb.class, area).size();
+        check(victim.hurt(hit, 2), "real hit before non-hero finisher");
+        EchoExperienceSystem1211.afterDeath(victim, finisher, 5);
+        check(EchoRelicProgress1211.experience(binding.relic()) == before, "assists are opt-in");
+        TunerConfig.withTestValues(Map.of("assistXP", 1d), () -> {
+            victim.invulnerableTime = 0;
+            check(victim.hurt(hit, 2), "actual hit recorded before assist");
+            EchoExperienceSystem1211.afterDeath(victim, finisher, 5);
+            int assisted = level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT) ? 5 : 0;
+            check(EchoRelicProgress1211.experience(binding.relic()) == before + assisted, "assist credits the participating relic once");
+            victim.invulnerableTime = 0;
+            check(victim.hurt(hit, 2), "real hit before direct kill");
+            EchoExperienceSystem1211.afterDeath(victim, hit, 5);
+            check(EchoRelicProgress1211.experience(binding.relic()) == before + assisted + 5, "killer never receives a second assist");
+            check(level.getEntitiesOfClass(ExperienceOrb.class, area).size() == orbs, "observed XP never creates duplicate orbs");
+        });
+    }
+
+    private static void equipRelic(EchoBindingSavedData1211.Binding binding, ItemStack relic) {
+        binding.setRelic(relic);
+    }
+
+    /** Level up away from the WAIT anchor, then replace the relic before a delayed kill resolves. */
+    private static void testReplacedSummonCredit(ServerLevel level, ServerPlayer owner,
+            List<LivingEntity> fixtures, EchoBindingSavedData1211.Binding binding) {
+        var hero = (JapaneseSamuraiEchoEntity1211)create(level, "echo_warrior:japanese_samurai_echo", fixtures);
+        var relic = new ItemStack(BuiltInRegistries.ITEM.get(EchoWarrior1211.id("japanese_samurai_relic")));
+        EchoRelicState1211.setActivityMode(relic, EchoRelicState1211.ActivityMode.WAIT);
+        hero.setPos(8, 252, 8);
+        level.getChunkAt(hero.blockPosition());
+        UUID id = binding.summonerId();
+        equipRelic(binding, relic);
+        hero.bindTo(owner, id, binding.activate(owner.getUUID(), hero.getUUID(), level.dimension().location().toString(),
+                hero.getX(), hero.getY(), hero.getZ(), hero.getHealth()));
+        hero.applyRelicState(relic, true);
+        check(level.addFreshEntity(hero), "load waiting samurai");
+        hero.setHealth(8);
+        float maximum = hero.getMaxHealth();
+        var victim = create(level, "minecraft:husk", fixtures);
+        victim.setPos(12, 252, 8);
+        hero.setPos(11, 252, 8);
+        hero.setTarget(victim);
+        var hit = level.damageSources().mobAttack(hero);
+        EchoExperienceSystem1211.afterDeath(create(level, "minecraft:husk", fixtures), hit, 17);
+        check(EchoRelicProgress1211.level(EchoBindingSystem1211.relic(level, id)) == 2
+                && hero.getMaxHealth() > maximum && close(hero.getHealth(), 8 + hero.getMaxHealth() - maximum),
+                "level-up grants only the extra base health");
+        check(hero.getTarget() == victim && saveEntity(level, hero).getDouble("ActivityAnchorX") == 8,
+                "level-up keeps the combat target and original wait anchor");
+        check(victim.hurt(hit, 2), "the outgoing hero really hit the victim before replacement");
+        check(EchoBindingSystem1211.dismiss(level.getServer(), id), "dismiss the old generation");
+        var next = (RomanLegionaryEchoEntity1211)create(level, "echo_warrior:roman_legionary_echo", fixtures);
+        var fresh = new ItemStack(BuiltInRegistries.ITEM.get(EchoWarrior1211.id("roman_legionary_relic")));
+        next.setPos(8, 252, 8);
+        equipRelic(binding, fresh);
+        var laurel = new ItemStack(ModContent1211.VICTORS_LAUREL_ACCESSORY);
+        binding.setAccessories(List.of(laurel));
+        next.bindTo(owner, id, binding.activate(owner.getUUID(), next.getUUID(), level.dimension().location().toString(),
+                next.getX(), next.getY(), next.getZ(), next.getHealth()));
+        next.applyRelicState(fresh, false);
+        check(level.addFreshEntity(next), "load replacement with victory laurel");
+        next.setHealth(10);
+        EchoExperienceSystem1211.afterDeath(victim, level.damageSources().fall(), 5);
+        EchoExperienceSystem1211.afterDeath(create(level, "minecraft:husk", fixtures), hit, 5);
+        check(next.getHealth() == 10 && EchoRelicProgress1211.experience(EchoBindingSystem1211.relic(level, id)) == 0,
+                "stale direct and environmental kills cannot pay the replacement or trigger its laurel");
+        EchoExperienceSystem1211.afterDeath(create(level, "minecraft:husk", fixtures), level.damageSources().mobAttack(next), 5);
+        check(next.getHealth() > 10 && EchoRelicProgress1211.experience(EchoBindingSystem1211.relic(level, id)) == 5,
+                "the current generation still earns XP and victory healing");
+        EchoWarrior1211.LOGGER.info("TUNER CREDIT SELFTEST PASSED wait=preserved health=delta stale=direct-environment laurel=isolated");
     }
 
     private static void testLiveLegionArmor(ServerLevel level, List<LivingEntity> fixtures) throws ReflectiveOperationException {
@@ -1229,7 +1474,7 @@ public final class SkillUpdateSelfTest1211 {
         entity.load(tag);
     }
 
-    private static LivingEntity create(ServerLevel level, String id, List<LivingEntity> fixtures) {
+    static LivingEntity create(ServerLevel level, String id, List<LivingEntity> fixtures) {
         var type = BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse(id));
         var entity = (LivingEntity)type.create(level);
         check(entity != null, "registered factory " + id);

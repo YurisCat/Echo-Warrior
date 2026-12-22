@@ -15,9 +15,9 @@ public final class PetCollarMixinPlugin1201 implements IMixinConfigPlugin {
         add(result, "DomesticationDataMixin1201", "com.github.alexthe666.citadel.server.entity.CitadelEntityData");
         add(result, "DomesticationUtilityMixin1201", "com.github.alexthe668.domesticationinnovation.server.entity.TameableUtils");
         add(result, "PetHomeNetMixin1201", "com.github.yzqdev.pethome.server.item.NetItem");
-        add(result, "PetHomeEnchantmentGuardMixin1201", "com.github.yzqdev.pethome.server.entity.TameableUtils");
         add(result, "DomesticationEnchantmentGuardMixin1201", "com.github.alexthe668.domesticationinnovation.server.entity.TameableUtils");
         add(result, "PetHomeRequestGuardMixin1201", "com.github.yzqdev.pethome.server.misc.DIWorldData");
+        add(result, "PetHomeRequestGuardMixin1201", "com.github.yzqdev.pethome.server.misc.PHWorldData");
         add(result, "DomesticationRequestGuardMixin1201", "com.github.alexthe668.domesticationinnovation.server.misc.DIWorldData");
         add(result, "PetHomeInteractionGuardMixin1201", "com.github.yzqdev.pethome.server.handler.EntityInteractHandler");
         add(result, "DomesticationInteractionGuardMixin1201", "com.github.alexthe668.domesticationinnovation.server.CommonProxy");
@@ -25,21 +25,27 @@ public final class PetCollarMixinPlugin1201 implements IMixinConfigPlugin {
         addLegacyTracker(result, "PetHomeCollarTrackerMixin1201", "com.github.yzqdev.pethome.server.misc.CollarTickTracker");
         addLegacyTracker(result, "DomesticationCollarTrackerMixin1201", "com.github.alexthe668.domesticationinnovation.server.misc.CollarTickTracker");
         add(result, "PetHomeCompassTrackingMixin1201", "com.github.yzqdev.pethome.server.misc.PetCompassTracker");
-        add(result, "PetHomeCompassActionMixin1201", "com.github.yzqdev.pethome.server.misc.PetCompassTeleport");
+        String compass = "com.github.yzqdev.pethome.server.misc.PetCompassTeleport";
+        add(result, declares(compass, "teleportPetToPlayer", ";Z)Z")
+                ? "PetHomeCompassResultMixin1201" : "PetHomeCompassActionMixin1201", compass);
         addServerPacketGuard(result);
         add(result, "PetHomeNetProjectileMixin1201", "com.github.yzqdev.pethome.server.entity.NetEntity");
         try {
             MixinService.getService().getBytecodeProvider().getClassNode("com.github.yzqdev.pethome.network.PropertiesMessage$Handler");
             result.add("PetHomeForgePacketAuthorityMixin1201");
         } catch (ClassNotFoundException | java.io.IOException notForge) {
-            add(result, "PetHomePacketAuthorityMixin1201", "com.github.yzqdev.pethome.network.PropertiesMessage");
+            String properties = "com.github.yzqdev.pethome.network.PropertiesMessage";
+            if (declares(properties, "handleEntityTagUpdateFromClient", ";)V"))
+                result.add("PetHomeFabricTagMixin1201");
+            else add(result, "PetHomePacketAuthorityMixin1201", properties);
+            add(result, "PetHomePacketAuthorityMixin1201", "com.github.yzqdev.pethome.network.EntityDataTagUpdatePacket");
         }
         add(result, "CitadelPacketAuthorityMixin1201", "com.github.alexthe666.citadel.server.message.PropertiesMessage$Handler");
         return result;
     }
     private static void add(List<String> result, String mixin, String target) {
         try {
-            if (MixinService.getService().getBytecodeProvider().getClassNode(target) != null) result.add(mixin);
+            if (!result.contains(mixin) && MixinService.getService().getBytecodeProvider().getClassNode(target) != null) result.add(mixin);
         } catch (ClassNotFoundException | java.io.IOException absent) { /* optional mod absent */ }
     }
     private static void addInteraction(List<String> result, String mixin, String target, int arguments) {
@@ -63,7 +69,21 @@ public final class PetCollarMixinPlugin1201 implements IMixinConfigPlugin {
             }
         } catch (ClassNotFoundException | java.io.IOException absent) { /* optional target */ }
     }
-    @Override public boolean shouldApplyMixin(String target, String mixin) { return true; }
+    private static boolean declares(String target, String name, String suffix) {
+        try {
+            ClassNode node = MixinService.getService().getBytecodeProvider().getClassNode(target);
+            return node != null && node.methods.stream().anyMatch(method -> method.name.equals(name)
+                    && method.desc.endsWith(suffix) && (method.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0);
+        } catch (ClassNotFoundException | java.io.IOException absent) { return false; }
+    }
+
+    @Override public boolean shouldApplyMixin(String target, String mixin) {
+        // getMixins() entries bypass this predicate. Keep these two selectors in the JSON list so
+        // forwarding methods on split TameableUtils builds do not register duplicate or missing hooks.
+        if (mixin.endsWith("PetHomeOwnershipMixin1201")) return declares(target, "hasSameOwnerAsOneWay", ";)Z");
+        if (mixin.endsWith("PetHomeEnchantmentGuardMixin1201")) return declares(target, "onUpdateEnchants", ";)V");
+        return true;
+    }
     @Override public String getRefMapperConfig() { return null; }
     @Override public void acceptTargets(Set<String> mine, Set<String> others) {}
     private static void addServerPacketGuard(List<String> result) {
@@ -72,11 +92,16 @@ public final class PetCollarMixinPlugin1201 implements IMixinConfigPlugin {
         try {
             var node = MixinService.getService().getBytecodeProvider()
                     .getClassNode("com.github.yzqdev.pethome.network.PropertiesMessage");
-            if (node.methods.stream().anyMatch(m -> m.name.equals("handleClient")
-                    && m.desc.equals("(Lcom/github/yzqdev/pethome/network/PropertiesMessage;)V")
-                    && (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0))
+            if (node.methods.stream().anyMatch(PetCollarMixinPlugin1201::clientPacketHandler))
                 result.add("PetHomeServerPacketMixin1201");
         } catch (ClassNotFoundException | java.io.IOException absent) { /* optional Fabric implementation */ }
+    }
+
+    private static boolean clientPacketHandler(org.objectweb.asm.tree.MethodNode method) {
+        if ((method.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0) return false;
+        return method.name.equals("handleClient") && method.desc.equals("(Lcom/github/yzqdev/pethome/network/PropertiesMessage;)V")
+                || method.name.equals("handleEntityTagUpdateFromServer") && (method.desc.equals("(Lnet/minecraft/class_2487;)V")
+                || method.desc.equals("(Lnet/minecraft/nbt/CompoundTag;)V"));
     }
 
     @Override public void preApply(String target, ClassNode node, String mixin, IMixinInfo info) {
@@ -84,8 +109,7 @@ public final class PetCollarMixinPlugin1201 implements IMixinConfigPlugin {
         // A HEAD cancellation still leaves LocalPlayer -> Player verification in the
         // original body. Remove only this client-only body on the dedicated server.
         for (var method : node.methods) {
-            if (!method.name.equals("handleClient")
-                    || !method.desc.equals("(Lcom/github/yzqdev/pethome/network/PropertiesMessage;)V")) continue;
+            if (!clientPacketHandler(method)) continue;
             method.instructions.clear();
             method.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.RETURN));
             method.tryCatchBlocks.clear();

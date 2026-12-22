@@ -16,7 +16,8 @@ import java.util.EnumMap;
 import java.util.Map;
 
 public final class SummonerLayout {
-	public static final int GUI_WIDTH = 241;
+	public static final int SHIFT = 20;
+	public static final int GUI_WIDTH = 241 + SHIFT;
 	public static final int GUI_HEIGHT = 201;
 	private static final int FILE_VERSION = 2;
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -37,7 +38,7 @@ public final class SummonerLayout {
 	}
 
 	public synchronized int x(Element element, int baseX) {
-		return baseX + offsetX(element);
+		return baseX + SHIFT + offsetX(element);
 	}
 
 	public synchronized int y(Element element, int baseY) {
@@ -53,7 +54,8 @@ public final class SummonerLayout {
 	}
 
 	public synchronized void setOffset(Element element, int x, int y) {
-		int minX = -element.baseX;
+		// baseX already includes the equipment strip. Keep the legacy panel inside [SHIFT, GUI_WIDTH).
+		int minX = SHIFT - element.baseX;
 		int maxX = GUI_WIDTH - element.baseX - element.width;
 		int minY = -element.baseY;
 		int maxY = GUI_HEIGHT - element.baseY - element.height;
@@ -164,7 +166,7 @@ public final class SummonerLayout {
 
 		Element(String serializedName, int baseX, int baseY, int width, int height) {
 			this.serializedName = serializedName;
-			this.baseX = baseX;
+			this.baseX = baseX + SHIFT;
 			this.baseY = baseY;
 			this.width = width;
 			this.height = height;

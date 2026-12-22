@@ -2,6 +2,14 @@
 
 2026-10-05 用户指定 `FOXY-NODE`（狐狐副机）长期承担稍长时间的 Minecraft 测试。主机当前仓库是唯一开发源码根，副机只有隔离测试快照。短小检查可留在主机；副机不可用时报告原因，勿自动在主机启动长测试。
 
+## 1.20.1 与 1.21.1 装备检查
+
+复用 `scripts/run-foxy-tests.ps1` 的独占锁、正式 JAR 和临时世界。两个版本的每个加载器都要启动两次，日志应依次出现 `GEAR DISK SELFTEST PASSED boot=1` 和 `boot=2`。第二次从同一世界读到外观 B、完整五件和磨损 17 后清除临时记录。普通游戏和手动自测不启用该记录。
+
+图形端可给副机快照中的 `scripts/run-skill-update-clients.ps1` 传入 `-CaptureGear` 与对应旧版 `-Cases`。需使用同一候选的已正常保存服务端测试世界。脚本复制存档到独立的 `CATTEST`，调用 `scripts/run-test-client.ps1`，真实装备五件、召唤、切换外观、重开、重载资源并自动关服。检查 `GEAR CLIENT SELFTEST PASSED`、`GEAR RELOAD PASSED`、`GEAR ACCEPTANCE PASSED` 及 `screenshots/gear-*.png` 五张新图。若安装 Fantasy Armor / Weapons，另核对日志中的五个物品 ID。普通客户端全套回归需另跑，配置器截图也应分开。
+
+双客户端使用 `scripts/run-26.3-multiplayer-upgrade.ps1 -TunerOnly -VerifyGear` 和已通过的同版本纯净专服快照。先执行管理员保存、撤权、草稿和本地配置隔离，再通过两个客户端实际打开不同召唤器，交错装入钻石与铁制五件套。用服务器物品数据核对外观、物品归属和空槽。对照穿戴前、穿戴后、取下后三次服务端实际护甲，检查两名玩家观察到同一个英灵及收回结果。只可在隔离副机验收世界运行，脚本会清空两名临时测试角色的背包。
+
 ## 连接与目录
 
 现有节点管理工作区：`D:\AI-Workshop\60_Infrastructure\desktop-ms-xamanfjjoqzl`。先使用其 `scripts/test-desktop-connection.ps1` 验证 FOXY-NODE、FOXY 账户、SID 和主板，再用 `connect-desktop.ps1`。默认 Tailscale `100.121.97.8`，显式 LAN 备用 `192.168.31.250`。沿用其固定 ED25519 主机公钥和专用 SSH 身份；不要扫描替换公钥或读取/复制私钥。网络、账户、防火墙和节点 Codex CLI 都不属于测试安装范围。
@@ -165,3 +173,23 @@ FOXY Session 1 / Windows PowerShell 5.1 下，使用新的独立 CMD-CLEANUP-e85
 - 转交使用生存模式的原版背包 THROW 操作，核对恰好一个掉落物、转交后双方物品数量与五个唯一遗物身份。两个独立实物召唤器用于同时开菜单；不能复制同一个 UUID 冒充共享物品，因为现代绑定系统会给物理副本重新分配身份。和平难度和抗性仅用于全新隔离测试世界，不改变玩家世界。
 - 可传 `-LegacyFixtureRunId <已有编号>` 复用已经通过、正常保存且原档哈希仍匹配的旧版夹具；不复用失败的升级世界。缺少某加载器夹具时仍新建该加载器旧档。每次复测使用新编号，失败记录不覆盖。
 - 完成后在主机运行 `scripts/collect-26.3-multiplayer-evidence.ps1 -RunId <编号>`，只接受最终状态及已退出的本轮游戏进程，取回并逐文件核验日志、客户端动作、代理流量、数据快照与产物哈希；不回传整个世界或认证目录。详细发行证据见 `docs/releases/0.3.1.md`。
+
+### 配置器跨版本验收
+
+先通过项目 Wrapper 构建四条开发线。主机运行 `python scripts/check-tuner-ports.py`、`python scripts/test-tuner-storage.py`、`python scripts/test-legacy-tuner-json.py` 和 `python scripts/test-tuner-sessions.py`。前两项分别从实际 JAR 读回配置契约和测试写入事务，后两项覆盖旧 Gson 与跨连接回包。八个 JAR 的 SHA-256 随记录保存。
+
+1. 对 1.20.1 与 1.21.1 使用 `scripts/run-foxy-tests.ps1 -SkipBuild -Versions All`。两条 26.x 线各自使用带正确版本依赖的输入目录，运行 `scripts/run-pet-mainline-tests.ps1 -Baseline -SkillUpdate -InputDirectory <目录>`。只使用验收通过并正常存盘的运行时。每个版本、加载器的启动日志都应包含 `TUNER CREDIT SELFTEST PASSED`。
+2. 单机在隔离快照内给 `scripts/run-skill-update-clients.ps1` 添加 `-CaptureTuner`。仍由 `scripts/run-test-client.ps1` 启动生产客户端并进入复制的 CATTEST。该模式请求 1920 × 1080、GUI 4 倍和简体中文，检查八组平板日志。加 `-NativeTunerFiles` 可改用真实文件窗口，建议每次只验一个加载器。另存为当前隔离客户端目录下的 `配置 验收 1.25`，再从原目录打开 `配置 验收 1.25.json`。不要覆盖此前的文件。常规自动检查也会真实写盘，仅在选路径时使用固定输入。
+3. 取回每个实例的日志与截图，使用 `python tools/config-tablet/handdrawn/verify-game.py <screenshots 目录> --gui 4` 复核图标、颜色、拖动和玻璃范围。`LANGUAGES PASSED` 覆盖八套独立文本，语言门禁另查全部 14 份文件。检查 `FILES PASSED native=true` 才能将该实例计为原生窗口通过。
+4. 双人验收使用下方 `-TunerOnly` 流程。四条线都可传 `-TargetMinecraft`。1.x 的 `-TargetRuntimeId` 必须是兼容线专服成功编号，26.x 使用相应的 `pet-main-` 运行时。1.20.1 支持 Fabric 与 Forge，其他三条线支持 Fabric 与 NeoForge。仅 26.x 使用 `-TunerRegression xp` 或 `reach`。各测试均核对实际装载的产物哈希，保留全局锁。必须等待上一批最终状态和锁释放后再派下一批，不能把两个加载器交接时的短暂空档当作完成。
+
+### 26.1.2 配置器双人专服验收
+
+沿用上面的隔离控制台、成对启动清单和产物哈希检查。先把当前候选 JAR、依赖、脚本及逐文件 SHA-256 清单准备到新的 `pet-acceptance-` 快照，保证快照的 `gradle.properties` 与 JAR 名称一致。通过已解锁的副机图形会话运行 `scripts/run-26.3-multiplayer-upgrade.ps1 -RunId <新编号> -TargetMinecraft 26.1.2 -TargetRuntimeId <已核验的主线运行时编号> -Loaders fabric -TunerOnly`。这个模式只在新的回环专服上验证平板，不读取旧世界。
+
+两个客户端起初都有权限。来宾先改攻速但不提交，另一人改攻击力并保存。验证服务端文件和来宾的生效数值，检查来宾的攻速草稿仍在。控制台撤销来宾权限，再让来宾提交并检查服务器拒绝。重新打开只读平板，确认管理员还原时来宾同步，双方本机文件不变。必须正常关服保存，取回 `upgrade-fabric-tuner-evidence-1/result.json` 和两端启动清单，核对服务端和两端实际运行的模组哈希。单人自动截屏与文件回归独立执行，见[服主文件指南](ECHO_TUNER_FILES.md)。
+
+战斗回归还要把 `scripts/tuner_regression.py` 放入快照和哈希清单。保留 `-TunerOnly`，每组用独立编号串行运行，沿用测试锁。每组都会从平板修改并读回服务端配置。
+
+- 加 `-TunerRegression xp` 验证玩家补刀、英灵击杀、幼年僵尸、助攻顺序、导师、环境收尾和关闭生物掉落。对照玩家存档中的遗物成长与击杀当刻的经验球总值。随后在同一对客户端复测保存、同步、撤权和本地文件隔离。取回 `upgrade-fabric-tunerxp-evidence-1/result.json`。
+- 加 `-TunerRegression reach` 复现两处撤销提示误触，检查仅锁定、正常命中、半程追击、斜向接近和五种近战英灵的贴身攻击。取回 `upgrade-fabric-tunerreach-evidence-1/result.json`，保留距离、目标生命和两种经验的记录。

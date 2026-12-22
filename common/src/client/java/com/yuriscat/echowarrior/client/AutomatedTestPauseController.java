@@ -1,6 +1,7 @@
 package com.yuriscat.echowarrior.client;
 
 import com.yuriscat.echowarrior.EchoWarrior;
+import com.yuriscat.echowarrior.client.tuner.TunerPreviewTest;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
 
@@ -15,12 +16,15 @@ public final class AutomatedTestPauseController {
 
 	public static void tick(Minecraft client) {
 		PetAcceptanceClient.tick(client);
+		if (TunerPreviewTest.tick(client, ENABLED)) return;
 		if (!ENABLED || opened || client.player == null || client.level == null || client.screen != null) return;
 		if (client.getSingleplayerServer() != null) {
 			if (growthCheck == null) {
 				var server = client.getSingleplayerServer();
-				growthCheck = java.util.concurrent.CompletableFuture.runAsync(
-						() -> com.yuriscat.echowarrior.item.EchoProgressionSelfTest.run(server.overworld()), server);
+				growthCheck = java.util.concurrent.CompletableFuture.runAsync(() -> {
+					com.yuriscat.echowarrior.config.TunerAuthoritySelfTest.run(server.overworld());
+					com.yuriscat.echowarrior.item.EchoProgressionSelfTest.run(server.overworld());
+				}, server);
 				return;
 			}
 			if (!growthCheck.isDone()) return;

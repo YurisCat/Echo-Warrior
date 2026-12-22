@@ -291,6 +291,7 @@ def pet_datafixer_diagnostic(line: str, pet_mods: set[str]) -> bool:
 def run_once(java: str, arguments: list[str], run_dir: Path, attempt: int, timeout: int) -> None:
     console_log = run_dir / f"console-{attempt}.log"
     expected = "BOOTSTRAP SELFTEST PASSED"
+    fantasy = any(run_dir.glob("mods/fantasy-armor-*.jar")) and any(run_dir.glob("mods/fantasy-weapons-*.jar"))
     process = None
     lol_required = False
     for mod in (run_dir / "mods").glob("*.jar"):
@@ -304,6 +305,7 @@ def run_once(java: str, arguments: list[str], run_dir: Path, attempt: int, timeo
         with console_log.open("w", encoding="utf-8") as output:
             process = subprocess.Popen(
                 [java, "-Xms512M", "-Xmx2G", *flags, "-Decho_warrior.compat_bootstrap_test=true", "-Decho_warrior.battlefield_generation_test=true",
+                 f"-Decho_warrior.gear_disk_boot={attempt}",
                  f"-Decho_warrior.compat_storage_expected_boot={attempt}", *arguments],
                 cwd=run_dir, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT,
                 text=True, encoding="utf-8", creationflags=NO_WINDOW,
@@ -317,6 +319,9 @@ def run_once(java: str, arguments: list[str], run_dir: Path, attempt: int, timeo
                         and re.search(rf"STORAGE SELFTEST PASSED checks=\d+ boot={attempt}\b", text)
                         and re.search(rf"BINDING SELFTEST PASSED checks=\d+ boot={attempt}\b", text)
                         and "NETWORK TRANSACTION SELFTEST PASSED" in text
+                        and "ECHO TUNER AUTHORITY PASSED guest=true stale=true invalid=true unchanged=true codec=true" in text
+                        and "TUNER GAMEPLAY SELFTEST PASSED pvp=brief-conflict-coop limits=checked fuel=wide healing=10t death=once cooldown=86400 xp=single-credit" in text
+                        and "TUNER CREDIT SELFTEST PASSED" in text
                         and "MENU SELFTEST PASSED" in text
                         and re.search(rf"RELIC EQUIPMENT SELFTEST PASSED checks=\d+ boot={attempt}\b", text)
                         and re.search(r"CREATIVE INSERT SELFTEST PASSED checks=\d+", text)
@@ -324,6 +329,12 @@ def run_once(java: str, arguments: list[str], run_dir: Path, attempt: int, timeo
                         and "DEPARTURE EFFECTS SELFTEST PASSED heroes=6 modes=item-id-destroy-death packets=24-soul once=true vanilla=unchanged combo=critical" in text
                         and "MELEE REACH SELFTEST PASSED hero=aztec start=4.4 delayed=4.4 reject=4.6 vertical=checked wall=checked" in text
                         and "SKILL UPDATE SELFTEST PASSED" in text
+                        and "GEAR MENU SELFTEST PASSED" in text
+                        and f"GEAR DISK SELFTEST PASSED boot={attempt} " in text
+                        and "SUMMONER GEAR SELFTEST PASSED" in text
+                        and "SUMMONER AREA SELFTEST PASSED" in text
+                        and "SUMMONER BOW SELFTEST PASSED" in text
+                        and (not fantasy or "SUMMONER FANTASY SELFTEST PASSED" in text)
                         and "FOLLOW SAFETY SELFTEST PASSED heroes=6" in text
                         and "ACCESSORY GROWTH SELFTEST PASSED" in text
                         and "NATURAL HEALING FUEL SELFTEST PASSED heroes=6" in text

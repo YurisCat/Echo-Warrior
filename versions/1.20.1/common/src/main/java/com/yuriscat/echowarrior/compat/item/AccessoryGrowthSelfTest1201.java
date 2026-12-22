@@ -403,7 +403,7 @@ public final class AccessoryGrowthSelfTest1201 {
     private static ItemStack summoner(List<ItemStack> accessories, ItemStack relic) {
         ItemStack result = item("test_echo_summoner");
         var slots = new ArrayList<ItemStack>();
-        for (int i = 0; i < 8; i++) slots.add(i < accessories.size() ? accessories.get(i).copy() : ItemStack.EMPTY);
+        for (int i = 0; i < SummonerData1201.SLOT_COUNT; i++) slots.add(i < accessories.size() ? accessories.get(i).copy() : ItemStack.EMPTY);
         slots.set(7, relic.copy());
         check(SummonerData1201.commitContents(result, SummonerData1201.revision(result), slots), "fixture contents committed");
         return result;
@@ -416,6 +416,7 @@ public final class AccessoryGrowthSelfTest1201 {
         var result = (LivingEntity)BuiltInRegistries.ENTITY_TYPE.get(new net.minecraft.resources.ResourceLocation(id))
                 .create(level);
         check(result != null, "registered entity " + id);
+        com.yuriscat.echowarrior.compat.entity.SkillUpdateSelfTest1201.disableFixtureCrits(result);
         fixtures.add(result);
         return result;
     }

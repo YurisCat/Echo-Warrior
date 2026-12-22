@@ -5,6 +5,7 @@
   "mixins": [
     "EchoGrowthAttributeMixin",
     "EchoGrowthEntityMixin",
+    "EchoGearAttributeMixin",
     "AbstractVillagerMixin",
     "BlockMixin",
     "BlockBehaviourMixin",

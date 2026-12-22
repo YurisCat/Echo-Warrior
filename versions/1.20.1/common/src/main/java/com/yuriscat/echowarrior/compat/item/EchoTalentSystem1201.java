@@ -87,12 +87,19 @@ public final class EchoTalentSystem1201 {
     }
 
     public static int attackIntervalTicks(EchoWarriorEntity1201 echo, ItemStack relic) {
+        return attackIntervalTicks(relic, echo.weaponRate(), isFullHealth(echo.livingEntity()));
+    }
+
+    public static int attackIntervalTicks(ItemStack relic, double rate, boolean fullHealth) {
         int interval = EchoRelicState1201.attackIntervalTicks(relic);
-        if (!EchoRelicState1201.hasTrait(relic, EchoTrait1201.PERFECTIONIST)
-                || !isFullHealth(echo.livingEntity())) return interval;
-        int minimum = echo.heroType() == com.yuriscat.echowarrior.compat.EchoHeroType1201.JAPANESE_SAMURAI
-                || echo.heroType() == com.yuriscat.echowarrior.compat.EchoHeroType1201.EGYPTIAN_ARCHER ? 24 : 4;
-        return Math.max(minimum, Math.round(interval / 1.10F));
+        var hero = com.yuriscat.echowarrior.compat.EchoHeroType1201.fromRelic(relic);
+        boolean archer = EchoGear1201.archer(hero);
+        if (EchoRelicState1201.hasTrait(relic, EchoTrait1201.PERFECTIONIST) && fullHealth)
+            interval = Math.round(interval / 1.10F);
+        if (!archer) interval = (int)Math.round(interval / rate);
+        if (hero == com.yuriscat.echowarrior.compat.EchoHeroType1201.JAPANESE_SAMURAI)
+            return Math.max(24, Math.min(interval, 80));
+        return Math.max(archer ? 24 : 4, interval);
     }
 
     public static boolean hasNearbyTalent(Player player, EchoTrait1201 trait) {
@@ -116,12 +123,11 @@ public final class EchoTalentSystem1201 {
         }
     }
 
-    public static void afterDeath(LivingEntity victim, DamageSource source) {
+    public static void awardMentorBonus(LivingEntity victim, DamageSource source, int reward) {
         if (!(victim.level() instanceof ServerLevel level) || !(source.getEntity() instanceof ServerPlayer player)
                 || victim == player || victim.wasExperienceConsumed() || !victim.shouldDropExperience()
                 || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)
                 || !hasNearbyTalent(player, EchoTrait1201.MENTOR)) return;
-        int reward = victim.getExperienceReward();
         int extra = TalentExperienceHolder1201.of(player).echoWarrior1201$consumeMentorBonus(reward);
         if (extra > 0) ExperienceOrb.award(level, victim.position(), extra);
     }

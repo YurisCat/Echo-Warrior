@@ -1,18 +1,29 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidatePattern('^pet-acceptance-[A-Za-z0-9-]+$')][string]$RunId,
-    [string[]]$Loaders=@('fabric','neoforge'),
+    [string[]]$Loaders,
     [ValidateSet('26.1.2','26.3')][string]$LegacyMinecraft='26.1.2',
-    [ValidateSet('26.1.2','26.3')][string]$TargetMinecraft='26.3',
+    [ValidateSet('1.20.1','1.21.1','26.1.2','26.3')][string]$TargetMinecraft='26.3',
     [ValidateSet('0.3.0','0.3.1')][string]$LegacyVersion='0.3.0',
     [ValidatePattern('^pet-main-[0-9]{8}T[0-9]{6}Z-[0-9]+$')][string]$LegacyRuntimeId='pet-main-20261113T013950Z-68344',
-    [ValidatePattern('^pet-main-[0-9]{8}T[0-9]{6}Z-[0-9]+$')][string]$TargetRuntimeId='pet-main-20261113T062938Z-20980',
-    [ValidatePattern('^pet-acceptance-[A-Za-z0-9-]+$')][string]$LegacyFixtureRunId
+    [ValidatePattern('^(?:pet-main-)?[0-9]{8}T[0-9]{6}Z-[0-9]+$')][string]$TargetRuntimeId='pet-main-20261113T062938Z-20980',
+    [ValidatePattern('^pet-acceptance-[A-Za-z0-9-]+$')][string]$LegacyFixtureRunId,
+    [switch]$TunerOnly,
+    [switch]$VerifyGear,
+    [ValidateSet('reach','xp')][string]$TunerRegression
 )
 $ErrorActionPreference='Stop'
 if($env:COMPUTERNAME -ne 'FOXY-NODE'){throw 'Real multiplayer acceptance belongs on FOXY-NODE'}
+if($TunerRegression -and !$TunerOnly){throw 'TunerRegression requires TunerOnly'}
+$compatibility=$TargetMinecraft -in @('1.20.1','1.21.1')
+if($compatibility -and (!$TunerOnly -or $TunerRegression)){throw '1.x supports only the basic tuner case'}
+if($VerifyGear -and (!$compatibility -or !$TunerOnly)){throw 'VerifyGear requires an isolated 1.x tuner pair'}
+if($VerifyGear){$env:ECHO_WARRIOR_VERIFY_GEAR='1'}
+if($compatibility -ne ($TargetRuntimeId -notlike 'pet-main-*')){throw 'Selected server runtime ID does not match the target version'}
+$supportedLoaders=if($TargetMinecraft -eq '1.20.1'){@('fabric','forge')}else{@('fabric','neoforge')}
+if(-not $PSBoundParameters.ContainsKey('Loaders')){$Loaders=$supportedLoaders}
 $Loaders=@($Loaders|ForEach-Object{$_ -split ','})
-if(-not $Loaders.Count -or @($Loaders|Where-Object{$_ -notin @('fabric','neoforge')}).Count){throw 'Invalid loader'}
+if(-not $Loaders.Count -or @($Loaders|Where-Object{$_ -notin $supportedLoaders}).Count){throw 'Invalid loader'}
 $source=Split-Path -Parent $PSScriptRoot
 $games="D:\Games-Terminal\EchoWarrior\$RunId"
 $reports="D:\Artifacts-Terminal\Reports\EchoWarrior\$RunId"
@@ -28,7 +39,8 @@ $targetVersion=$versionLine.Matches[0].Groups[1].Value
 $script:clients=@{}
 $script:serverProcess=$null
 $script:serverRoot=''
-$status=@{run=$RunId;state='running';started_utc=[DateTime]::UtcNow.ToString('o');cases=@();legacy_fixture_run=$LegacyFixtureRunId}
+$status=@{run=$RunId;state='running';started_utc=[DateTime]::UtcNow.ToString('o');cases=@();legacy_fixture_run=$LegacyFixtureRunId
+    minecraft=$TargetMinecraft;runtime=$TargetRuntimeId;loaders=$Loaders;version=$targetVersion}
 if(Test-Path -LiteralPath $games){throw 'Fresh acceptance run required'}
 if(Test-Path -LiteralPath 'D:\Workspace-Terminal\EchoWarrior\active-test.lock'){throw 'Node is busy'}
 New-Item -ItemType Directory -Path $games,$reports|Out-Null
@@ -48,12 +60,43 @@ function Run-Logged([string]$Executable,[string[]]$Arguments,[string]$Name){
     $p=Start-Logged $Executable $Arguments $Name
     Wait-Logged $p $Name
 }
+function Get-CompatibilityRuntime([string]$Mc,[string]$Loader){
+    # A compatibility suite can contain extra joint-mod boots. Only reuse a passed baseline.
+    $suite=if($Mc -eq '1.20.1'){'compatibility-1.20.1-smoke'}else{'compatibility-1.21.1-production-smoke'}
+    $world=if($Mc -eq '1.20.1'){'bootstrap-test-world'}else{'performance-test-world'}
+    $found=@(foreach($entry in Get-ChildItem -LiteralPath "$newRuntime\$suite" -Directory){
+        $candidate=Join-Path $entry.FullName $Loader
+        if(-not (Test-Path -LiteralPath "$candidate\$world\level.dat")){continue}
+        $report=Get-Content -LiteralPath (Join-Path $entry.FullName 'report.json') -Raw|ConvertFrom-Json
+        $result=$report.results.$Loader
+        if(-not $result.passed){continue}
+        $mods=@(Get-ChildItem -LiteralPath "$candidate\mods" -Filter '*.jar' -File)
+        if(@($mods|Where-Object{$_.Name -notmatch '^(echo-warrior-|geckolib-|fabric-api-)'}).Count){continue}
+        if($mods.Count -ne @($result.artifacts.PSObject.Properties).Count -or
+            @($mods|Where-Object{$_.Name -like "echo-warrior-$Loader-$Mc-*.jar"}).Count -ne 1 -or
+            @($mods|Where-Object{$_.Name -like "geckolib-$Loader-$Mc-*.jar"}).Count -ne 1 -or
+            ($Loader -eq 'fabric' -and @($mods|Where-Object{$_.Name -like "fabric-api-*+$Mc.jar"}).Count -ne 1)){
+            throw "Incomplete or mismatched $Mc $Loader baseline"
+        }
+        foreach($mod in $mods){
+            if((Get-FileHash -LiteralPath $mod.FullName -Algorithm SHA256).Hash -ne $result.artifacts.($mod.Name)){
+                throw "Base server mod no longer matches its acceptance report: $($mod.Name)"
+            }
+        }
+        $candidate
+    })
+    if($found.Count -ne 1){throw "Expected one passed baseline for $Mc $Loader, found $($found.Count)"}
+    return $found[0]
+}
 function Start-Server([string]$Prefix,[string]$Mc,[string]$Loader,[string]$Jar,[string]$World=''){
     $status.current=$Prefix;$status.phase='server';Save-Status
     $script:serverRoot="$games\$Prefix-server"
-    $runtime=if($Prefix -like 'legacy-*'){"$oldRuntime\$Loader"}else{"$newRuntime\$Loader"}
+    $runtime=if($compatibility){
+        Get-CompatibilityRuntime $Mc $Loader
+    }elseif($Prefix -like 'legacy-*'){"$oldRuntime\$Loader"}else{"$newRuntime\$Loader"}
+    $jdk=switch($Mc){'1.20.1'{17} '1.21.1'{21} default{25}}
     $args=@('-u',"$source\scripts\pet-acceptance-server.py",'--source-runtime',$runtime,
-        '--root',$script:serverRoot,'--echo-jar',$Jar,'--java',"$source\.toolchains\jdk-25\bin\java.exe",
+        '--root',$script:serverRoot,'--echo-jar',$Jar,'--java',"$source\.toolchains\jdk-$jdk\bin\java.exe",
         '--minecraft',$Mc,'--loader',$Loader)
     if($World){$args+=@('--world',$World)}
     $script:serverProcess=Start-Logged $python $args "$Prefix-server"
@@ -89,7 +132,7 @@ function Write-Pair([string]$Prefix,[string]$Mc,[string]$OwnerLabel,[string]$Gue
 }
 function Start-Client([string]$Label,[string]$Mc,[string]$Loader,[string]$Role,[string]$Pair){
     $target=if($Mc -eq '26.1.2'){'Current'}else{$Mc}
-    $loaderName=if($Loader -eq 'fabric'){'Fabric'}else{'NeoForge'}
+    $loaderName=switch($Loader){'fabric'{'Fabric'} 'forge'{'Forge'} 'neoforge'{'NeoForge'}}
     $args=@('-NoProfile','-WindowStyle','Hidden','-File',"$source\scripts\run-test-client.ps1",
         '-TargetVersion',$target,'-Loader',$loaderName,'-Production','-PreparedProductionLaunch',"$games\$Label\launch.json",
         '-MultiplayerTestManifest',$Pair,'-AcceptancePlayer',$(if($Role -eq 'owner'){'EchoPetOwner'}else{'EchoPetGuest'}))
@@ -134,6 +177,13 @@ try {
         $legacyJar="$source\acceptance-legacy\$legacyName"
         if (-not (Test-Path -LiteralPath $legacyJar)) {$legacyJar="$oldRuntime\$loader\mods\$legacyName"}
         $newJar="$targetProject\$loader\build\libs\echo-warrior-$loader-$TargetMinecraft-$targetVersion.jar"
+        if ($TunerOnly) {
+            Start-Server "upgrade-$loader" $TargetMinecraft $loader $newJar
+            Start-Pair "upgrade-$loader" $TargetMinecraft $loader $newJar
+            Run-Case "upgrade-$loader" $loader "tuner$TunerRegression"
+            Wait-Closed
+            continue
+        }
         $prior=if($LegacyFixtureRunId){"D:\Games-Terminal\EchoWarrior\$LegacyFixtureRunId"}else{''}
         $priorEvidence="$prior\legacy-$loader-legacy-evidence-1"
         if($prior -and (Test-Path -LiteralPath "$priorEvidence\result.json")){

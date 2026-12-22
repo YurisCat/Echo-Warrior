@@ -1,10 +1,14 @@
 package com.yuriscat.echowarrior.mixin;
 
+import com.yuriscat.echowarrior.ModCreativeTabs;
+import com.yuriscat.echowarrior.ModItems;
 import com.yuriscat.echowarrior.item.SummonerStackContents;
 import com.yuriscat.echowarrior.network.CreativeSummonerDestroyPayload;
 import com.yuriscat.echowarrior.platform.ClientPlatformServices;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -15,7 +19,9 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -27,6 +33,19 @@ public abstract class CreativeModeInventoryScreenMixin {
 	@Unique private Set<UUID> echoWarrior$visibleSummonersBefore = Set.of();
 	@Unique private Set<UUID> echoWarrior$explicitDestructionCandidates = Set.of();
 	@Unique private static Set<UUID> echoWarrior$hotbarSummonersBefore = Set.of();
+
+	@Inject(method = "getTooltipFromContainerItem", at = @At("RETURN"), cancellable = true)
+	private void echoWarrior$hideRedundantTunerTab(ItemStack stack, CallbackInfoReturnable<List<Component>> callback) {
+		if (!stack.is(ModItems.ECHO_TUNER)) return;
+		// Vanilla inserts blue tab labels after the name in search results and the hotbar.
+		var tabLabel = ModCreativeTabs.ECHO_WARRIOR.getDisplayName().copy().withStyle(ChatFormatting.BLUE);
+		var lines = callback.getReturnValue();
+		int index = lines.indexOf(tabLabel);
+		if (index <= 0) return;
+		var filtered = new ArrayList<>(lines);
+		filtered.remove(index);
+		callback.setReturnValue(filtered);
+	}
 
 	@Inject(method = "slotClicked", at = @At("HEAD"))
 	private void echoWarrior$captureDestroyedSummoners(

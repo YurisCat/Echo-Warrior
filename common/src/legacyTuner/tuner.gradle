@@ -1,0 +1,42 @@
+// The legacy clients share a screen and use exactly the same schema and file transactions as 26.x.
+def shared = rootProject.file('../../common/src')
+def portable = tasks.register('stagePortableTuner', Sync) {
+    inputs.file(new File(shared, 'legacyTuner/tuner.gradle'))
+    from(new File(shared, 'main/java')) {
+        include '**/config/TunerSchema.java', '**/config/TunerJson.java', '**/config/TunerStore.java',
+                '**/item/EchoGearConfig.java'
+    }
+    from(new File(shared, 'client/java')) {
+        include '**/tuner/TunerModel.java', '**/tuner/TunerPresets.java', '**/tuner/TunerPresetFile.java',
+                '**/tuner/TunerPinyin.java', '**/tuner/TunerDialog.java', '**/tuner/TunerAudio.java'
+    }
+    filteringCharset = 'UTF-8'
+    // 1.20.1 uses Java 17 and both versions ship a pre-Strictness Gson.
+    filter { String line ->
+        if (line in ['import com.google.gson.Strictness;', 'import com.yuriscat.echowarrior.item.EchoProgressionConfig;',
+                     'import com.yuriscat.echowarrior.EchoWarrior;']) return null
+        line.replace('reader.setStrictness(Strictness.STRICT);', 'LegacyJson.requireStrict(json); reader.setLenient(false);')
+            .replace('journal.isEmpty()', '(journal.size() == 0)')
+            .replace('EchoProgressionConfig.applyLocalMaximum', 'TunerConfig.applyLocalMaximum')
+            .replace('Math.clamp(', 'net.minecraft.util.Mth.clamp(')
+            .replace('EchoWarrior.LOGGER', 'org.slf4j.LoggerFactory.getLogger("echo_warrior")')
+            .replace('Thread.ofPlatform().daemon().name("Echo Tuner files").start(task);',
+                     '{ Thread thread = new Thread(task, "Echo Tuner files"); thread.setDaemon(true); thread.start(); };')
+            .replace('buttons.getFirst()', 'buttons.get(0)')
+            .replace('c.g().outline(', 'c.g().renderOutline(')
+    }
+    into(layout.buildDirectory.dir('generated/portableTuner'))
+}
+sourceSets.main.java.srcDir portable
+sourceSets.main.java.srcDir new File(shared, 'legacyTuner/java')
+sourceSets.main.resources.srcDir new File(shared, 'legacyTuner/resources')
+def artwork = tasks.register('stageTunerArt', Sync) {
+    from(new File(shared, 'main/resources')) {
+        include 'assets/echo_warrior/textures/gui/tuner/**', 'assets/echo_warrior/tuner/**',
+                'assets/echo_warrior/textures/item/echo_tuner*.png', 'assets/echo_warrior/textures/item/debug_tool_*.png',
+                'assets/echo_warrior/models/item/echo_tuner_*.json', 'assets/echo_warrior/models/item/debug_tool_*.json'
+    }
+    from(new File(shared, 'mainline/resources')) { include 'assets/echo_warrior/sounds/tuner/**' }
+    into(layout.buildDirectory.dir('generated/tunerArt'))
+}
+sourceSets.main.resources.srcDir artwork

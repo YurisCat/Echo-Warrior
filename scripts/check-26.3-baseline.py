@@ -81,8 +81,28 @@ def audit_jar(jar, loader, values):
                 data = archive.read(name)
                 if struct.unpack(">H", data[6:8])[0] != 69:
                     raise ValueError(f"{loader}: unexpected Java bytecode {name}")
-                if b"org/lwjgl/glfw" in data:
-                    raise ValueError(f"{loader}: obsolete GLFW reference {name}")
+                if b"org/lwjgl/glfw" in data or b"org/lwjgl/util/tinyfd" in data:
+                    raise ValueError(f"{loader}: obsolete GLFW or TinyFD reference {name}")
+        for part in ("client/tuner/EchoTunerScreen", "client/tuner/TunerPreviewTest", "client/tuner/TunerPresets",
+                     "client/tuner/TunerTiltProperty", "client/tuner/TunerEffects", "config/TunerSchema",
+                     "config/TunerStore", "config/TunerServer", "network/TunerPackets", "item/EchoTunerItem",
+                     "mixin/LivingEntityExperienceMixin", "mixin/BrushableLootMixin", "entity/EquippedEchoMob"):
+            if f"com/yuriscat/echowarrior/{part}.class" not in names:
+                raise ValueError(f"{loader}: missing tuner implementation {part}")
+        picker = archive.read("com/yuriscat/echowarrior/client/tuner/TunerPresets.class")
+        if b"SDL_ShowFileDialogWithProperties" not in picker or b"SDL_DialogFileCallback" not in picker:
+            raise ValueError(f"{loader}: missing SDL file picker")
+        preview = archive.read("com/yuriscat/echowarrior/client/tuner/TunerPreviewTest.class")
+        if not all(hook in preview for hook in (b"commonTick", b"aiStep", b"hasActiveInterpolation")):
+            raise ValueError(f"{loader}: remote hand test must advance both pitch and head rotation")
+        tablet = json.loads(archive.read("assets/echo_warrior/items/echo_tuner.json"))["model"]
+        if tablet.get("property") != "echo_warrior:tuner_tilt":
+            raise ValueError(f"{loader}: static tuner model replaced the animated one")
+        glass = archive.read("assets/echo_warrior/shaders/core/tuner_glass.fsh").decode()
+        if not all(declaration in glass for declaration in (
+                "layout(location = 0) in vec2 texCoord0", "layout(location = 1) in vec4 vertexColor",
+                "layout(location = 0) out vec4 fragColor")):
+            raise ValueError(f"{loader}: tuner glass does not match the 26.3 vertex shader")
         for extension in ("vsh", "fsh"):
             shader = archive.read(f"assets/echo_warrior/shaders/core/samurai_afterimage.{extension}").decode()
             if "#moj_import" in shader or "layout(location =" not in shader:
@@ -95,6 +115,7 @@ def audit_jar(jar, loader, values):
             raise ValueError(f"{loader}: old tooltip/Shadow signature")
         if loader == "fabric":
             data = json.loads(archive.read("fabric.mod.json"))
+            mixins = data["mixins"]
             required = {"minecraft": "~26.3", "java": ">=25",
                         "fabricloader": ">=" + values["loader_version"],
                         "fabric-api": ">=" + values["fabric_api_version"],
@@ -103,6 +124,7 @@ def audit_jar(jar, loader, values):
                 raise ValueError("Fabric dependency pins differ")
         else:
             data = tomllib.loads(archive.read("META-INF/neoforge.mods.toml").decode())
+            mixins = [m["config"] for m in data["mixins"]]
             dependencies = {d["modId"]: d for d in data["dependencies"]["echo_warrior"]}
             required = {"minecraft": values["minecraft_version_range"],
                         "neoforge": f"[{values['neoforge_version']},)",
@@ -110,6 +132,8 @@ def audit_jar(jar, loader, values):
             if ({k: v["versionRange"] for k, v in dependencies.items()} != required
                     or any(d["type"] != "required" or d["side"] != "BOTH" for d in dependencies.values())):
                 raise ValueError("NeoForge dependency pins differ")
+        if "echo_warrior_tuner.mixins.json" not in mixins:
+            raise ValueError(f"{loader}: tuner gameplay injections not loaded")
     return {"loader": loader, "resources": len(expected), "jar": str(jar)}
 
 
@@ -120,7 +144,7 @@ def main():
     values = properties()
     for module in ("common", "fabric", "neoforge"):
         source_root = ROOT / module / "src"
-        shared_or_legacy = {"ai", "legacyAi"} if module == "common" else set()
+        shared_or_legacy = {"ai", "legacyAi", "legacyTuner", "legacyGearClient"} if module == "common" else set()
         upstream = {p.relative_to(source_root).as_posix() for p in source_root.rglob("*.java")
                     if p.relative_to(source_root).parts[0] not in shared_or_legacy}
         target = {p.relative_to(LINE / module / "src").as_posix()

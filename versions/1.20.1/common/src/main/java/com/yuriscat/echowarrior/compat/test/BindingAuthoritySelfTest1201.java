@@ -248,7 +248,7 @@ public final class BindingAuthoritySelfTest1201 {
         stack.getOrCreateTag().putString("ForeignData", "preserved");
         SummonerData1201.setFuel(stack, 345);
         SummonerData1201.setSpiritId(stack, UUID.randomUUID());
-        NonNullList<ItemStack> contents = NonNullList.withSize(8, ItemStack.EMPTY);
+        NonNullList<ItemStack> contents = NonNullList.withSize(SummonerData1201.SLOT_COUNT, ItemStack.EMPTY);
         contents.set(0, new ItemStack(Items.DIAMOND));
         contents.set(6, new ItemStack(Items.ROTTEN_FLESH, 12));
         contents.set(7, new ItemStack(Items.PAPER));

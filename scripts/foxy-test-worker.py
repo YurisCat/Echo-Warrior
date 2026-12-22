@@ -17,6 +17,7 @@ import re
 import socket
 import subprocess
 import sys
+import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,7 +33,16 @@ def write_json(path: Path, value: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(path)
+    # Windows status readers can hold the previous file without FILE_SHARE_DELETE.
+    # Retry only the atomic publication, never the work that produced this snapshot.
+    for attempt in range(40):
+        try:
+            temporary.replace(path)
+            return
+        except PermissionError:
+            if attempt == 39:
+                raise
+            time.sleep(0.05)
 
 
 def extra_mod_inputs(directory: Path | None, versions: list[str]) -> list[tuple[str, str, Path]]:
@@ -237,8 +247,10 @@ def execute(report_root: Path, game_root: Path, tools_root: Path) -> int:
         return 1
     finally:
         report["finished_utc"] = datetime.now(timezone.utc).isoformat()
-        write_json(report_root / "status.json", report)
-        lock.unlink()
+        try:
+            write_json(report_root / "status.json", report)
+        finally:
+            lock.unlink()
 
 
 def collect(report_root: Path, game_root: Path) -> None:

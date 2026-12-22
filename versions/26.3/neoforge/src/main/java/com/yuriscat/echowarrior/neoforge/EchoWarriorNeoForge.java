@@ -1,5 +1,8 @@
 package com.yuriscat.echowarrior.neoforge;
 
+import com.yuriscat.echowarrior.network.RenameEchoPayload;
+import com.yuriscat.echowarrior.network.TunerPackets;
+import com.yuriscat.echowarrior.config.TunerServer;
 import com.mojang.serialization.Codec;
 import com.yuriscat.echowarrior.EchoWarrior;
 import com.yuriscat.echowarrior.ModBlockEntities;
@@ -55,8 +58,10 @@ public final class EchoWarriorNeoForge {
 		modBus.addListener(this::registerAttributes);
 		modBus.addListener(this::registerPayloads);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) -> {
-            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new com.yuriscat.echowarrior.network.EchoProgressionPayload(com.yuriscat.echowarrior.item.EchoProgressionConfig.serverMaxLevel()));
+                TunerServer.sync(player);
+            }
         });
 		modBus.addListener(this::addBrushableBlocks);
 		modBus.addListener(this::commonSetup);
@@ -105,10 +110,17 @@ public final class EchoWarriorNeoForge {
 
 	private void registerPayloads(RegisterPayloadHandlersEvent event) {
 		var registrar = event.registrar("1");
+		registrar.playToClient(TunerPackets.Reply.TYPE, TunerPackets.Reply.CODEC);
+		registrar.playToServer(TunerPackets.Request.TYPE, TunerPackets.Request.CODEC, (packet, context) -> {
+			if (context.player() instanceof ServerPlayer player) TunerServer.handle(player, packet);
+		});
         registrar.playToClient(com.yuriscat.echowarrior.network.EchoProgressionPayload.TYPE, com.yuriscat.echowarrior.network.EchoProgressionPayload.STREAM_CODEC);
 		registrar.playToClient(EchoCompassStatePayload.TYPE, EchoCompassStatePayload.STREAM_CODEC);
 		registrar.playToClient(EchoCompassPulsePayload.TYPE, EchoCompassPulsePayload.STREAM_CODEC);
 		registrar.playToClient(EchoCompassMessagePayload.TYPE, EchoCompassMessagePayload.STREAM_CODEC);
+		registrar.playToServer(RenameEchoPayload.TYPE, RenameEchoPayload.STREAM_CODEC, (payload, context) -> {
+			if (context.player() instanceof ServerPlayer player) payload.handle(player);
+		});
 		registrar.playToServer(
 				CreativeSummonerDestroyPayload.TYPE,
 				CreativeSummonerDestroyPayload.STREAM_CODEC,

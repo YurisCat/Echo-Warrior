@@ -23,6 +23,8 @@ public final class EchoWarrior1201Fabric implements ModInitializer {
         ModContent1201.entities().forEach((id, type) -> Registry.register(BuiltInRegistries.ENTITY_TYPE, id, type));
         com.yuriscat.echowarrior.compat.ModParticles1201.register((id, type) -> Registry.register(BuiltInRegistries.PARTICLE_TYPE, id, type));
         Registry.register(BuiltInRegistries.SOUND_EVENT, ModContent1201.id("viking_hammer_arc"), com.yuriscat.echowarrior.compat.ModSounds1201.VIKING_HAMMER_ARC);
+        for (var sound : com.yuriscat.echowarrior.ModSounds.Tuner.values())
+            Registry.register(BuiltInRegistries.SOUND_EVENT, sound.id(), sound.event());
         com.yuriscat.echowarrior.compat.ModEffects1201.effects().forEach((id, effect) -> Registry.register(BuiltInRegistries.MOB_EFFECT, id, effect));
         com.yuriscat.echowarrior.compat.ModEffects1201.bindHolders();
         net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(ModContent1201.ROMAN_LEGIONARY_ECHO,

@@ -28,6 +28,7 @@ import java.util.stream.IntStream;
 
 /** Actual item-use/open-menu/vanilla click packets. Only enabled by the automated launcher. */
 public final class MenuClientSelfTest1201 {
+    private static final int PLAYER = SummonerMenu1201.CUSTOM_SLOT_COUNT;
     private static int phase;
     private static int round;
     private static int stateBeforeReplay;
@@ -66,25 +67,25 @@ public final class MenuClientSelfTest1201 {
             }
             case 3 -> {
                 if (menu != null && client.screen instanceof SummonerScreen1201 && menu.sourceInventorySlot() == 0
-                        && menu.getSlot(8).getItem().getCount() == 12 && menu.fuelAmount() == 1000) {
-                    click(client, menu, 8, ClickType.QUICK_MOVE);
+                        && menu.getSlot(PLAYER).getItem().getCount() == 12 && menu.fuelAmount() == 1000) {
+                    click(client, menu, PLAYER, ClickType.QUICK_MOVE);
                     advance(4);
                 }
             }
             case 4 -> {
-                if (menu != null && menu.getSlot(6).getItem().getCount() == 12 && menu.getSlot(8).getItem().isEmpty()) {
+                if (menu != null && menu.getSlot(6).getItem().getCount() == 12 && menu.getSlot(PLAYER).getItem().isEmpty()) {
                     click(client, menu, 6, ClickType.PICKUP);
                     advance(5);
                 }
             }
             case 5 -> {
                 if (menu != null && menu.getCarried().getCount() == 12 && menu.getSlot(6).getItem().isEmpty()) {
-                    click(client, menu, 8, ClickType.PICKUP);
+                    click(client, menu, PLAYER, ClickType.PICKUP);
                     advance(6);
                 }
             }
             case 6 -> {
-                if (menu != null && menu.getCarried().isEmpty() && menu.getSlot(8).getItem().getCount() == 12) {
+                if (menu != null && menu.getCarried().isEmpty() && menu.getSlot(PLAYER).getItem().getCount() == 12) {
                     client.player.closeContainer();
                     client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
                     advance(7);
@@ -92,21 +93,21 @@ public final class MenuClientSelfTest1201 {
             }
             case 7 -> {
                 if (menu != null && client.screen instanceof SummonerScreen1201 && menu.sourceInventorySlot() == 0
-                        && menu.getSlot(8).getItem().getCount() == 12) {
+                        && menu.getSlot(PLAYER).getItem().getCount() == 12) {
                     if (!menu.getSlot(6).getItem().isEmpty()) { finish(client, server, "Reopened menu resurrected fuel"); break; }
                     stateBeforeReplay = menu.getStateId();
                     client.getConnection().send(new ServerboundContainerClickPacket(menu.containerId,
-                            (stateBeforeReplay - 1) & 32767, 8, 0, ClickType.QUICK_MOVE,
+                            (stateBeforeReplay - 1) & 32767, PLAYER, 0, ClickType.QUICK_MOVE,
                             ItemStack.EMPTY, new Int2ObjectOpenHashMap<>()));
                     advance(8);
                 }
             }
             case 8 -> {
                 if (menu != null && menu.getStateId() != stateBeforeReplay) {
-                    if (!menu.getSlot(6).getItem().isEmpty() || menu.getSlot(8).getItem().getCount() != 12) {
+                    if (!menu.getSlot(6).getItem().isEmpty() || menu.getSlot(PLAYER).getItem().getCount() != 12) {
                         finish(client, server, "Stale vanilla click transferred items"); break;
                     }
-                    click(client, menu, 9, ClickType.QUICK_MOVE);
+                    click(client, menu, PLAYER + 1, ClickType.QUICK_MOVE);
                     advance(11);
                 }
             }
@@ -121,13 +122,13 @@ public final class MenuClientSelfTest1201 {
                 }
             }
             case 11 -> {
-                if (menu != null && ItemStack.matches(menu.getSlot(7).getItem(), fixture.relic()) && menu.getSlot(9).getItem().isEmpty()) {
-                    click(client, menu, 10, ClickType.PICKUP); advance(12);
+                if (menu != null && ItemStack.matches(menu.getSlot(7).getItem(), fixture.relic()) && menu.getSlot(PLAYER + 1).getItem().isEmpty()) {
+                    click(client, menu, PLAYER + 2, ClickType.PICKUP); advance(12);
                 }
             }
             case 12 -> {
                 if (menu != null && menu.getCarried().is(ModContent1201.accessory(AccessoryType.PLATE_ARMOR))) {
-                    click(client, menu, 35, ClickType.PICKUP); advance(13);
+                    click(client, menu, PLAYER + 27, ClickType.PICKUP); advance(13);
                 }
             }
             case 13 -> {
@@ -137,27 +138,27 @@ public final class MenuClientSelfTest1201 {
             }
             case 14 -> {
                 if (menu != null && menu.getSlot(0).getItem().isEmpty() && menu.getCarried().is(ModContent1201.accessory(AccessoryType.PLATE_ARMOR))) {
-                    click(client, menu, 10, ClickType.PICKUP); advance(15);
+                    click(client, menu, PLAYER + 2, ClickType.PICKUP); advance(15);
                 }
             }
             case 15 -> {
-                if (menu != null && menu.getCarried().isEmpty() && menu.getSlot(10).getItem().is(ModContent1201.accessory(AccessoryType.PLATE_ARMOR))) {
+                if (menu != null && menu.getCarried().isEmpty() && menu.getSlot(PLAYER + 2).getItem().is(ModContent1201.accessory(AccessoryType.PLATE_ARMOR))) {
                     click(client, menu, 7, ClickType.PICKUP); advance(16);
                 }
             }
             case 16 -> {
                 if (menu != null && menu.getSlot(7).getItem().isEmpty() && ItemStack.matches(menu.getCarried(), fixture.relic())) {
-                    click(client, menu, 9, ClickType.PICKUP); advance(17);
+                    click(client, menu, PLAYER + 1, ClickType.PICKUP); advance(17);
                 }
             }
             case 17 -> {
-                if (menu != null && menu.getCarried().isEmpty() && ItemStack.matches(menu.getSlot(9).getItem(), fixture.relic())) {
+                if (menu != null && menu.getCarried().isEmpty() && ItemStack.matches(menu.getSlot(PLAYER + 1).getItem(), fixture.relic())) {
                     client.player.closeContainer();
                     client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND); advance(18);
                 }
             }
             case 18 -> {
-                if (menu != null && menu.sourceInventorySlot() == 0 && ItemStack.matches(menu.getSlot(9).getItem(), fixture.relic())) {
+                if (menu != null && menu.sourceInventorySlot() == 0 && ItemStack.matches(menu.getSlot(PLAYER + 1).getItem(), fixture.relic())) {
                     if (!menu.getSlot(0).getItem().isEmpty() || !menu.getSlot(7).getItem().isEmpty()) {
                         finish(client, server, "Reopened menu resurrected equipment"); break;
                     }

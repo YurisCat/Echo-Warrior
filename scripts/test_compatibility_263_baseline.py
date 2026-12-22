@@ -18,7 +18,16 @@ class BaselineTests(unittest.TestCase):
             baseline.audit_jar(original, loader, values)
             with zipfile.ZipFile(original) as archive:
                 entries = {name: archive.read(name) for name in archive.namelist()}
+            descriptor = "fabric.mod.json" if loader == "fabric" else "META-INF/neoforge.mods.toml"
+            picker = "com/yuriscat/echowarrior/client/tuner/TunerPresets.class"
+            preview = "com/yuriscat/echowarrior/client/tuner/TunerPreviewTest.class"
             for name, replacement in (
+                    (descriptor, entries[descriptor].replace(b"echo_warrior_tuner.mixins.json", b"unregistered.mixins.json")),
+                    (picker, entries[picker].replace(b"SDL_ShowFileDialogWithProperties", b"SDL_ShowFileDialogWithPropertiex")),
+                    (preview, entries[preview].replace(b"commonTick", b"unusedTick")),
+                    ("com/yuriscat/echowarrior/config/TunerStore.class", None),
+                    ("com/yuriscat/echowarrior/mixin/LivingEntityExperienceMixin.class", None),
+                    ("assets/echo_warrior/shaders/core/tuner_glass.fsh", b"#version 330\n"),
                     ("com/yuriscat/echowarrior/entity/RomanLegionaryEchoEntity.class", None),
                     ("com/yuriscat/echowarrior/entity/VikingBerserkerEchoEntity.class", None),
                     ("assets/echo_warrior/sounds/accessory/viking_hammer_arc.ogg", None),

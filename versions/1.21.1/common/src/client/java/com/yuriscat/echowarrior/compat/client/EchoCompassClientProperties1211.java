@@ -12,6 +12,8 @@ public final class EchoCompassClientProperties1211 {
     }
 
     public static void register() {
+        ItemProperties.register(ModContent1211.ECHO_TUNER, ModContent1211.id("tuner_tilt"),
+                (stack, level, entity, seed) -> com.yuriscat.echowarrior.client.tuner.TunerClient.tilt(entity));
         ItemProperties.register(ModContent1211.ECHO_COMPASS, ModContent1211.id("echo_compass_angle"),
                 (stack, level, entity, seed) -> angle(stack, level == null ? 0L : level.getGameTime(), entity));
         ItemProperties.register(ModContent1211.ECHO_COMPASS, ModContent1211.id("echo_compass_gold_frame"),

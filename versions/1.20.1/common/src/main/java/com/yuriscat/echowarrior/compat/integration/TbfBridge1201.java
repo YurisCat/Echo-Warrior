@@ -69,6 +69,17 @@ public final class TbfBridge1201 {
     }
 
     public static boolean enabled() { return enabled; }
+
+    /** TBF 0.2.4.1 exposes the live, server-configured delay in seconds. */
+    public static int reviveSeconds(int fallback) {
+        if (!enabled) return fallback;
+        try {
+            int seconds = Class.forName(ROOT + "Config").getField("reviveCooldownSeconds").getInt(null);
+            return seconds >= 0 ? seconds : fallback;
+        } catch (ReflectiveOperationException | LinkageError | IllegalArgumentException | SecurityException unavailable) {
+            return fallback;
+        }
+    }
     public static void clear() { LAST_SENT.clear(); LAST_TOGGLE.clear(); SCANNED.clear(); }
 
     public static Object call(String type, String method, Object... arguments) {
@@ -187,7 +198,7 @@ public final class TbfBridge1201 {
     }
     private static void summon(ServerPlayer player, UUID id) {
         var result = EchoExternalCompanion1201.summon(player, id);
-        if (!result.succeeded()) {
+        if (!result.succeeded() && !"COOLDOWN".equals(result.failure())) {
             String key = switch (result.failure()) {
                 case "NOT_ENOUGH_FUEL" -> "gui.echo_warrior.summoner.feedback.not_enough_fuel";
                 case "LIMIT_REACHED" -> "gui.echo_warrior.summoner.feedback.limit_reached";

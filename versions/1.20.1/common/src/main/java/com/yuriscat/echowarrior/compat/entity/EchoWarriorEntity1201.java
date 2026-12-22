@@ -17,6 +17,39 @@ import java.util.UUID;
 /** Common server contract used by every 1.20.1 echo implementation. */
 public interface EchoWarriorEntity1201 extends OwnableEntity {
     LivingEntity livingEntity();
+    EchoGearState1201 gearState();
+    default int gearLook() { return gearState().look(); }
+    default void previewLook(int look) { gearState().previewLook(look); }
+    default double weaponRate() { return gearState().weaponRate(); }
+    default void refreshGear() { gearState().refresh(); }
+    default void flushGear() { gearState().flush(); }
+
+    default boolean reducedMeleeReach() {
+        return heroType().attackReach(1.0) < 1.0;
+    }
+
+    // Close-range multipliers may put the desired centre distance inside the two bodies.
+    // Allow only horizontal contact (plus a small rounding allowance), never a vertical gap.
+    double CONTACT_MARGIN = 1.0 / 32.0;
+    default boolean inMeleeContact(LivingEntity target) {
+        return reducedMeleeReach() && livingEntity().getBoundingBox().inflate(CONTACT_MARGIN, 0, CONTACT_MARGIN)
+                .intersects(target.getBoundingBox());
+    }
+
+    // A committed contact swing can be pushed apart by collision during its windup.
+    // Only the original primary target gets this allowance, never pursuit or sweep targets.
+    default boolean withinContactSwing(LivingEntity target, double startReach) {
+        if (!reducedMeleeReach() || startReach > (livingEntity().getBbWidth() + target.getBbWidth()) * 0.5 + CONTACT_MARGIN) {
+            return false;
+        }
+        var own = livingEntity().getBoundingBox();
+        var other = target.getBoundingBox();
+        if (own.maxY <= other.minY || own.minY >= other.maxY) return false;
+        double dx = Math.max(0, Math.max(own.minX - other.maxX, other.minX - own.maxX));
+        double dz = Math.max(0, Math.max(own.minZ - other.maxZ, other.minZ - own.maxZ));
+        return dx * dx + dz * dz <= 0.25 * 0.25;
+    }
+
     default double skillTooltipAttackDamage() {
         return livingEntity().getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
     }
@@ -46,9 +79,12 @@ public interface EchoWarriorEntity1201 extends OwnableEntity {
         if (!(livingEntity().level() instanceof ServerLevel level) || getOwnerUUID() == null) return null;
         return level.getPlayerByUUID(getOwnerUUID());
     }
-    default void setBindingGeneration(long generation) { }
+    void setBindingGeneration(long generation);
     default void dismiss() { livingEntity().discard(); }
-    default void applyModuleState() { EchoAccessorySystem1201.apply(this); }
+    default void applyModuleState() {
+        EchoAccessorySystem1201.apply(this);
+        gearState().afterBaseChange();
+    }
     default void reflectModuleMeleeDamage(ServerLevel level, net.minecraft.world.damagesource.DamageSource source,
                                           float previousHealth) {
         EchoAccessorySystem1201.reflectMeleeDamage(this, level, source, previousHealth);

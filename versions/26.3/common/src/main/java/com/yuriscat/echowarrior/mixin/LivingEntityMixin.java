@@ -1,7 +1,7 @@
 package com.yuriscat.echowarrior.mixin;
 
+import com.yuriscat.echowarrior.entity.EchoCombatEvents;
 import com.yuriscat.echowarrior.entity.JapaneseSamuraiEchoEntity;
-import com.yuriscat.echowarrior.item.EchoTalentSystem;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -42,10 +42,11 @@ public abstract class LivingEntityMixin {
 	}
 
 	@Inject(method = "getDamageAfterMagicAbsorb", at = @At("RETURN"), cancellable = true)
-	private void echoWarrior$applyUnyieldingFinalReduction(DamageSource source, float damage,
-			CallbackInfoReturnable<Float> callback) {
-		callback.setReturnValue(EchoTalentSystem.modifyFinalIncomingDamage(
-				(LivingEntity)(Object)this, source, callback.getReturnValue()));
+	private void echoWarrior$applyFinalProtection(DamageSource source, float damage, CallbackInfoReturnable<Float> callback) {
+		if (EchoCombatEvents.usesDamageEvent()) return;
+		float remaining = callback.getReturnValue();
+		float adjusted = EchoCombatEvents.modifyFinalDamage((LivingEntity)(Object)this, source, remaining);
+		if (adjusted != remaining) callback.setReturnValue(adjusted);
 	}
 
     @Inject(method = "getDamageAfterArmorAbsorb", at = @At("HEAD"), cancellable = true)

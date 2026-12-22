@@ -1,5 +1,12 @@
 package com.yuriscat.echowarrior.compat.mixin;
 
+import com.yuriscat.echowarrior.compat.entity.EchoPvp1201;
+import net.minecraft.server.level.ServerPlayer;
+
+import com.yuriscat.echowarrior.compat.progress.EchoExperienceSystem1201;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+
 import com.yuriscat.echowarrior.compat.combat.FormationAura1201;
 import com.yuriscat.echowarrior.compat.entity.JapaneseSamuraiEchoEntity1201;
 import com.yuriscat.echowarrior.compat.item.EchoTalentSystem1201;
@@ -33,8 +40,6 @@ public abstract class LivingEntityMixin1201 {
     private void echoWarrior1201$afterDeath(DamageSource source, CallbackInfo ci) {
         LivingEntity self = (LivingEntity)(Object)this;
         if (self.level().isClientSide) return;
-        com.yuriscat.echowarrior.compat.progress.EchoExperienceSystem1201.afterDeath(self, source);
-        EchoTalentSystem1201.afterDeath(self, source);
         if (self instanceof com.yuriscat.echowarrior.compat.entity.EchoWarriorEntity1201 echo) {
             com.yuriscat.echowarrior.compat.binding.EchoBindingSystem1201.deactivate(echo);
         }
@@ -80,5 +85,31 @@ public abstract class LivingEntityMixin1201 {
         float toughness = (float)victim.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS);
         // Outgoing talents/crit have already run. Apply armor once, at the normal mitigation boundary.
         callback.setReturnValue(net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(damage, armor, toughness));
+    }
+
+    // Observe the common drop path, including any loader XP adjustment.
+    @Unique private int echoWarrior$droppedXp;
+
+    @Inject(method = "dropAllDeathLoot", at = @At("HEAD"))
+    private void echoWarrior$beginDeathLoot(DamageSource source, CallbackInfo ci) {
+        echoWarrior$droppedXp = -1;
+    }
+
+    @ModifyArg(method = "dropExperience", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/ExperienceOrb;award(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;I)V"),
+            index = 2)
+    private int echoWarrior$observeExperienceDrop(int amount) {
+        echoWarrior$droppedXp = Math.max(0, amount);
+        return amount;
+    }
+
+    @Inject(method = "dropAllDeathLoot", at = @At("RETURN"))
+    private void echoWarrior$finishDeathLoot(DamageSource source, CallbackInfo ci) {
+        LivingEntity victim = (LivingEntity)(Object)this;
+        // ServerPlayer.die bypasses LivingEntity.die but shares the loot path.
+        if (victim instanceof ServerPlayer player) EchoPvp1201.prune(player.server, player.getUUID());
+        int reward = echoWarrior$droppedXp;
+        EchoExperienceSystem1201.afterDeath(victim, source, reward);
+        if (reward > 0) EchoTalentSystem1201.awardMentorBonus(victim, source, reward);
     }
 }

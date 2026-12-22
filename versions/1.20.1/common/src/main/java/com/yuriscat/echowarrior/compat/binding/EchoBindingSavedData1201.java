@@ -51,6 +51,7 @@ public final class EchoBindingSavedData1201 extends SavedData {
         Binding created = new Binding(id, this::setDirty);
         created.contents = copyContents(contents);
         created.fuel = SummonerData1201.fuel(stack);
+        created.gearLook = SummonerData1201.gearLook(stack);
         // Local revisions and spirit UUIDs never confer world authority or control.
         created.revision = 1;
         bindings.put(id, created);
@@ -106,7 +107,8 @@ public final class EchoBindingSavedData1201 extends SavedData {
     public static final class Binding {
         private final UUID summonerId;
         private final Runnable dirty;
-        private List<ItemStack> contents = java.util.Collections.nCopies(8, ItemStack.EMPTY);
+        private List<ItemStack> contents = java.util.Collections.nCopies(SummonerData1201.SLOT_COUNT, ItemStack.EMPTY);
+        private int gearLook;
         private int fuel;
         private double fuelFraction;
         private long hammerReady;
@@ -136,6 +138,9 @@ public final class EchoBindingSavedData1201 extends SavedData {
         public long generation() { return generation; }
         public boolean active() { return active && !removed; }
         public long stateRevision() { return revision; }
+        public int gearLook() { return gearLook; }
+        public void cycleGearLook() { changed(); gearLook = (gearLook + 1) % 3; }
+        public List<ItemStack> gear() { return copyContents(contents.subList(8, SummonerData1201.SLOT_COUNT)); }
         public int fuel() { return fuel; }
         public double fuelFraction() { return fuelFraction; }
         public List<ItemStack> contents() { return copyContents(contents); }
@@ -185,6 +190,12 @@ public final class EchoBindingSavedData1201 extends SavedData {
             if (!fuelStack.isEmpty() && SummonerFuel1201.value(fuelStack) <= 0) return false;
             ItemStack relic = updated.get(SummonerData1201.RELIC_SLOT);
             if (!relic.isEmpty() && !(relic.getItem() instanceof com.yuriscat.echowarrior.compat.item.EchoRelicItem1201)) return false;
+            for (int index = SummonerData1201.RELIC_SLOT + 1; index < SummonerData1201.SLOT_COUNT; index++) {
+                ItemStack gear = updated.get(index);
+                // Existing gear may lose its classification when a mod or its settings change. It must stay removable.
+                if (!gear.isEmpty() && !ItemStack.matches(gear, contents.get(index))
+                        && com.yuriscat.echowarrior.compat.item.EchoGear1201.slot(gear) != index) return false;
+            }
             ItemStack oldRelic = contents.get(SummonerData1201.RELIC_SLOT);
             boolean sameRelic = oldRelic.getItem() == relic.getItem()
                     && com.yuriscat.echowarrior.compat.item.EchoRelicState1201.relicId(oldRelic)
@@ -199,7 +210,7 @@ public final class EchoBindingSavedData1201 extends SavedData {
 
         public void setFuel(int amount) {
             ensurePresent();
-            int normalized = Math.max(0, Math.min(SummonerData1201.FUEL_CAPACITY, amount));
+            int normalized = Math.max(0, Math.min(SummonerFuel1201.STORAGE_MAX, amount));
             if (fuel == normalized) return;
             changed();
             fuel = normalized;
@@ -210,7 +221,7 @@ public final class EchoBindingSavedData1201 extends SavedData {
             if (removed || gameTick == lastFuelTick) return false;
             lastFuelTick = gameTick;
             int value = SummonerFuel1201.value(contents.get(SummonerData1201.FUEL_SLOT));
-            if (value <= 0 || fuel + value > SummonerData1201.FUEL_CAPACITY) return false;
+            if (value <= 0 || fuel + value > SummonerFuel1201.capacity()) return false;
             List<ItemStack> updated = copyContents(contents);
             updated.get(SummonerData1201.FUEL_SLOT).shrink(1);
             changed();
@@ -288,7 +299,7 @@ public final class EchoBindingSavedData1201 extends SavedData {
 
         public void mirrorTo(ItemStack stack) {
             ensurePresent();
-            SummonerData1201.applyAuthority(stack, summonerId, active ? spiritId : null, fuel, revision, contents);
+            SummonerData1201.applyAuthority(stack, summonerId, active ? spiritId : null, fuel, revision, contents, gearLook);
         }
 
         private void ensurePresent() {
@@ -305,6 +316,7 @@ public final class EchoBindingSavedData1201 extends SavedData {
             CompoundTag tag = new CompoundTag();
             tag.putUUID("Summoner", summonerId);
             tag.put("Contents", SummonerData1201.serializeContents(contents));
+            tag.putInt("GearLook", gearLook);
             tag.putInt("Fuel", fuel);
             tag.putDouble("FuelFraction", fuelFraction);
             tag.putLong("HammerReady", hammerReady);
@@ -326,7 +338,8 @@ public final class EchoBindingSavedData1201 extends SavedData {
             List<ItemStack> slots = SummonerData1201.contents(carrier);
             SummonerData1201.serializeContents(slots);
             binding.contents = copyContents(slots);
-            binding.fuel = Math.max(0, Math.min(SummonerData1201.FUEL_CAPACITY, tag.getInt("Fuel")));
+            binding.gearLook = net.minecraft.util.Mth.clamp(tag.getInt("GearLook"), 0, 2);
+            binding.fuel = Math.max(0, Math.min(SummonerFuel1201.STORAGE_MAX, tag.getInt("Fuel")));
             binding.hammerReady = tag.getLong("HammerReady");
             binding.broochReady = tag.getLong("BroochReady");
             double fraction = tag.getDouble("FuelFraction");

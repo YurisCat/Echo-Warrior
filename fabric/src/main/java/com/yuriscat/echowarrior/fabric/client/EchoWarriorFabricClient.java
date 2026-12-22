@@ -25,6 +25,12 @@ import com.yuriscat.echowarrior.client.RecyclerScreen;
 import com.yuriscat.echowarrior.client.RomanLegionaryEchoRenderer;
 import com.yuriscat.echowarrior.client.SummonerPreviewScreen;
 import com.yuriscat.echowarrior.client.SummonerRelicIconProperty;
+import com.yuriscat.echowarrior.client.tuner.TunerEffects;
+import com.yuriscat.echowarrior.client.tuner.EchoTunerScreen;
+import com.yuriscat.echowarrior.client.tuner.TunerSession;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import com.yuriscat.echowarrior.network.TunerPackets;
+import com.yuriscat.echowarrior.client.tuner.TunerTiltProperty;
 import com.yuriscat.echowarrior.client.TutorialManualScreen;
 import com.yuriscat.echowarrior.network.CreativeSummonerDestroyPayload;
 import com.yuriscat.echowarrior.network.EchoCompassMessagePayload;
@@ -60,14 +66,19 @@ public final class EchoWarriorFabricClient implements ClientModInitializer {
 		particles.register(com.yuriscat.echowarrior.ModParticles.VIKING_ANGER, com.yuriscat.echowarrior.client.VikingAngerParticle::provider);
 		particles.register(com.yuriscat.echowarrior.ModParticles.VIKING_HURT_ANGER, com.yuriscat.echowarrior.client.VikingAngerParticle::provider);
 		particles.register(com.yuriscat.echowarrior.ModParticles.VIKING_RAGE_MOTE, com.yuriscat.echowarrior.client.VikingRageMoteParticle::provider);
-        ClientPlayNetworking.registerGlobalReceiver(com.yuriscat.echowarrior.network.EchoProgressionPayload.TYPE, (packet, context) -> context.client().execute(packet::apply));
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> com.yuriscat.echowarrior.item.EchoProgressionConfig.resetConnection());
+		var session = new TunerSession<ClientPacketListener>(EchoWarriorClient::clearConnectionState);
+		ClientPlayConnectionEvents.INIT.register((handler, client) -> session.begin(handler));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> session.end(handler));
+		ClientPlayNetworking.registerGlobalReceiver(com.yuriscat.echowarrior.network.EchoProgressionPayload.TYPE,
+				(packet, context) -> receive(session, context, packet::apply));
 		ClientPlatformServices.install(payload -> {
 			if (!ClientPlayNetworking.canSend(payload.type())) return false;
 			ClientPlayNetworking.send(payload);
 			return true;
 		});
 		EchoWarriorClient.initialize();
+		ClientPlayNetworking.registerGlobalReceiver(TunerPackets.Reply.TYPE,
+				(reply, context) -> receive(session, context, () -> EchoTunerScreen.receive(reply)));
 		ClientTickEvents.END_CLIENT_TICK.register(AutomatedTestPauseController::tick);
 		RangeSelectItemModelProperties.ID_MAPPER.put(
 				EchoWarrior.id("echo_compass_angle"), EchoCompassAngleProperty.MAP_CODEC);
@@ -77,9 +88,12 @@ public final class EchoWarriorFabricClient implements ClientModInitializer {
 				EchoWarrior.id("echo_compass_iron_frame"), EchoCompassIronFrameProperty.MAP_CODEC);
 		SelectItemModelProperties.ID_MAPPER.put(
 				EchoWarrior.id("summoner_relic_icon"), SummonerRelicIconProperty.TYPE);
+		SelectItemModelProperties.ID_MAPPER.put(
+				EchoWarrior.id("tuner_tilt"), TunerTiltProperty.TYPE);
 		ItemTintSources.ID_MAPPER.put(
 				EchoWarrior.id("echo_compass_pointer"), EchoCompassPointerTintSource.MAP_CODEC);
 		JapaneseSamuraiEchoRenderer.registerPipelines(RenderPipelines::register);
+		RenderPipelines.register(TunerEffects.GLASS);
 		ClientPlayNetworking.registerGlobalReceiver(EchoCompassStatePayload.TYPE, (payload, context) ->
 				context.client().execute(() -> EchoCompassClientState.accept(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(EchoCompassPulsePayload.TYPE, (payload, context) ->
@@ -94,10 +108,6 @@ public final class EchoWarriorFabricClient implements ClientModInitializer {
 					EchoCompassPulseHud.renderMessage(graphics);
 					EchoCompassPulseHud.renderDirectionalPulse(graphics);
 				});
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
-				EchoWarriorClient.clearConnectionState());
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
-				EchoWarriorClient.clearConnectionState());
 		BlockColorRegistry.register(List.of(BlockTintSources.grassBlock()), ModBlocks.SUSPICIOUS_GRASS_BLOCK);
 		EntityRendererRegistry.register(ModEntities.ROMAN_LEGIONARY_ECHO, RomanLegionaryEchoRenderer::new);
 		EntityRendererRegistry.register(ModEntities.AZTEC_WARRIOR_ECHO, AztecWarriorEchoRenderer::new);
@@ -112,4 +122,14 @@ public final class EchoWarriorFabricClient implements ClientModInitializer {
 		MenuScreens.register(ModMenus.TUTORIAL_MANUAL, TutorialManualScreen::new);
 		MenuScreens.register(ModMenus.RECYCLER, RecyclerScreen::new);
 	}
+
+	private static void receive(TunerSession<ClientPacketListener> session, ClientPlayNetworking.Context context, Runnable apply) {
+		// Context.player() reads the current player, even for a callback queued by a previous connection.
+		context.client().execute(() -> {
+			var handler = context.client().getConnection();
+			if (handler != null && handler.getConnection().isConnected() && ClientPlayNetworking.getSender() == context.responseSender())
+				session.receive(handler, apply);
+		});
+	}
+
 }

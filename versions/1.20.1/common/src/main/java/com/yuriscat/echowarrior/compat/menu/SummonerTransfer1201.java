@@ -11,10 +11,11 @@ public final class SummonerTransfer1201 {
     private SummonerTransfer1201() {}
     public static boolean candidate(ItemStack stack) {
         return !stack.isEmpty() && (stack.getItem() instanceof EchoRelicItem1201
-                || stack.getItem() instanceof EchoSummonerAccessory1201 || SummonerFuel1201.value(stack) > 0);
+                || stack.getItem() instanceof EchoSummonerAccessory1201 || SummonerFuel1201.value(stack) > 0
+                || EchoGear1201.slot(stack) >= 0);
     }
     public static int insert(List<ItemStack> slots, ItemStack source) {
-        if (!candidate(source) || slots.size() != 8) return 0;
+        if (!candidate(source) || slots.size() != SummonerData1201.SLOT_COUNT) return 0;
         int target = -1;
         int maximum = 1;
         if (source.getItem() instanceof EchoRelicItem1201) {
@@ -24,6 +25,9 @@ public final class SummonerTransfer1201 {
                 if (slots.get(index).is(source.getItem())) return 0;
                 if (slots.get(index).isEmpty() && target < 0) target = index;
             }
+        } else if (EchoGear1201.slot(source) >= 0) {
+            target = EchoGear1201.slot(source);
+            if (!slots.get(target).isEmpty()) return 0;
         } else {
             target = 6; maximum = source.getMaxStackSize();
             if (!slots.get(target).isEmpty() && !ItemStack.isSameItemSameTags(slots.get(target), source)) return 0;

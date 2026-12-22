@@ -5,16 +5,30 @@ import com.yuriscat.echowarrior.compat.network.EchoNetwork1201;
 import com.yuriscat.echowarrior.compat.network.SummonerInsertRequest1201;
 import com.yuriscat.echowarrior.compat.network.InventoryNetwork1201;
 import com.yuriscat.echowarrior.compat.network.CreativeInsertRequest1201;
+import com.yuriscat.echowarrior.config.TunerServer;
+import com.yuriscat.echowarrior.network.TunerPackets;
+import com.yuriscat.echowarrior.platform.PlatformServices;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 public final class EchoNetworking1201Fabric {
     private EchoNetworking1201Fabric() {}
     public static void initialize() {
+        PlatformServices.installServer((player, reply) -> {
+            // The initial JOIN snapshot can precede the client's channel announcement.
+            var buffer = PacketByteBufs.create();
+            reply.encode(buffer);
+            ServerPlayNetworking.send(player, EchoNetwork1201.TUNER_REPLY, buffer);
+        });
+        ServerPlayNetworking.registerGlobalReceiver(EchoNetwork1201.TUNER_REQUEST, (server, player, handler, buffer, sender) -> {
+            var request = TunerPackets.Request.decode(buffer);
+            server.execute(() -> TunerServer.handle(player, request));
+        });
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             var buffer = PacketByteBufs.create();
             new com.yuriscat.echowarrior.compat.network.EchoProgressionPacket1201(com.yuriscat.echowarrior.compat.item.EchoProgressionConfig1201.serverMaxLevel()).encode(buffer);
             ServerPlayNetworking.send(handler.player, com.yuriscat.echowarrior.compat.network.EchoProgressionPacket1201.ID, buffer);
+            TunerServer.sync(handler.player);
         });
         ServerPlayNetworking.registerGlobalReceiver(InventoryNetwork1201.CREATIVE_DESTROY, (server, player, handler, buffer, sender) -> {
             var request = com.yuriscat.echowarrior.compat.network.CreativeDestructionRequest1201.decode(buffer);

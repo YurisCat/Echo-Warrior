@@ -56,6 +56,8 @@ def boot(case, java, args, world, mc, label):
                     if label != "released-with-sbl" and ("Unidentified mapping from registry" in final
                                                          or "unidentified mappings in this world" in final):
                         raise RuntimeError(f"Unresolved registry migration: {path}")
+                    if label != "released-with-sbl" and "No key memories in MapLike" in final:
+                        raise RuntimeError(f"Legacy Brain decoded without memories: {path}")
                     return
                 time.sleep(0.5)
             raise RuntimeError(f"Server did not finish startup: {path}")

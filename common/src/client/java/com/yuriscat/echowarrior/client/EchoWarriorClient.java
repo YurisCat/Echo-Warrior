@@ -1,6 +1,9 @@
 package com.yuriscat.echowarrior.client;
 
 import com.yuriscat.echowarrior.item.EchoCompassItem;
+import com.yuriscat.echowarrior.config.TunerConfig;
+import com.yuriscat.echowarrior.item.EchoTunerItem;
+import com.yuriscat.echowarrior.client.tuner.EchoTunerScreen;
 import com.yuriscat.echowarrior.item.SummonerFuelInsertFeedback;
 import com.yuriscat.echowarrior.item.TooltipShiftState;
 import net.minecraft.client.Minecraft;
@@ -14,6 +17,7 @@ public final class EchoWarriorClient {
 	}
 
 	public static void initializeState() {
+		EchoTunerItem.setClientOpener(() -> Minecraft.getInstance().setScreen(new EchoTunerScreen()));
 		EchoCompassItem.setClientInsideBattlefieldSupplier(EchoCompassClientState::isInsideBattlefieldMode);
 		TooltipShiftState.setClientShiftDownSupplier(Minecraft.getInstance()::hasShiftDown);
 		SummonerFuelInsertFeedback.setClientHandler((slot, feedback) -> {
@@ -27,6 +31,7 @@ public final class EchoWarriorClient {
 	}
 
 	public static void clearConnectionState() {
+		TunerConfig.disconnect();
 		EchoCompassClientState.clear();
 		EchoCompassPulseHud.clear();
 	}

@@ -55,6 +55,7 @@ public record CreativeSummonerInsertionPayload1211(int inventoryMenuSlot, ItemSt
         candidate.setCount(Math.min(candidate.getCount(), candidate.getMaxStackSize()));
         boolean relic = candidate.getItem() instanceof EchoRelicItem1211;
         boolean accessory = EchoSummonerAccessory1211.isAccessory(candidate);
+        boolean gear = com.yuriscat.echowarrior.compat.item.EchoGear1211.slot(candidate) >= 0;
         ItemStack updated = current.copy();
         EchoSummonerItem1211.getOrCreateSummonerId(updated);
         if (player.level() instanceof ServerLevel level) {
@@ -70,6 +71,7 @@ public record CreativeSummonerInsertionPayload1211(int inventoryMenuSlot, ItemSt
         if (player.level() instanceof ServerLevel level) {
             if (relic) EchoBindingSystem1211.updateRelic(level, updated);
             if (accessory) EchoBindingSystem1211.updateAccessories(level, updated);
+            if (gear) EchoBindingSystem1211.commitMenuContents(level, updated);
         }
         player.inventoryMenu.broadcastChanges();
         if (Boolean.getBoolean("echo_warrior.auto_pause_after_quick_play")) {

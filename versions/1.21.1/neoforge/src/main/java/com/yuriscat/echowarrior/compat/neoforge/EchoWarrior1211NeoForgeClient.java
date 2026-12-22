@@ -1,6 +1,11 @@
 package com.yuriscat.echowarrior.compat.neoforge;
 
 import com.yuriscat.echowarrior.compat.ModContent1211;
+import com.yuriscat.echowarrior.client.tuner.EchoTunerScreen;
+import com.yuriscat.echowarrior.client.tuner.TunerClient;
+import com.yuriscat.echowarrior.compat.network.TunerPayload1211;
+import com.yuriscat.echowarrior.config.TunerConfig;
+import com.yuriscat.echowarrior.platform.PlatformServices;
 import com.yuriscat.echowarrior.compat.client.AutomatedTestPauseController1211;
 import com.yuriscat.echowarrior.compat.client.CompatColorProviders1211;
 import com.yuriscat.echowarrior.compat.client.CreativeSummonerDestructionSender1211;
@@ -43,7 +48,7 @@ final class EchoWarrior1211NeoForgeClient {
     }
 
     static void register(IEventBus modBus, IEventBus gameBus) {
-        gameBus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) -> com.yuriscat.echowarrior.compat.item.EchoProgressionConfig1211.resetConnection());
+        gameBus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) -> TunerConfig.disconnect());
         modBus.addListener(EchoWarrior1211NeoForgeClient::onClientSetup);
         modBus.addListener(EchoWarrior1211NeoForgeClient::registerRenderers);
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent p) -> {
@@ -64,6 +69,12 @@ final class EchoWarrior1211NeoForgeClient {
 
     private static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            PlatformServices.installClient(request -> {
+                if (Minecraft.getInstance().getConnection() == null) return false;
+                PacketDistributor.sendToServer(new TunerPayload1211.Request(request));
+                return true;
+            }, EchoTunerScreen::receive);
+            TunerClient.initialize();
             CreativeSummonerInsertionSender1211.setSender((slot, carried) ->
                     PacketDistributor.sendToServer(new CreativeSummonerInsertionPayload1211(slot, carried)));
             CreativeSummonerDestructionSender1211.setSender(summonerIds ->

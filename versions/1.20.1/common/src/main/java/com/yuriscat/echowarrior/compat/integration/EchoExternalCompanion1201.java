@@ -41,6 +41,11 @@ public final class EchoExternalCompanion1201 {
             return new Result(spirit != null,
                     spirit == null ? "NO_SAFE_POSITION" : "NONE");
         }
+        int wait = EchoBindingSystem1201.respawnWait(binding.relic(), player.level().getGameTime());
+        if (wait > 0) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.echo_warrior.tuner.respawn_wait", wait), true);
+            return Result.failed("COOLDOWN");
+        }
         if (!EchoBindingSystem1201.canAddControllerEcho(player.server, player.getUUID(), binding.summonerId()))
             return Result.failed("LIMIT_REACHED");
         int cost = SummonerFuel1201.summonCost(binding.relic(), binding.accessories());

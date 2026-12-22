@@ -14,7 +14,6 @@ import com.yuriscat.echowarrior.compat.item.EchoSkillScaling1201;
 import com.yuriscat.echowarrior.compat.item.EchoAccessorySystem1201;
 import com.yuriscat.echowarrior.compat.item.EchoRelicState1201;
 import com.yuriscat.echowarrior.compat.item.EchoTalentSystem1201;
-import com.yuriscat.echowarrior.compat.progress.EchoExperienceSystem1201;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -65,7 +64,7 @@ import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
+public final class VikingBerserkerEchoEntity1201 extends EquippedEchoMob1201
 		implements EchoWarriorEntity1201, GeoEntity,
 		GuandaoVisualBehavior1201.Host {
 	public static final byte VISUAL_NORMAL = 0;
@@ -260,9 +259,8 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 		if (tickCount % 20 == 0) {
 			ItemStack relic = activeRelic();
 			applyRelicState(relic, false);
-			if (!relic.isEmpty()) tickNaturalHealing(world, relic);
-			if (getTarget() != null) EchoExperienceSystem1201.markParticipation(this, getTarget());
 		}
+		tickNaturalHealing(world, ItemStack.EMPTY);
 		if (!pendingRageMarks.isEmpty()) tickRageMarks(world, now);
 		tickRage(now);
 		if (tickCount % 5 == 0 && !busy()) {
@@ -388,9 +386,13 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 		leftNext = !leftNext;
 	}
 
+	private double axeStartReach(LivingEntity target) {
+		return heroType().attackReach(AXE_REACH_SCALE) * Math.min(7.0, 2.5 + target.getBbWidth() * 0.5);
+	}
+
 	private boolean inAxeStartRange(LivingEntity target) {
-		double reach = AXE_REACH_SCALE * Math.min(7.0, 2.5 + target.getBbWidth() * 0.5);
-		return distanceToSqr(target) <= reach * reach;
+		double reach = axeStartReach(target);
+		return distanceToSqr(target) <= reach * reach || inMeleeContact(target);
 	}
 
 	@Override
@@ -402,20 +404,24 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 	void strike(ServerLevel world, @Nullable LivingEntity target) {
 		if (!isAlive()) return;
 		int action = entityData.get(ACTION);
-		double reachScale = action == LEAP ? 1.0 : AXE_REACH_SCALE;
+		double reachScale = action == LEAP ? EchoSkillScaling1201.radius(1.0) : heroType().attackReach(AXE_REACH_SCALE);
+		double sweepRadius = heroType().attackReach(2.6);
 		Vec3 forward = facing(entityData.get(CAST_YAW));
 		boolean primaryInReach = target != null && target.isAlive() && isValidCombatEnemy(target) && canProtectAgainst(target)
-				&& hasLineOfSight(target) && distanceTo(target) <= reachScale * (3.0 + target.getBbWidth() * 0.5)
+				&& hasLineOfSight(target) && (distanceTo(target) <= reachScale * (3.0 + target.getBbWidth() * 0.5)
+						|| (action == LEFT || action == RIGHT)
+						&& (inMeleeContact(target) || withinContactSwing(target, axeStartReach(target))))
 				&& (!hasDirectedAction() || forward.dot(target.position().subtract(position())) >= 0);
 		Vec3 swingAxis = forward.yRot((float)Math.toRadians(action == RIGHT ? -14 : 14));
 		List<LivingEntity> nearby = action == LEFT || action == RIGHT
-				? world.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(2.6, 0.6, 2.6),
+				? world.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(sweepRadius, 0.6, sweepRadius),
 						enemy -> enemy != target && inAxeArc(enemy, swingAxis))
 				: List.of();
 		resolveHits(world, primaryInReach ? target : null, nearby);
 	}
 
 	void resolveHits(ServerLevel world, @Nullable LivingEntity target, List<LivingEntity> secondary) {
+		gearState().beginStrike();
 		float attack = (float)getAttributeValue(Attributes.ATTACK_DAMAGE);
 		float damage = entityData.get(ACTION) == LEAP ? EchoSkillScaling1201.vikingLeapDamage(attack) : attack;
 		boolean active = enraged();
@@ -444,7 +450,7 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 	private boolean inAxeArc(LivingEntity enemy, Vec3 axis) {
 		Vec3 offset = enemy.position().subtract(position()).multiply(1, 0, 1);
 		double distance = offset.length();
-		return enemy.isAlive() && distance <= AXE_REACH_SCALE * (2.35 + enemy.getBbWidth() * 0.5)
+		return enemy.isAlive() && distance <= heroType().attackReach(AXE_REACH_SCALE) * (2.35 + enemy.getBbWidth() * 0.5)
 				&& axis.dot(offset) >= distance * 0.643 // 100-degree sweep
 				&& isValidCombatEnemy(enemy) && canProtectAgainst(enemy) && hasLineOfSight(enemy);
 	}
@@ -454,10 +460,9 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 		if (raider && target.getType().builtInRegistryHolder().is(VikingPlunder1201.RAIDER_TARGETS)) damage *= 1.5F;
 		float before = target.getHealth();
 		DamageSource source = damageSources().mobAttack(this);
-		if (!target.hurt(source, damage)) return false;
+		if (!gearState().strike(target, source, damage)) return false;
 		float dealt = before - target.getHealth();
 		if (dealt <= 0 || !isAlive()) return false;
-		EchoExperienceSystem1201.markParticipation(this, target);
 		if (raider) {
 			VikingPlunder1201.trySteal(world, this, target, source);
 			if (active && random.nextFloat() < 0.30F) heal(dealt * 0.10F);
@@ -499,6 +504,7 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 	}
 
 	private void hookEnemies(ServerLevel world) {
+		gearState().beginStrike();
 		Vec3 direction = facing(entityData.get(CAST_YAW));
 		Vec3 front = position().add(direction.scale(1.45));
 		float attack = (float)getAttributeValue(Attributes.ATTACK_DAMAGE);
@@ -516,7 +522,7 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 			// A zero-count vanilla particle packet delivers the exact displacement to the provider.
 			world.sendParticles(ModParticles1201.VIKING_HOOK_BITE, start.x, start.y + enemy.getBbHeight() * 0.55,
 					start.z, 0, path.x, path.y, path.z, 1);
-			double reach = 0.6 + enemy.getBbWidth() * 0.5;
+			double reach = EchoSkillScaling1201.radius(0.6) + enemy.getBbWidth() * 0.5;
 			boolean inHand = enemy.position().subtract(position()).horizontalDistanceSqr() <= 1.45 * 1.45;
 			if (enemy.isAlive() && (inHand || enemy.position().subtract(front).horizontalDistanceSqr() <= reach * reach)
 					&& hasLineOfSight(enemy) && damageTarget(world, enemy, hookDamage, active)) hits++;
@@ -755,7 +761,8 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 	@Override
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
-		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.0, 0, () -> !isFollowMovementSuppressed()));
+		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.0, 0, () -> !isFollowMovementSuppressed(),
+				target -> reducedMeleeReach() && !inAxeStartRange(target)));
 		this.goalSelector.addGoal(3, new EchoFollowOwner1201<>(this));
 	}
 
@@ -788,7 +795,7 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 		if (canProtectAgainst(current) && this.creeperTargeting.canTarget(this, current, now, false)
 				&& this.targetVisibility.canRetain(this, current, now)) return current;
 		if (this.alertMode != EchoRelicState1201.AlertMode.AGGRESSIVE) return null;
-		double range = EchoAccessorySystem1201.proactiveRange(this, 16.0,
+		double range = EchoAccessorySystem1201.proactiveRange(this, heroType().baseSight(),
 				this.activityMode == EchoRelicState1201.ActivityMode.WAIT);
 		AABB box = this.activityMode == EchoRelicState1201.ActivityMode.WAIT
 				? new AABB(this.activityAnchor.x - range, this.activityAnchor.y - 4.0, this.activityAnchor.z - range,
@@ -934,9 +941,12 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 	}
 
 	private void tickNaturalHealing(ServerLevel level, ItemStack relic) {
+		if (this.getTarget() != null) EchoCombatState1201.of(this).markCombat(this.tickCount);
 		long now = level.getGameTime();
 		if (this.getHealth() >= this.getMaxHealth() || this.getTarget() != null || busy()
-				|| this.tickCount - this.getLastHurtByMobTimestamp() < 100 || now - this.lastNaturalHealAt < 40L) return;
+				|| !EchoCombatState1201.readyToHeal(this, now, this.lastNaturalHealAt)) return;
+		if (relic.isEmpty()) relic = activeRelic();
+		if (relic.isEmpty()) return;
 		if (this.summonerUuid == null || !EchoBindingSystem1201.tryNaturalHealing(level, this.summonerUuid, this, relic)) return;
 		this.lastNaturalHealAt = now;
 		level.sendParticles(ParticleTypes.SOUL, this.getX(), this.getY() + 1.0, this.getZ(), 2, 0.15, 0.3, 0.15, 0.0);
@@ -1018,7 +1028,7 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag input) {
-		super.readAdditionalSaveData(input);
+		super.readAdditionalSaveData(EchoBrainMigration.forLoad(input));
 		this.ownerUuid = input.hasUUID("EchoOwner") ? input.getUUID("EchoOwner") : null;
 		try { this.summonerUuid = UUID.fromString(input.getString("SummonerUuid")); }
 		catch (IllegalArgumentException ignored) { this.summonerUuid = null; }
@@ -1031,6 +1041,7 @@ public final class VikingBerserkerEchoEntity1201 extends PathfinderMob
 			(input.contains("ActivityAnchorY") ? input.getDouble("ActivityAnchorY") : this.getY()), (input.contains("ActivityAnchorZ") ? input.getDouble("ActivityAnchorZ") : this.getZ()));
 		this.lastNaturalHealAt = input.getLong("LastNaturalHealAt");
 		if (input.contains("VikingCombat")) readMigrationState(input.getCompound("VikingCombat"));
+		gearState().afterLoad(input);
 	}
 
 	@Override protected boolean shouldDropLoot() { return false; }

@@ -5,12 +5,38 @@ import com.yuriscat.echowarrior.compat.network.SummonerInsertResult1201;
 import com.yuriscat.echowarrior.compat.network.InventoryNetwork1201;
 import com.yuriscat.echowarrior.compat.network.CreativeInsertReply1201;
 import com.yuriscat.echowarrior.compat.network.InsertionFeedback1201;
+import com.yuriscat.echowarrior.client.tuner.EchoTunerScreen;
+import com.yuriscat.echowarrior.client.tuner.TunerSession;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import com.yuriscat.echowarrior.client.tuner.TunerClient;
+import com.yuriscat.echowarrior.config.TunerConfig;
+import com.yuriscat.echowarrior.network.TunerPackets;
+import com.yuriscat.echowarrior.platform.PlatformServices;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 public final class EchoClient1201Fabric implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        var session = new TunerSession<ClientPacketListener>(() -> TunerConfig.disconnect());
+        ClientPlayConnectionEvents.INIT.register((handler, client) -> session.begin(handler));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> session.end(handler));
+        PlatformServices.installClient(request -> {
+            if (!ClientPlayNetworking.canSend(EchoNetwork1201.TUNER_REQUEST)) return false;
+            var buffer = PacketByteBufs.create();
+            request.encode(buffer);
+            ClientPlayNetworking.send(EchoNetwork1201.TUNER_REQUEST, buffer);
+            return true;
+        }, EchoTunerScreen::receive);
+        ClientPlayNetworking.registerGlobalReceiver(EchoNetwork1201.TUNER_REPLY, (client, handler, buffer, sender) -> {
+            var reply = TunerPackets.Reply.decode(buffer);
+            client.execute(() -> {
+                if (client.getConnection() == handler && handler.getConnection().isConnected())
+                    session.receive(handler, () -> PlatformServices.receive(reply));
+            });
+        });
+        TunerClient.initialize();
         net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry.getInstance().register(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_HAMMER_ARC, com.yuriscat.echowarrior.compat.client.VikingHammerArcParticle1201::provider);
         net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry.getInstance().register(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_RAGE_WAVE, com.yuriscat.echowarrior.compat.client.VikingFxParticle1201::provider);
         net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry.getInstance().register(com.yuriscat.echowarrior.compat.ModParticles1201.VIKING_HOOK_BITE, com.yuriscat.echowarrior.compat.client.VikingFxParticle1201::provider);
@@ -20,9 +46,11 @@ public final class EchoClient1201Fabric implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(com.yuriscat.echowarrior.compat.network.EchoProgressionPacket1201.ID, (client, handler, buffer, sender) -> {
             var packet = com.yuriscat.echowarrior.compat.network.EchoProgressionPacket1201.decode(buffer);
-            client.execute(packet::apply);
+            client.execute(() -> {
+                if (client.getConnection() == handler && handler.getConnection().isConnected())
+                    session.receive(handler, packet::apply);
+            });
         });
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> com.yuriscat.echowarrior.compat.item.EchoProgressionConfig1201.resetConnection());
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((graphics, partialTick) ->
                 com.yuriscat.echowarrior.compat.client.EchoCompassPulseHud1201.render(graphics));
         com.yuriscat.echowarrior.compat.client.EchoCompassClientProperties1201.register(net.fabricmc.fabric.api.object.builder.v1.client.model.FabricModelPredicateProviderRegistry::register);

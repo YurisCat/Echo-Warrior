@@ -1,9 +1,17 @@
 package com.yuriscat.echowarrior.binding;
 
+import com.yuriscat.echowarrior.item.EchoIdentity;
+import com.yuriscat.echowarrior.integration.EchoArmorPowers;
+import com.yuriscat.echowarrior.item.EchoGear;
 import com.yuriscat.echowarrior.integration.PetCollarCompat;
 
 import com.yuriscat.echowarrior.EchoWarrior;
+import com.yuriscat.echowarrior.config.TunerConfig;
+import com.yuriscat.echowarrior.entity.EchoCombatState;
+import com.yuriscat.echowarrior.entity.EchoPvp;
 import com.yuriscat.echowarrior.entity.EchoWarriorEntity;
+import com.yuriscat.echowarrior.entity.EquippedEchoMob;
+import com.yuriscat.echowarrior.item.EchoRelicProgress;
 import com.yuriscat.echowarrior.item.EchoRelicState;
 import com.yuriscat.echowarrior.item.SummonerStackContents;
 import com.yuriscat.echowarrior.item.SummonerFuel;
@@ -20,7 +28,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.ChunkPos;
 
@@ -33,6 +44,7 @@ import java.util.UUID;
 public final class EchoBindingSystem {
 	private static final long PERFORMANCE_WARNING_COOLDOWN_MILLIS = 60L * 60L * 1000L;
 	private static final int LEGACY_RESTORES_PER_SECOND = 4;
+	private static final String DEATH_TICK = "EchoWarriorDeathTick";
 	private static final Map<UUID, PhysicalLocation> CANONICAL_PHYSICAL_LOCATIONS = new HashMap<>();
 
 	private EchoBindingSystem() {
@@ -47,10 +59,34 @@ public final class EchoBindingSystem {
 	}
 
 	public static void onPlayerJoin(ServerPlayer player) {
+		EchoPvp.prune(player.level().getServer(), player.getUUID());
 		synchronizeInventory(player);
 	}
 
+	/** Reapply the server snapshot without loading chunks, moving heroes, or refilling their health. */
+	public static void refreshTunerSettings(MinecraftServer server) {
+		EchoPvp.prune(server, null);
+		EchoBindingSavedData data = EchoBindingSavedData.get(server);
+		for (var binding : data.bindings()) {
+			if (!binding.active()) continue;
+			EchoWarriorEntity echo = findLoadedSpirit(server, binding.summonerId());
+			if (echo == null) continue;
+			LivingEntity entity = echo.livingEntity();
+			if (entity instanceof EquippedEchoMob equipped) equipped.flushGear();
+			ItemStack relic = TestEchoSummonerItem.relicStack(binding.summonerState());
+			if (relic.isEmpty()) continue;
+			float health = entity.getHealth(), maximum = entity.getMaxHealth();
+			echo.applyRelicState(relic, false);
+			if (maximum > 0 && maximum != entity.getMaxHealth()) {
+				entity.setHealth((float)((double)health / maximum * entity.getMaxHealth()));
+			}
+			binding.setSnapshot(snapshot(entity));
+			data.changed(binding);
+		}
+	}
+
 	public static void onLivingDeath(LivingEntity entity) {
+		if (entity instanceof ServerPlayer player) EchoPvp.prune(player.level().getServer(), player.getUUID());
 		if (entity instanceof EchoWarriorEntity echo && entity.level() instanceof ServerLevel level) {
 			terminate(level.getServer(), echo, "death");
 		}
@@ -100,6 +136,43 @@ public final class EchoBindingSystem {
 		synchronizeVisibleCopies(level.getServer(), binding);
 	}
 
+	public record GearChange(int index, ItemStack expected, ItemStack after) {}
+
+	public static boolean spendGear(ServerLevel level, EchoWarriorEntity echo, int index, ItemStack expected, ItemStack after) {
+		return spendGear(level, echo, List.of(new GearChange(index, expected, after)));
+	}
+
+	/** A hit can wear four pieces at once. Validate them together and sync the inventory just once. */
+	public static boolean spendGear(ServerLevel level, EchoWarriorEntity echo, List<GearChange> changes) {
+		if (changes.isEmpty() || echo.getSummonerUuid() == null) return false;
+		var data = EchoBindingSavedData.get(level.getServer());
+		var binding = data.get(echo.getSummonerUuid());
+		if (binding == null || !binding.active() || binding.generation() != echo.getBindingGeneration()
+				|| !echo.livingEntity().getUUID().equals(binding.entityId())) return false;
+		var bag = EchoGear.contents(binding.summonerState());
+		for (var change : changes) {
+			int index = change.index();
+			if (index < EchoGear.START || index >= EchoGear.END || !ItemStack.matches(bag.getItem(index), change.expected()))
+				return false;
+			bag.setItem(index, change.after().copy());
+		}
+		binding.summonerState().set(DataComponents.CONTAINER, ItemContainerContents.fromItems(bag.getItems()));
+		data.changedState(binding);
+		synchronizeVisibleCopies(level.getServer(), binding);
+		return true;
+	}
+
+	public static void updateShield(EchoWarriorEntity echo, int max, float shield, long next) {
+		if (!(echo.livingEntity().level() instanceof ServerLevel level) || echo.getSummonerUuid() == null) return;
+		var data = EchoBindingSavedData.get(level.getServer());
+		var binding = data.get(echo.getSummonerUuid());
+		if (binding == null || !binding.active() || binding.generation() != echo.getBindingGeneration()
+				|| !echo.livingEntity().getUUID().equals(binding.entityId())) return;
+		EchoArmorPowers.store(binding.summonerState(), max, shield, next);
+		data.changedState(binding);
+		synchronizeVisibleCopies(level.getServer(), binding);
+	}
+
 	public static boolean consumeFuel(ServerLevel level, UUID summonerId, int amount) {
 		EchoBindingSavedData data = EchoBindingSavedData.get(level.getServer());
 		EchoBindingSavedData.Binding binding = data.get(summonerId);
@@ -113,7 +186,7 @@ public final class EchoBindingSystem {
 		ItemStack summoner = authoritativeSummoner(level, summonerId);
 		if (summoner.isEmpty() || !echo.isAlive()) return false;
 		float before = echo.getHealth();
-		float requested = Math.min(1.0F, echo.getMaxHealth() - before);
+		float requested = Math.min((float)TunerConfig.value("healAmount"), echo.getMaxHealth() - before);
 		if (requested <= 0) return false;
 		double unitCost = SummonerFuel.healCost(relic, TestEchoSummonerItem.accessoryStacks(summoner));
 		if (!SummonerFuel.canConsumeFractional(summoner, requested * unitCost)) return false;
@@ -122,7 +195,7 @@ public final class EchoBindingSystem {
 		float restored = echo.getHealth() - before;
 		if (restored <= 0) return false;
 		// A loader heal hook can change the amount. Only commit a recovery the binding can pay for.
-		if (!consumeFractionalFuel(level, summonerId, restored * unitCost)) {
+		if (unitCost > 0 && !consumeFractionalFuel(level, summonerId, restored * unitCost)) {
 			echo.setHealth(before);
 			return false;
 		}
@@ -160,8 +233,20 @@ public final class EchoBindingSystem {
 
 	public static boolean canAddControllerEcho(MinecraftServer server, UUID controllerId, UUID excludingSummoner) {
 		int maximum = EchoBindingConfig.maxLivingEchoesPerController();
-		if (maximum <= 0) return true;
-		return countActive(server, controllerId, excludingSummoner) < maximum;
+		if (maximum > 0 && countActive(server, controllerId, excludingSummoner) >= maximum) return false;
+		int same = TunerConfig.integer("maxSame");
+		if (same <= 0) return true;
+		var data = EchoBindingSavedData.get(server);
+		var candidate = data.get(excludingSummoner);
+		if (candidate == null) return true;
+		var relic = TestEchoSummonerItem.relicStack(candidate.summonerState());
+		if (relic.isEmpty()) return true;
+		for (var binding : data.bindings()) {
+			if (!binding.active() || !controllerId.equals(binding.controllerId())
+					|| binding.summonerId().equals(excludingSummoner)) continue;
+			if (TestEchoSummonerItem.relicStack(binding.summonerState()).is(relic.getItem()) && --same == 0) return false;
+		}
+		return true;
 	}
 
 	public static int countActive(MinecraftServer server, UUID controllerId, UUID excludingSummoner) {
@@ -176,6 +261,11 @@ public final class EchoBindingSystem {
 	public static long activate(ServerLevel level, ItemStack physicalStack, ServerPlayer controller, LivingEntity entity) {
 		EchoBindingSavedData.Binding binding = registerOrSynchronize(level, physicalStack);
 		EchoBindingSavedData data = EchoBindingSavedData.get(level.getServer());
+		ItemStack relic = TestEchoSummonerItem.relicStack(physicalStack);
+		if (!relic.isEmpty() && relic.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().contains(DEATH_TICK)) {
+			CustomData.update(DataComponents.CUSTOM_DATA, relic, tag -> tag.remove(DEATH_TICK));
+			TestEchoSummonerItem.setRelicStack(physicalStack, relic);
+		}
 		binding.setSummonerState(physicalStack);
 		binding.setControllerId(controller.getUUID());
 		binding.setGeneration(binding.generation() + 1L);
@@ -209,6 +299,14 @@ public final class EchoBindingSystem {
 		if (binding == null || !binding.active() || binding.entityId() == null
 				|| !binding.entityId().equals(entity.getUUID())
 				|| binding.generation() != echo.getBindingGeneration()) return false;
+		if (entity instanceof Mob mob && mob.getTarget() != null) {
+			LivingEntity target = mob.getTarget();
+			if ((target instanceof Player || target instanceof EchoWarriorEntity) && !mob.canAttack(target)) {
+				mob.setTarget(null);
+			} else {
+				EchoCombatState.of(entity).markCombat(entity.tickCount);
+			}
+		}
 		if (entity.tickCount % 20 == 0) {
 			binding.useChunkEntityStorage();
 			PetCollarCompat.capture(entity);
@@ -252,12 +350,37 @@ public final class EchoBindingSystem {
 		if (binding == null || !binding.active() || binding.generation() != echo.getBindingGeneration()
 				|| !echo.livingEntity().getUUID().equals(binding.entityId())) return;
 		PetCollarCompat.capture(echo.livingEntity());
+		if ("death".equals(reason)) {
+			ItemStack relic = TestEchoSummonerItem.relicStack(binding.summonerState());
+			if (!relic.isEmpty()) {
+				settleDeath(relic, echo.livingEntity().level().getGameTime());
+				TestEchoSummonerItem.setRelicStack(binding.summonerState(), relic);
+			}
+		}
 		binding.setSnapshot(snapshot(echo.livingEntity()));
 		binding.setGeneration(binding.generation() + 1L);
 		binding.setActive(false);
 		binding.setEntityId(null);
 		data.changedState(binding);
+		synchronizeVisibleCopies(server, binding);
 		EchoWarrior.LOGGER.debug("Terminated Echo binding {} ({})", summonerId, reason);
+	}
+
+	/** Cooldown travels with the relic, including when moved to another summoner. */
+	private static void settleDeath(ItemStack relic, long now) {
+		EchoRelicProgress.applyDeathPenalty(relic, TunerConfig.integer("death"));
+		int seconds = TunerConfig.integer("respawn");
+		if (seconds > 0) {
+			CustomData.update(DataComponents.CUSTOM_DATA, relic, tag -> tag.putLong(DEATH_TICK, now));
+		}
+	}
+
+	public static int respawnWait(ItemStack relic, long now) {
+		int seconds = TunerConfig.integer("respawn");
+		if (seconds == 0 || relic.isEmpty()) return 0;
+		long death = relic.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getLongOr(DEATH_TICK, -1);
+		if (death < 0 || death > now) return 0;
+		return (int)Math.max(0, (seconds * 20L - (now - death) + 19) / 20);
 	}
 
 	public static boolean transferToFollowing(ServerPlayer newController, UUID summonerId) {
@@ -326,6 +449,7 @@ public final class EchoBindingSystem {
 
 	public static void tick(MinecraftServer server) {
 		if (server.getTickCount() % 10 != 0) return;
+		if (server.getTickCount() % 20 == 0) EchoPvp.prune(server, null);
 		int restoresRemaining = server.getTickCount() % 20 == 0 ? LEGACY_RESTORES_PER_SECOND : 0;
 		for (EchoBindingSavedData.Binding binding : EchoBindingSavedData.get(server).bindings()) {
 			if (!binding.active() || binding.controllerId() == null) continue;
@@ -440,6 +564,8 @@ public final class EchoBindingSystem {
 		target.set(DataComponents.CONTAINER,
 				source.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY));
 		SummonerFuel.copyState(source, target);
+		EchoIdentity.setLook(target, EchoIdentity.look(source));
+		EchoArmorPowers.copyState(source, target);
 	}
 
 	private static EchoBindingSavedData.Snapshot snapshot(LivingEntity entity) {

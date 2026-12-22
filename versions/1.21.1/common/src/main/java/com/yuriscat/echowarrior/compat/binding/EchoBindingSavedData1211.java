@@ -1,5 +1,7 @@
 package com.yuriscat.echowarrior.compat.binding;
 
+import com.yuriscat.echowarrior.compat.item.SummonerFuel1211;
+
 import com.yuriscat.echowarrior.compat.EchoHeroType1211;
 import com.yuriscat.echowarrior.compat.item.EchoRelicItem1211;
 import com.yuriscat.echowarrior.compat.item.EchoRelicState1211;
@@ -121,6 +123,12 @@ public final class EchoBindingSavedData1211 extends SavedData {
         private boolean relicInitialized;
         private final NonNullList<ItemStack> accessories = NonNullList.withSize(6, ItemStack.EMPTY);
         private boolean accessoriesInitialized;
+        private final NonNullList<ItemStack> gear = NonNullList.withSize(5, ItemStack.EMPTY);
+        private boolean gearInitialized;
+        private int gearLook;
+        private EchoBindingSystem1211.ShieldState shield = new EchoBindingSystem1211.ShieldState(0, 0, 0);
+        EchoBindingSystem1211.ShieldState shield() { return shield; }
+        void setShield(EchoBindingSystem1211.ShieldState value) { shield = value; }
         private int activityMode;
         private int alertMode = 1;
         private int enabledSkills = 0b1111;
@@ -179,13 +187,13 @@ public final class EchoBindingSavedData1211 extends SavedData {
 
         public void initializeFuel(int amount) {
             if (this.fuelInitialized) return;
-            this.fuel = Math.max(0, Math.min(1000, amount));
+            this.fuel = Math.max(0, Math.min(SummonerFuel1211.STORAGE_MAX, amount));
             this.fuelInitialized = true;
             markStateChanged();
         }
 
         public void setFuel(int amount) {
-            int normalized = Math.max(0, Math.min(1000, amount));
+            int normalized = Math.max(0, Math.min(SummonerFuel1211.STORAGE_MAX, amount));
             if (this.fuelInitialized && this.fuel == normalized) return;
             this.fuel = normalized;
             this.fuelInitialized = true;
@@ -228,6 +236,30 @@ public final class EchoBindingSavedData1211 extends SavedData {
             this.relic = relic.copy();
             this.relicInitialized = true;
             synchronizeCachedRelicState();
+            markStateChanged();
+        }
+
+        public List<ItemStack> gear() { return gear.stream().map(ItemStack::copy).toList(); }
+        public boolean gearInitialized() { return gearInitialized; }
+        public int gearLook() { return gearLook; }
+        public void cycleGearLook() { gearLook = (gearLook + 1) % 3; markStateChanged(); }
+
+        public void initializeGear(List<ItemStack> values, int look) {
+            if (gearInitialized) return;
+            gearLook = net.minecraft.util.Mth.clamp(look, 0, 2);
+            setGear(values);
+        }
+
+        public void setGear(List<ItemStack> values) {
+            if (values.size() != gear.size()) throw new IllegalArgumentException("Expected five gear slots");
+            boolean changed = !gearInitialized;
+            for (int i = 0; i < gear.size(); i++) {
+                if (values.get(i).getCount() > 1) throw new IllegalArgumentException("Overfull gear slot " + i);
+                changed |= !ItemStack.matches(values.get(i), gear.get(i));
+            }
+            if (!changed) return;
+            for (int i = 0; i < gear.size(); i++) gear.set(i, values.get(i).copy());
+            gearInitialized = true;
             markStateChanged();
         }
 
@@ -442,6 +474,22 @@ public final class EchoBindingSavedData1211 extends SavedData {
                 accessoryList.add(entry);
             }
             tag.put("Accessories", accessoryList);
+            tag.putInt("RunicCapacity", shield.capacity());
+            tag.putFloat("RunicShield", shield.shield());
+            tag.putLong("RunicDue", shield.due());
+            if (gearInitialized) {
+                tag.putInt("GearLook", gearLook);
+                ListTag items = new ListTag();
+                for (int i = 0; i < gear.size(); i++) {
+                    if (gear.get(i).isEmpty()) continue;
+                    var entry = new CompoundTag();
+                    entry.putInt("Slot", i);
+                    entry.put("Item", gear.get(i).save(registries));
+                    items.add(entry);
+                }
+                // Persist even an empty list. A stale physical stack must never resurrect spent equipment.
+                tag.put("Gear", items);
+            }
             tag.putInt("ActivityMode", this.activityMode);
             tag.putInt("AlertMode", this.alertMode);
             tag.putInt("EnabledSkills", this.enabledSkills);
@@ -471,12 +519,24 @@ public final class EchoBindingSavedData1211 extends SavedData {
             binding.airSupply = tag.contains("AirSupply") ? tag.getInt("AirSupply") : 300;
             binding.migrationState = tag.contains("MigrationState")
                     ? tag.getCompound("MigrationState").copy() : new CompoundTag();
-            binding.fuel = tag.getInt("Fuel");
+            binding.fuel = Math.max(0, Math.min(SummonerFuel1211.STORAGE_MAX, tag.getInt("Fuel")));
             binding.fuelInitialized = tag.getBoolean("FuelInitialized");
             binding.fuelFraction = Math.max(0.0, Math.min(Math.nextDown(1.0), tag.getDouble("FuelFraction")));
             binding.relicInitialized = tag.getBoolean("RelicInitialized") || tag.contains("Relic");
             if (tag.contains("Relic")) {
                 binding.relic = ItemStack.parse(registries, tag.getCompound("Relic")).orElse(ItemStack.EMPTY);
+            }
+            binding.shield = new EchoBindingSystem1211.ShieldState(tag.getInt("RunicCapacity"),
+                    tag.getFloat("RunicShield"), tag.getLong("RunicDue"));
+            binding.gearInitialized = tag.contains("Gear", CompoundTag.TAG_LIST);
+            binding.gearLook = net.minecraft.util.Mth.clamp(tag.getInt("GearLook"), 0, 2);
+            ListTag gear = tag.getList("Gear", CompoundTag.TAG_COMPOUND);
+            for (int index = 0; index < gear.size(); index++) {
+                CompoundTag entry = gear.getCompound(index);
+                int slot = entry.getInt("Slot");
+                if (slot < 0 || slot >= binding.gear.size()) continue;
+                var item = ItemStack.parse(registries, entry.getCompound("Item")).orElse(ItemStack.EMPTY);
+                binding.gear.set(slot, item.isEmpty() ? ItemStack.EMPTY : item.copyWithCount(1));
             }
             binding.accessoriesInitialized = tag.getBoolean("AccessoriesInitialized") || tag.contains("Accessories");
             ListTag accessories = tag.getList("Accessories", CompoundTag.TAG_COMPOUND);

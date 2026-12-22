@@ -15,7 +15,9 @@ import com.yuriscat.echowarrior.compat.entity.EchoCombatEvents1211;
 import com.yuriscat.echowarrior.compat.entity.EchoAuraAuditSystem1211;
 import com.yuriscat.echowarrior.compat.item.EchoAccessorySystem1211;
 import com.yuriscat.echowarrior.compat.item.EchoTalentSystem1211;
-import com.yuriscat.echowarrior.compat.progress.EchoExperienceSystem1211;
+import com.yuriscat.echowarrior.compat.network.TunerPayload1211;
+import com.yuriscat.echowarrior.config.TunerServer;
+import com.yuriscat.echowarrior.platform.PlatformServices;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -43,6 +45,12 @@ public final class EchoWarrior1211Fabric implements ModInitializer {
     @Override
     public void onInitialize() {
         EchoBindingConfig1211.load(FabricLoader.getInstance().getConfigDir());
+        PayloadTypeRegistry.playS2C().register(TunerPayload1211.Reply.TYPE, TunerPayload1211.Reply.CODEC);
+        PayloadTypeRegistry.playC2S().register(TunerPayload1211.Request.TYPE, TunerPayload1211.Request.CODEC);
+        PlatformServices.installServer((player, reply) -> ServerPlayNetworking.send(player, new TunerPayload1211.Reply(reply)));
+        ServerPlayNetworking.registerGlobalReceiver(TunerPayload1211.Request.TYPE, (packet, context) ->
+                context.server().execute(() -> TunerServer.handle(context.player(), packet.message())));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> TunerServer.sync(handler.player));
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(handler.player, new com.yuriscat.echowarrior.compat.network.EchoProgressionPayload1211(com.yuriscat.echowarrior.compat.item.EchoProgressionConfig1211.serverMaxLevel())));
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(com.yuriscat.echowarrior.compat.network.EchoProgressionPayload1211.TYPE, com.yuriscat.echowarrior.compat.network.EchoProgressionPayload1211.STREAM_CODEC);
@@ -116,8 +124,10 @@ public final class EchoWarrior1211Fabric implements ModInitializer {
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 EchoBindingSystem1211.onPlayerJoin(handler.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-                CreativeSummonerDestroyTracker1211.clearPlayer(handler.player.getUUID()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            CreativeSummonerDestroyTracker1211.clearPlayer(handler.player.getUUID());
+            com.yuriscat.echowarrior.compat.entity.EchoPvp1211.prune(server, handler.player.getUUID());
+        });
         ServerChunkEvents.CHUNK_GENERATE.register((level, chunk) ->
                 com.yuriscat.echowarrior.compat.world.BattlefieldSystem1211.noteChunk(level, chunk, true));
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk) ->
@@ -146,16 +156,15 @@ public final class EchoWarrior1211Fabric implements ModInitializer {
             com.yuriscat.echowarrior.compat.world.EchoCompassSystem1211.clear();
         });
         ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, baseDamageTaken, damageTaken, blocked) -> {
-            EchoExperienceSystem1211.afterDamage(victim, source, damageTaken, blocked);
             EchoTalentSystem1211.afterDamage(victim, source, damageTaken, blocked);
             EchoAccessorySystem1211.afterDamage(victim, source, damageTaken, blocked);
             EchoCombatEvents1211.afterDamage(victim, source, damageTaken, blocked);
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((victim, source) -> {
-            EchoExperienceSystem1211.afterDeath(victim, source);
-            EchoTalentSystem1211.afterDeath(victim, source);
             if (victim instanceof com.yuriscat.echowarrior.compat.entity.EchoWarriorEntity1211 echo) {
                 EchoBindingSystem1211.deactivate(echo);
+            } else if (victim instanceof net.minecraft.server.level.ServerPlayer player) {
+                com.yuriscat.echowarrior.compat.entity.EchoPvp1211.prune(player.serverLevel().getServer(), player.getUUID());
             }
         });
         EchoWarrior1211.initialize();

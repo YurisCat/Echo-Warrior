@@ -9,7 +9,6 @@ import com.yuriscat.echowarrior.entity.EchoCombatEvents;
 import com.yuriscat.echowarrior.item.EchoAccessorySystem;
 import com.yuriscat.echowarrior.item.EchoTalentSystem;
 import com.yuriscat.echowarrior.knowledge.KnowledgeLootSystem;
-import com.yuriscat.echowarrior.progress.EchoExperienceSystem;
 import com.yuriscat.echowarrior.recycler.RecyclerSystem;
 import com.yuriscat.echowarrior.world.BattlefieldSystem;
 import com.yuriscat.echowarrior.world.EchoCompassSystem;
@@ -50,6 +49,8 @@ final class NeoForgeEventRegistrar {
 		eventBus.addListener(NeoForgeEventRegistrar::onPlayerLogin);
 		eventBus.addListener(NeoForgeEventRegistrar::onPlayerLogout);
 		eventBus.addListener(NeoForgeEventRegistrar::onIncomingDamage);
+		EchoCombatEvents.useDamageEvent();
+		eventBus.addListener(EventPriority.LOWEST, NeoForgeEventRegistrar::onFinalDamage);
 		eventBus.addListener(NeoForgeEventRegistrar::onDamageApplied);
 		eventBus.addListener(NeoForgeEventRegistrar::onDeath);
 		eventBus.addListener(NeoForgeEventRegistrar::onChunkLoad);
@@ -100,18 +101,19 @@ final class NeoForgeEventRegistrar {
 	}
 
 	private static void onIncomingDamage(LivingIncomingDamageEvent event) {
-		float adjusted = EchoCombatEvents.modifyIncomingDamage(event.getEntity(), event.getSource(), event.getAmount());
-		if (!EchoAccessorySystem.allowDamage(event.getEntity(), event.getSource(), adjusted)) {
+		if (!EchoAccessorySystem.allowDamage(event.getEntity(), event.getSource(), event.getAmount())) {
 			event.setCanceled(true);
-			return;
 		}
-		event.setAmount(adjusted);
+	}
+
+	private static void onFinalDamage(LivingDamageEvent.Pre event) {
+		float remaining = event.getNewDamage();
+		float adjusted = EchoCombatEvents.modifyFinalDamage(event.getEntity(), event.getSource(), remaining);
+		if (adjusted != remaining) event.setNewDamage(adjusted);
 	}
 
 	private static void onDamageApplied(LivingDamageEvent.Post event) {
 		boolean blocked = event.getBlockedDamage() > 0.0F;
-		EchoExperienceSystem.afterDamage(
-				event.getEntity(), event.getSource(), event.getOriginalDamage(), event.getHealthDamage(), blocked);
 		EchoCombatEvents.afterDamage(
 				event.getEntity(), event.getSource(), event.getOriginalDamage(), event.getHealthDamage(), blocked);
 		EchoAccessorySystem.afterDamage(
@@ -122,9 +124,7 @@ final class NeoForgeEventRegistrar {
 
 	private static void onDeath(LivingDeathEvent event) {
 		if (!(event.getEntity().level() instanceof ServerLevel)) return;
-		EchoExperienceSystem.afterDeath(event.getEntity(), event.getSource());
 		EchoBindingSystem.onLivingDeath(event.getEntity());
-		EchoTalentSystem.afterDeath(event.getEntity(), event.getSource());
 	}
 
 	private static void onChunkLoad(ChunkEvent.Load event) {

@@ -8,7 +8,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.resources.ResourceKey;
 @Pseudo
-@Mixin(targets = "com.github.yzqdev.pethome.server.entity.TameableUtils", remap = false)
+@Mixin(targets = {"com.github.yzqdev.pethome.server.entity.TameableUtils", "com.github.yzqdev.pethome.server.entity.PetEnchantmentUtils"}, remap = false)
 public abstract class PetHomeEnchantmentGuardMixin1201 {
     @Inject(target = @Desc(value = "getEnchantLevel", args = {LivingEntity.class, Enchantment.class}, ret = int.class),
             at = @At("HEAD"), cancellable = true)

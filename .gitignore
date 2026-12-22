@@ -38,6 +38,12 @@ saves/
 screenshots/
 mods/
 config/
+!/common/src/main/java/com/yuriscat/echowarrior/config/
+!/common/src/main/java/com/yuriscat/echowarrior/config/*.java
+!/common/src/legacyTuner/java/com/yuriscat/echowarrior/config/
+!/common/src/legacyTuner/java/com/yuriscat/echowarrior/config/*.java
+!/versions/*/common/src/main/java/com/yuriscat/echowarrior/config/
+!/versions/*/common/src/main/java/com/yuriscat/echowarrior/config/*.java
 resourcepacks/
 shaderpacks/
 options.txt

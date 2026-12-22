@@ -48,6 +48,7 @@ public final class EchoAssistPolicy1201 {
     }
 
     public static boolean allowsTarget(EchoWarriorEntity1201 echo, LivingEntity target) {
+        if (target.level() instanceof ServerLevel level && !EchoPvp1201.allows(level, echo.getOwnerUuid(), target)) return false;
         if (target.level() instanceof ServerLevel && FtbTeamRelations.isAvailable()) {
             UUID targetOwner = combatOwner(target);
             if (targetOwner != null && FtbTeamRelations.areAllied(echo.getOwnerUuid(), targetOwner)) return false;
@@ -65,6 +66,7 @@ public final class EchoAssistPolicy1201 {
         var controller = summoner == null ? null
                 : com.yuriscat.echowarrior.compat.binding.EchoBindingSystem1201.controllerId(level, summoner);
         if (controller == null) controller = fallbackOwner;
+        if (!EchoPvp1201.allows(level, controller, target)) return false;
         if (controller != null) {
             UUID targetOwner = combatOwner(target);
             if (controller.equals(target.getUUID()) || controller.equals(targetOwner)
@@ -86,6 +88,7 @@ public final class EchoAssistPolicy1201 {
         if (echo != null) return echo.livingEntity() instanceof net.minecraft.world.entity.Mob mob && mob.canAttack(victim);
         if (victim instanceof EchoWarriorEntity1201 companion && source.getEntity() instanceof Player attacker
                 && victim.level() instanceof ServerLevel level) {
+            if (!level.getServer().isPvpAllowed()) return false;
             UUID ownerId = companion.getOwnerUuid();
             Player owner = ownerId == null ? null : level.getPlayerByUUID(ownerId);
             if (owner != null && !attacker.canHarmPlayer(owner)

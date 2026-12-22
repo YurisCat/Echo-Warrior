@@ -37,7 +37,7 @@ public final class EchoSummonerItem1211 extends Item {
     private static final String SUMMONER_ID_KEY = "EchoWarriorSummonerId";
     private static final String SPIRIT_ID_KEY = "EchoWarriorSpiritId";
     private static final int CONTROL_HINT_COLOR = 0x82999B;
-    private static final int CONTAINER_SIZE = 8;
+    private static final int CONTAINER_SIZE = EchoGear1211.END;
     private static final int ACCESSORY_SLOT_COUNT = 6;
     private static final int FUEL_SLOT = 6;
     private static final int RELIC_SLOT = 7;
@@ -110,7 +110,7 @@ public final class EchoSummonerItem1211 extends Item {
         SimpleContainer contents = contents(stack);
         ItemStack fuel = contents.getItem(FUEL_SLOT);
         int value = SummonerFuel1211.value(fuel);
-        if (value <= 0 || binding.fuel() + value > SummonerFuel1211.CAPACITY) return;
+        if (value <= 0 || binding.fuel() + value > SummonerFuel1211.capacity()) return;
         fuel.shrink(1);
         EchoBindingSystem1211.addFuel((ServerLevel)level, stack, value);
         saveContents(stack, contents);
@@ -169,6 +169,11 @@ public final class EchoSummonerItem1211 extends Item {
             }
             return SummonResult.LIMIT_REACHED;
         }
+        int wait = EchoBindingSystem1211.respawnWait(relic, serverLevel.getGameTime());
+        if (wait > 0) {
+            if (showActionBarFeedback) player.displayClientMessage(Component.translatable("message.echo_warrior.tuner.respawn_wait", wait), true);
+            return SummonResult.COOLDOWN;
+        }
         int summonCost = SummonerFuel1211.summonCost(relic, binding.accessories());
         if (!EchoBindingSystem1211.consumeFuel(serverLevel, stack, summonCost)) {
             if (showActionBarFeedback) {
@@ -205,6 +210,7 @@ public final class EchoSummonerItem1211 extends Item {
 
     public enum SummonResult {
         SUMMONED(null),
+        COOLDOWN("message.echo_warrior.tuner.respawn_wait"),
         RECALLED(null),
         CREATE_FAILED("gui.echo_warrior.summoner.feedback.create_failed"),
         NO_RELIC("gui.echo_warrior.summoner.feedback.no_relic"),
@@ -234,7 +240,8 @@ public final class EchoSummonerItem1211 extends Item {
         boolean fuel = SummonerFuel1211.isFuel(other);
         boolean accessory = EchoSummonerAccessory1211.isAccessory(other);
         boolean relic = other.getItem() instanceof EchoRelicItem1211;
-        if (!fuel && !accessory && !relic) {
+        boolean gear = EchoGear1211.slot(other) >= 0;
+        if (!fuel && !accessory && !relic && !gear) {
             player.playSound(SoundEvents.DISPENSER_FAIL, 0.7F, 1.0F);
             return true;
         }
@@ -282,6 +289,7 @@ public final class EchoSummonerItem1211 extends Item {
         if (openMenu == null && player.level() instanceof ServerLevel level) {
             if (relic) EchoBindingSystem1211.updateRelic(level, self);
             if (accessory) EchoBindingSystem1211.updateAccessories(level, self);
+            if (gear) EchoBindingSystem1211.commitMenuContents(level, self);
         }
         carriedItem.set(other.isEmpty() ? ItemStack.EMPTY : other.copy());
         player.playSound(SoundEvents.BUNDLE_INSERT, 0.8F, 1.0F);
@@ -303,6 +311,8 @@ public final class EchoSummonerItem1211 extends Item {
             return stored.isEmpty() || ItemStack.isSameItemSameComponents(stored, other)
                     && stored.getCount() < stored.getMaxStackSize();
         }
+        int gear = EchoGear1211.slot(other);
+        if (gear >= 0) return contents.getItem(gear).isEmpty();
         return other.getItem() instanceof EchoRelicItem1211 && contents.getItem(RELIC_SLOT).isEmpty();
     }
 
@@ -329,6 +339,12 @@ public final class EchoSummonerItem1211 extends Item {
         } else if (other.getItem() instanceof EchoRelicItem1211 && contents.getItem(RELIC_SLOT).isEmpty()) {
             inserted = 1;
             contents.setItem(RELIC_SLOT, other.copyWithCount(1));
+        } else {
+            int gear = EchoGear1211.slot(other);
+            if (gear >= 0 && contents.getItem(gear).isEmpty()) {
+                contents.setItem(gear, other.copyWithCount(1));
+                inserted = 1;
+            }
         }
         if (inserted <= 0) return false;
         other.shrink(inserted);
@@ -343,7 +359,7 @@ public final class EchoSummonerItem1211 extends Item {
     public static boolean isDirectInsertionCandidate(ItemStack carried) {
         return SummonerFuel1211.isFuel(carried)
                 || EchoSummonerAccessory1211.isAccessory(carried)
-                || carried.getItem() instanceof EchoRelicItem1211;
+                || carried.getItem() instanceof EchoRelicItem1211 || EchoGear1211.slot(carried) >= 0;
     }
 
     public static boolean insertIntoInternalSlotForCreative(ItemStack summoner, ItemStack carried) {
@@ -372,6 +388,34 @@ public final class EchoSummonerItem1211 extends Item {
             contents.setItem(slot, accessory.isEmpty() ? ItemStack.EMPTY : accessory.copyWithCount(1));
         }
         saveContents(stack, contents);
+    }
+
+    public static List<ItemStack> gearStacks(ItemStack stack) {
+        // Reject inflated stack counts in external/creative components before binding is initialized.
+        return contents(stack).getItems().subList(EchoGear1211.START, EchoGear1211.END).stream()
+                .map(item -> item.isEmpty() ? ItemStack.EMPTY : item.copyWithCount(1)).toList();
+    }
+
+    public static int gearLook(ItemStack stack) {
+        var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return net.minecraft.util.Mth.clamp(tag.getInt("EchoGearLook"), 0, 2);
+    }
+
+    public static void mirrorGear(ItemStack stack, List<ItemStack> gear, int look) {
+        var current = contents(stack);
+        boolean changed = false;
+        for (int i = 0; i < EchoGear1211.SLOTS.length; i++) {
+            int slot = EchoGear1211.START + i;
+            if (!ItemStack.matches(current.getItem(slot), gear.get(i))) {
+                current.setItem(slot, gear.get(i).copy());
+                changed = true;
+            }
+        }
+        if (changed) saveContents(stack, current);
+        if (gearLook(stack) != look) CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            if (look == 0) tag.remove("EchoGearLook");
+            else tag.putInt("EchoGearLook", look);
+        });
     }
 
     public static UUID getOrCreateSummonerId(ItemStack stack) {

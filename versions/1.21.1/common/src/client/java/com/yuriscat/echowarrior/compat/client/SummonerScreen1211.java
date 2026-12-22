@@ -3,6 +3,7 @@ package com.yuriscat.echowarrior.compat.client;
 import com.yuriscat.echowarrior.compat.EchoHeroType1211;
 import com.yuriscat.echowarrior.compat.ModContent1211;
 import com.yuriscat.echowarrior.compat.item.EchoBiomeAffinity1211;
+import com.yuriscat.echowarrior.compat.item.EchoRelicState1211;
 import com.yuriscat.echowarrior.compat.item.EchoTrait1211;
 import com.yuriscat.echowarrior.compat.item.SummonerFuel1211;
 import com.yuriscat.echowarrior.compat.menu.SummonerMenu1211;
@@ -24,7 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMenu1211> {
-    private static final int IMAGE_WIDTH = 241;
+    private static final int IMAGE_WIDTH = 241 + LegacyGearPanel.WIDTH;
     private static final int IMAGE_HEIGHT = 201;
     private static final int SUMMON_BUTTON_X = 178;
     private static final int SUMMON_BUTTON_Y = 143;
@@ -41,7 +42,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
     private static final int[] ATTRIBUTE_ICON_X = {61, 134, 61, 116, 61, 116, 61, 116};
     private static final int[] ATTRIBUTE_ICON_Y = {19, 19, 32, 32, 45, 45, 58, 58};
 
-    private static final ResourceLocation BACKGROUND = icon("summoner_screen.png");
+    private static final ResourceLocation BACKGROUND = icon("gear/screen.png");
     private static final ResourceLocation MODE_DEFAULT = icon("widgets/mode_default.png");
     private static final ResourceLocation MODE_HOVER = icon("widgets/mode_hover.png");
     private static final ResourceLocation MODE_PRESSED = icon("widgets/mode_pressed.png");
@@ -106,6 +107,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
             {3, 2, 2, 3}, {0, 0, 0, 0, 0}
     };
 
+    private final LegacyGearPanel gear;
     private LivingEntity previewEntity;
     private int previewHero = -1;
     private int lastFuel = -1;
@@ -119,6 +121,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
 
     public SummonerScreen1211(SummonerMenu1211 menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        this.gear = new LegacyGearPanel(menu, menu::gearPercent);
         this.imageWidth = IMAGE_WIDTH;
         this.imageHeight = IMAGE_HEIGHT;
         this.titleLabelX = -1000;
@@ -126,6 +129,9 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
         this.inventoryLabelX = -1000;
         this.inventoryLabelY = -1000;
     }
+
+    private int contentLeft() { return this.leftPos + LegacyGearPanel.WIDTH; }
+    private boolean archer() { return heroType() == EchoHeroType1211.EGYPTIAN_ARCHER; }
 
     private static ResourceLocation icon(String path) {
         return ModContent1211.id("textures/gui/summoner/" + path);
@@ -180,20 +186,19 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
         int hero = this.menu.heroType();
         if (this.previewEntity != null && this.previewHero == hero) return;
         this.previewHero = hero;
-        this.previewEntity = switch (heroType()) {
-            case ROMAN_LEGIONARY -> ModContent1211.ROMAN_LEGIONARY_ECHO.create(this.minecraft.level);
-            case AZTEC_WARRIOR -> ModContent1211.AZTEC_WARRIOR_ECHO.create(this.minecraft.level);
-            case EGYPTIAN_ARCHER -> ModContent1211.EGYPTIAN_ARCHER_ECHO.create(this.minecraft.level);
-            case GUANDAO_WARRIOR -> ModContent1211.GUANDAO_WARRIOR_ECHO.create(this.minecraft.level);
-            case JAPANESE_SAMURAI -> ModContent1211.JAPANESE_SAMURAI_ECHO.create(this.minecraft.level);
-            case VIKING_BERSERKER -> ModContent1211.VIKING_BERSERKER_ECHO.create(this.minecraft.level);
-        };
+        this.previewEntity = LegacyGearPlatform.preview(heroType(), this.minecraft.level);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
+        gear.drawWarning(graphics, leftPos, topPos);
         renderFeedbackToast(graphics);
+        var hint = gear.tooltip(mouseX - leftPos, mouseY - topPos, menu.relicLevel() > 0, archer(), menu.gearLook());
+        if (!hint.isEmpty()) {
+            graphics.renderTooltip(this.font, EchoSkillTooltips1211.wrap(this.font, hint, this.width), mouseX, mouseY);
+            return;
+        }
         renderControlTooltip(graphics, mouseX, mouseY);
         this.renderTooltip(graphics, mouseX, mouseY);
     }
@@ -201,7 +206,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
     private void renderFeedbackToast(GuiGraphics graphics) {
         Component message = feedbackText();
         if (message == null) return;
-        int left = this.leftPos + 178;
+        int left = contentLeft() + 178;
         int top = this.topPos + 4;
         int width = 63;
         boolean error = this.feedbackCode == SummonerMenu1211.ACTION_NO_RELIC
@@ -210,6 +215,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
                 || this.feedbackCode == SummonerMenu1211.ACTION_NOT_ENOUGH_FUEL
                 || this.feedbackCode == SummonerMenu1211.ACTION_NO_SAFE_POSITION
                 || this.feedbackCode == SummonerMenu1211.ACTION_LIMIT_REACHED
+                || this.feedbackCode == SummonerMenu1211.ACTION_RESPAWN_WAIT
                 || this.feedbackCode == SummonerMenu1211.ACTION_STALE_STATE;
         List<FormattedCharSequence> lines = this.font.split(message, width - 12);
         int visibleLines = Math.min(lines.size(), 6);
@@ -243,6 +249,8 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
                     "gui.echo_warrior.summoner.feedback.mode_changed");
             case SummonerMenu1211.ACTION_SKILL_CHANGED -> Component.translatable(
                     "gui.echo_warrior.summoner.feedback.skill_changed");
+            case SummonerMenu1211.ACTION_RESPAWN_WAIT -> this.menu.respawnWait() <= 0 ? null
+                    : Component.translatable("message.echo_warrior.tuner.respawn_wait", this.menu.respawnWait());
             case SummonerMenu1211.ACTION_LIMIT_REACHED -> Component.translatable(
                     "gui.echo_warrior.summoner.feedback.limit_reached");
             case SummonerMenu1211.ACTION_STALE_STATE -> Component.translatable(
@@ -257,11 +265,14 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
                 IMAGE_WIDTH, IMAGE_HEIGHT, IMAGE_WIDTH, IMAGE_HEIGHT);
         boolean active = this.menu.relicLevel() > 0;
         if (active && this.previewEntity != null) {
+            gear.syncPreview(this.previewEntity, menu.gearLook(), archer());
             if (previewEntity instanceof com.yuriscat.echowarrior.compat.entity.VikingBerserkerEchoEntity1211 viking) viking.setPreviewEnraged(menu.vikingEnraged());
             InventoryScreen.renderEntityInInventoryFollowsMouse(graphics,
-                    this.leftPos + 8, this.topPos + 20, this.leftPos + 57, this.topPos + 90,
+                    contentLeft() + 8, this.topPos + 20, contentLeft() + 57, this.topPos + 90,
                     25, 0.0625F, mouseX, mouseY, this.previewEntity);
         }
+        gear.draw(graphics, leftPos, topPos, mouseX, mouseY, active, archer(), menu.gearLook(),
+                active ? EchoRelicState1211.relicId(menu.relicStackForProgress()) : "");
         renderAttributes(graphics, active);
         renderSkills(graphics, active);
         renderTraits(graphics, active);
@@ -273,17 +284,17 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
         renderParticles(graphics, this.fuelParticles, partialTick);
         renderParticles(graphics, this.buttonParticles, partialTick);
         if (this.menu.getSlot(SummonerMenu1211.FUEL_SLOT).getItem().isEmpty()) {
-            graphics.blit(FUEL_HINT, this.leftPos + 179, this.topPos + 172, 0.0F, 0.0F, 16, 16, 16, 16);
+            graphics.blit(FUEL_HINT, contentLeft() + 179, this.topPos + 172, 0.0F, 0.0F, 16, 16, 16, 16);
         }
         if (this.menu.getSlot(SummonerMenu1211.RELIC_SLOT).getItem().isEmpty()) {
-            graphics.blit(RELIC_HINT, this.leftPos + 217, this.topPos + 172, 0.0F, 0.0F, 16, 16, 16, 16);
+            graphics.blit(RELIC_HINT, contentLeft() + 217, this.topPos + 172, 0.0F, 0.0F, 16, 16, 16, 16);
         }
     }
 
     private void renderAttributes(GuiGraphics graphics, boolean active) {
         if (!active) return;
         for (int index = 0; index < ATTRIBUTE_ICONS.length; index++) {
-            graphics.blit(ATTRIBUTE_ICONS[index], this.leftPos + ATTRIBUTE_ICON_X[index],
+            graphics.blit(ATTRIBUTE_ICONS[index], contentLeft() + ATTRIBUTE_ICON_X[index],
                     this.topPos + ATTRIBUTE_ICON_Y[index], 0.0F, 0.0F, 11, 11, 11, 11);
         }
     }
@@ -297,7 +308,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
         }
         int count = active ? Math.min(this.menu.skillCount(), icons.length) : 0;
         for (int index = 0; index < 5; index++) {
-            int frameX = this.leftPos + SKILL_X + index * SKILL_STEP;
+            int frameX = contentLeft() + SKILL_X + index * SKILL_STEP;
             int frameY = this.topPos + SKILL_Y;
             ResourceLocation frame = active && index < count ? SKILL_OCCUPIED : SKILL_EMPTY;
             graphics.blit(frame, frameX, frameY, 0.0F, 0.0F, 20, 20, 20, 20);
@@ -306,7 +317,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
 
         EchoHeroType1211 hero = heroType();
         for (int index = 0; index < count; index++) {
-            int iconX = this.leftPos + SKILL_X + 2 + index * SKILL_STEP;
+            int iconX = contentLeft() + SKILL_X + 2 + index * SKILL_STEP;
             int iconY = this.topPos + SKILL_Y + 2;
             graphics.blit(icons[index], iconX, iconY, 0.0F, 0.0F, 16, 16, 16, 16);
             boolean chargeSkill = hero == EchoHeroType1211.ROMAN_LEGIONARY && index == 2
@@ -376,7 +387,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
         int displayed = 0;
         for (EchoTrait1211 trait : EchoTrait1211.values()) {
             if ((this.menu.traitMask() & trait.mask()) == 0) continue;
-            int x = this.leftPos + 157 - (count - 1 - displayed) * 11;
+            int x = contentLeft() + 157 - (count - 1 - displayed) * 11;
             blitScaled16(graphics, traitIcon(trait), x, this.topPos + 6, 11);
             displayed++;
         }
@@ -392,7 +403,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
     private void renderModeRow(GuiGraphics graphics, ResourceLocation[] icons, int yOffset, int selected,
                                boolean active, int mouseX, int mouseY) {
         for (int index = 0; index < icons.length; index++) {
-            int x = this.leftPos + MODE_X + index * 19;
+            int x = contentLeft() + MODE_X + index * 19;
             int y = this.topPos + yOffset;
             ResourceLocation frame = active && index == selected ? MODE_PRESSED
                     : active && inside(mouseX, mouseY, x, y, MODE_SIZE, MODE_SIZE) ? MODE_HOVER : MODE_DEFAULT;
@@ -402,7 +413,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
     }
 
     private void renderSummonButton(GuiGraphics graphics, boolean active, int mouseX, int mouseY) {
-        int x = this.leftPos + SUMMON_BUTTON_X;
+        int x = contentLeft() + SUMMON_BUTTON_X;
         int y = this.topPos + SUMMON_BUTTON_Y;
         ResourceLocation texture = active && inside(mouseX, mouseY, x, y,
                 SUMMON_BUTTON_WIDTH, SUMMON_BUTTON_HEIGHT) ? SUMMON_HOVER : SUMMON_DEFAULT;
@@ -411,24 +422,24 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
     }
 
     private void renderProgressBars(GuiGraphics graphics, boolean active) {
-        graphics.blit(EXPERIENCE_BACKGROUND, this.leftPos + 8, this.topPos + 114,
+        graphics.blit(EXPERIENCE_BACKGROUND, contentLeft() + 8, this.topPos + 114,
                 0.0F, 0.0F, 160, 2, 160, 2);
-        if (active && this.menu.relicExperienceNeeded() > 0) {
-            int width = Math.max(0, Math.min(160,
-                    Math.round(this.menu.relicExperience() * 160.0F / this.menu.relicExperienceNeeded())));
-            if (width > 0) graphics.blit(EXPERIENCE_FILL, this.leftPos + 8, this.topPos + 114,
+        if (active) {
+            int width = SummonerMenu1211.experienceBarWidth(this.menu.relicLevel(), this.menu.relicExperience(),
+                    this.menu.relicExperienceNeeded());
+            if (width > 0) graphics.blit(EXPERIENCE_FILL, contentLeft() + 8, this.topPos + 114,
                     0.0F, 0.0F, width, 2, 160, 2);
         }
         int fuelWidth = Math.max(0, Math.min(54,
-                Math.round(this.menu.fuelAmount() * 54.0F / SummonerFuel1211.CAPACITY)));
+                Math.round(this.menu.fuelAmount() * 54.0F / SummonerFuel1211.capacity())));
         if (fuelWidth > 0) {
-            graphics.blit(FUEL_FILL, this.leftPos + 179, this.topPos + 165,
+            graphics.blit(FUEL_FILL, contentLeft() + 179, this.topPos + 165,
                     0.0F, 0.0F, fuelWidth, 3, 54, 3);
             long time = this.minecraft == null || this.minecraft.level == null ? 0L : this.minecraft.level.getGameTime();
             for (int index = 0; index < 8; index++) {
                 int px = Math.floorMod(index * 7 + (int)(time / (3 + index % 3)), 54);
-                if (px < fuelWidth) graphics.fill(this.leftPos + 179 + px, this.topPos + 165 + index % 3,
-                        this.leftPos + 180 + px, this.topPos + 166 + index % 3,
+                if (px < fuelWidth) graphics.fill(contentLeft() + 179 + px, this.topPos + 165 + index % 3,
+                        contentLeft() + 180 + px, this.topPos + 166 + index % 3,
                         index % 2 == 0 ? 0xFF91FFFF : 0xFF57CBCD);
             }
         }
@@ -442,7 +453,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
             double y = particle.startY + (particle.endY - particle.startY) * eased
                     - Math.sin(progress * Math.PI) * particle.arc;
             int alpha = Math.max(0, Math.min(255, (int)Math.round(255.0 * (1.0 - progress))));
-            int px = this.leftPos + (int)Math.round(x);
+            int px = contentLeft() + (int)Math.round(x);
             int py = this.topPos + (int)Math.round(y);
             graphics.fill(px, py, px + particle.size, py + particle.size,
                     alpha << 24 | particle.color & 0xFFFFFF);
@@ -460,7 +471,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
         for (int index = 0; index < 8; index++) {
             double slotX = 187 + random.nextInt(7) - 3;
             double slotY = 180 + random.nextInt(7) - 3;
-            double barX = 179 + Math.max(1, Math.round(this.menu.fuelAmount() * 53.0F / SummonerFuel1211.CAPACITY));
+            double barX = 179 + Math.min(53, Math.max(1, Math.round(this.menu.fuelAmount() * 53.0F / SummonerFuel1211.capacity())));
             double barY = 166;
             int color = soul ? (index % 2 == 0 ? 0x77D6CE : 0xB7F4E9)
                     : (index % 2 == 0 ? 0x8B4A42 : 0xB66A55);
@@ -491,23 +502,35 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(LegacyGearPanel.WIDTH, 0, 0);
         boolean active = this.menu.relicLevel() > 0;
         Component heroName = active ? Component.translatable(heroType().translationKey())
                 : Component.translatable("gui.echo_warrior.summoner.hero.none");
         drawFittedText(graphics, heroName, 8, 7, 115, 0xFFFFFF, true);
         if (active) {
-            graphics.drawString(this.font,
-                    this.menu.spiritHealth() + "/" + this.menu.spiritMaximumHealth(),
-                    72, 21, attributeColor(this.menu.accessoryMaximumHealthChange()), true);
-            graphics.drawString(this.font, Integer.toString(this.menu.relicLevel()), 145, 21, 0xFFFFFF, true);
-            graphics.drawString(this.font, formatTenths(this.menu.spiritAttackDamage()), 72, 34, 0xFFFFFF, true);
-            graphics.drawString(this.font, this.menu.spiritAttackSpeed() + "%", 127, 34, 0xFFFFFF, true);
-            graphics.drawString(this.font, formatTenths(this.menu.spiritArmor()), 72, 47,
-                    attributeColor(this.menu.accessoryArmorChange()), true);
-            graphics.drawString(this.font, this.menu.spiritMovement() + "%", 127, 47,
-                    attributeColor(this.menu.accessoryMovementChange()), true);
-            graphics.drawString(this.font, Integer.toString(this.menu.spiritAlertRange()), 72, 60,
-                    attributeColor(this.menu.accessoryAlertRangeChange()), true);
+            // Compare the same rounded units as the server. Legacy health is whole points, damage and armor are tenths.
+            ItemStack relic = menu.relicStackForProgress();
+            long baseHealth = Math.round(EchoRelicState1211.maximumHealth(relic));
+            long baseDamage = Math.round(EchoRelicState1211.attackDamage(relic) * 10);
+            long baseArmor = Math.round(EchoRelicState1211.armor(relic) * 10);
+            int baseSpeed = Math.round(2000F / EchoRelicState1211.attackIntervalTicks(relic));
+            int baseMovement = EchoRelicState1211.movementPercent(relic);
+            boolean waiting = menu.activityMode() == EchoRelicState1211.ActivityMode.WAIT.ordinal();
+            long baseRange = Math.round(Math.min(heroType().baseSight(), waiting ? 8.0 : 32.0));
+            drawFittedText(graphics, Component.literal(menu.spiritHealth() + "/" + menu.spiritMaximumHealth()),
+                    72, 21, 62, attributeColor(menu.spiritMaximumHealth() - baseHealth), true);
+            drawFittedText(graphics, Component.literal(Integer.toString(menu.relicLevel())), 145, 21, 27, 0xFFFFFF, true);
+            drawFittedText(graphics, Component.literal(formatTenths(menu.spiritAttackDamage())), 72, 34, 41,
+                    attributeColor(menu.spiritAttackDamage() - baseDamage), true);
+            drawFittedText(graphics, Component.literal(menu.spiritAttackSpeed() + "%"), 127, 34, 45,
+                    attributeColor(menu.spiritAttackSpeed() - baseSpeed), true);
+            drawFittedText(graphics, Component.literal(formatTenths(menu.spiritArmor())), 72, 47, 41,
+                    attributeColor(menu.spiritArmor() - baseArmor), true);
+            drawFittedText(graphics, Component.literal(menu.spiritMovement() + "%"), 127, 47, 45,
+                    attributeColor(menu.spiritMovement() - baseMovement), true);
+            graphics.drawString(this.font, Integer.toString(menu.spiritAlertRange()), 72, 60,
+                    attributeColor(menu.spiritAlertRange() - baseRange), true);
             graphics.drawString(this.font, this.menu.summonCostPercent() + "%", 127, 60, 0xFFFFFF, true);
         }
         drawFittedText(graphics, Component.translatable("gui.echo_warrior.summoner.section.assist"),
@@ -522,6 +545,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
                         ? "gui.echo_warrior.summoner.button.dismiss"
                         : "gui.echo_warrior.summoner.button.summon");
         drawCenteredFittedText(graphics, label, 206, 148, SUMMON_BUTTON_WIDTH - 8, 0xE0E0E0);
+        graphics.pose().popPose();
     }
 
     private void drawFittedText(GuiGraphics graphics, Component text, int x, int y,
@@ -563,7 +587,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
         for (EchoTrait1211 trait : EchoTrait1211.values()) {
             if ((this.menu.traitMask() & trait.mask()) == 0) continue;
             int x = 157 - (count - 1 - displayed) * 11;
-            if (this.isHovering(x, 6, 11, 11, mouseX, mouseY)) {
+            if (this.isHovering(LegacyGearPanel.WIDTH + x, 6, 11, 11, mouseX, mouseY)) {
                 Component name = Component.translatable(trait.nameTranslationKey());
                 if (trait == EchoTrait1211.BIOME_AFFINITY) {
                     name = Component.translatable(EchoBiomeAffinity1211.byOrdinal(
@@ -578,19 +602,19 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
             displayed++;
         }
         for (int index = 0; index < 3; index++) {
-            if (this.isHovering(MODE_X + index * 19, ACTIVITY_Y, MODE_SIZE, MODE_SIZE, mouseX, mouseY)) {
+            if (this.isHovering(LegacyGearPanel.WIDTH + MODE_X + index * 19, ACTIVITY_Y, MODE_SIZE, MODE_SIZE, mouseX, mouseY)) {
                 renderModeTooltip(graphics, mouseX, mouseY,
                         "gui.echo_warrior.summoner.activity." + ACTIVITY_KEYS[index],
                         index == this.menu.activityMode());
                 return;
             }
-            if (this.isHovering(MODE_X + index * 19, ALERT_Y, MODE_SIZE, MODE_SIZE, mouseX, mouseY)) {
+            if (this.isHovering(LegacyGearPanel.WIDTH + MODE_X + index * 19, ALERT_Y, MODE_SIZE, MODE_SIZE, mouseX, mouseY)) {
                 renderModeTooltip(graphics, mouseX, mouseY,
                         "gui.echo_warrior.summoner.alert." + ALERT_KEYS[index],
                         index == this.menu.alertMode());
                 return;
             }
-            if (this.isHovering(MODE_X + index * 19, ASSIST_Y, MODE_SIZE, MODE_SIZE, mouseX, mouseY)) {
+            if (this.isHovering(LegacyGearPanel.WIDTH + MODE_X + index * 19, ASSIST_Y, MODE_SIZE, MODE_SIZE, mouseX, mouseY)) {
                 renderModeTooltip(graphics, mouseX, mouseY,
                         "gui.echo_warrior.summoner.assist." + ASSIST_KEYS[index],
                         index == this.menu.assistMode());
@@ -598,12 +622,12 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
             }
         }
         for (int index = 0; index < this.menu.skillCount(); index++) {
-            if (this.isHovering(SKILL_X + index * SKILL_STEP, SKILL_Y, 20, 20, mouseX, mouseY)) {
+            if (this.isHovering(LegacyGearPanel.WIDTH + SKILL_X + index * SKILL_STEP, SKILL_Y, 20, 20, mouseX, mouseY)) {
                 renderSkillTooltip(graphics, mouseX, mouseY, index);
                 return;
             }
         }
-        if (this.isHovering(7, 113, 162, 4, mouseX, mouseY)) {
+        if (this.isHovering(LegacyGearPanel.WIDTH + 7, 113, 162, 4, mouseX, mouseY)) {
             List<Component> lines = new ArrayList<>();
             lines.add(Component.translatable("gui.echo_warrior.summoner.experience.title")
                     .withStyle(ChatFormatting.GOLD));
@@ -621,31 +645,30 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
             graphics.renderTooltip(this.font, EchoSkillTooltips1211.wrap(this.font, lines, this.width), mouseX, mouseY);
             return;
         }
-        if (this.isHovering(179, 164, 54, 5, mouseX, mouseY)) {
-            int summonCost = Math.max(1, (int)Math.ceil(
-                    SummonerFuel1211.SUMMON_COST * this.menu.summonCostPercent() / 100.0));
-            double healCost = 2.0 * this.menu.summonCostPercent() / 100.0;
+        if (this.isHovering(LegacyGearPanel.WIDTH + 179, 164, 54, 5, mouseX, mouseY)) {
+            int summonCost = SummonerFuel1211.summonCost(this.menu.summonCostPercent());
+            double healCost = SummonerFuel1211.healCost(this.menu.summonCostPercent());
             graphics.renderComponentTooltip(this.font, List.of(
                     Component.translatable("gui.echo_warrior.summoner.fuel.title").withStyle(ChatFormatting.GOLD),
-                    Component.literal(this.menu.fuelAmount() + "/" + SummonerFuel1211.CAPACITY)
+                    Component.literal(this.menu.fuelAmount() + "/" + SummonerFuel1211.capacity())
                             .withStyle(ChatFormatting.GRAY),
                     Component.translatable("gui.echo_warrior.summoner.fuel.summon_cost", summonCost)
                             .withStyle(ChatFormatting.GRAY),
                     Component.translatable("gui.echo_warrior.summoner.fuel.heal_cost",
-                            String.format(java.util.Locale.ROOT, "%.1f", healCost)).withStyle(ChatFormatting.GRAY),
+                            java.math.BigDecimal.valueOf(healCost).setScale(6, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()).withStyle(ChatFormatting.GRAY),
                     Component.translatable("gui.echo_warrior.summoner.fuel.summons",
-                            this.menu.fuelAmount() / summonCost).withStyle(ChatFormatting.GRAY)
+                            summonCost == 0 ? "∞" : this.menu.fuelAmount() / summonCost).withStyle(ChatFormatting.GRAY)
             ), mouseX, mouseY);
             return;
         }
         if (this.menu.getSlot(SummonerMenu1211.FUEL_SLOT).getItem().isEmpty()
-                && this.isHovering(179, 172, 16, 16, mouseX, mouseY)) {
+                && this.isHovering(LegacyGearPanel.WIDTH + 179, 172, 16, 16, mouseX, mouseY)) {
             graphics.renderComponentTooltip(this.font, List.of(
                     Component.translatable("gui.echo_warrior.summoner.fuel_input.title")
                             .withStyle(ChatFormatting.GOLD),
-                    Component.translatable("gui.echo_warrior.summoner.fuel_input.rotten_flesh")
+                    Component.translatable("gui.echo_warrior.summoner.fuel_input.rotten_flesh_value", com.yuriscat.echowarrior.config.TunerConfig.integer("fleshFuel"))
                             .withStyle(ChatFormatting.GRAY),
-                    Component.translatable("gui.echo_warrior.summoner.fuel_input.soul")
+                    Component.translatable("gui.echo_warrior.summoner.fuel_input.soul_value", com.yuriscat.echowarrior.config.TunerConfig.integer("soulFuel"))
                             .withStyle(ChatFormatting.GRAY),
                     Component.translatable("gui.echo_warrior.summoner.fuel_input.full")
                             .withStyle(ChatFormatting.DARK_GRAY)
@@ -667,7 +690,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
                 return;
             }
         }
-        if (this.isHovering(SUMMON_BUTTON_X, SUMMON_BUTTON_Y,
+        if (this.isHovering(LegacyGearPanel.WIDTH + SUMMON_BUTTON_X, SUMMON_BUTTON_Y,
                 SUMMON_BUTTON_WIDTH, SUMMON_BUTTON_HEIGHT, mouseX, mouseY)) {
             String titleKey = this.menu.spiritPresent()
                     ? "gui.echo_warrior.summoner.button.dismiss"
@@ -721,7 +744,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
         };
         for (int index = 0; index < boxes.length; index++) {
             int[] box = boxes[index];
-            if (!this.isHovering(box[0], box[1], box[2], box[3], mouseX, mouseY)) continue;
+            if (!this.isHovering(LegacyGearPanel.WIDTH + box[0], box[1], box[2], box[3], mouseX, mouseY)) continue;
             graphics.renderTooltip(this.font, descriptions[index], mouseX, mouseY);
             return true;
         }
@@ -781,29 +804,33 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && menu.relicLevel() > 0 && LegacyGearPanel.overLook(mouseX - leftPos, mouseY - topPos)) {
+            sendButton(SummonerMenu1211.BUTTON_LOOK);
+            return true;
+        }
         if (button == 0 && this.menu.relicLevel() > 0) {
             for (int index = 0; index < 3; index++) {
-                if (this.isHovering(MODE_X + index * 19, ACTIVITY_Y, MODE_SIZE, MODE_SIZE, mouseX, mouseY)) {
+                if (this.isHovering(LegacyGearPanel.WIDTH + MODE_X + index * 19, ACTIVITY_Y, MODE_SIZE, MODE_SIZE, mouseX, mouseY)) {
                     sendButton(SummonerMenu1211.BUTTON_ACTIVITY_START + index);
                     return true;
                 }
-                if (this.isHovering(MODE_X + index * 19, ALERT_Y, MODE_SIZE, MODE_SIZE, mouseX, mouseY)) {
+                if (this.isHovering(LegacyGearPanel.WIDTH + MODE_X + index * 19, ALERT_Y, MODE_SIZE, MODE_SIZE, mouseX, mouseY)) {
                     sendButton(SummonerMenu1211.BUTTON_ALERT_START + index);
                     return true;
                 }
-            if (this.isHovering(MODE_X + index * 19, ASSIST_Y, MODE_SIZE, MODE_SIZE, mouseX, mouseY)) {
+            if (this.isHovering(LegacyGearPanel.WIDTH + MODE_X + index * 19, ASSIST_Y, MODE_SIZE, MODE_SIZE, mouseX, mouseY)) {
                     sendButton(SummonerMenu1211.BUTTON_ASSIST_START + index);
                     return true;
                 }
             }
             for (int index = 0; index < this.menu.skillCount(); index++) {
-                if (this.isHovering(SKILL_X + index * SKILL_STEP, SKILL_Y, 20, 20, mouseX, mouseY)) {
+                if (this.isHovering(LegacyGearPanel.WIDTH + SKILL_X + index * SKILL_STEP, SKILL_Y, 20, 20, mouseX, mouseY)) {
                     sendButton(SummonerMenu1211.BUTTON_SKILL_START + index);
                     return true;
                 }
             }
         }
-        if (button == 0 && this.isHovering(SUMMON_BUTTON_X, SUMMON_BUTTON_Y,
+        if (button == 0 && this.isHovering(LegacyGearPanel.WIDTH + SUMMON_BUTTON_X, SUMMON_BUTTON_Y,
                 SUMMON_BUTTON_WIDTH, SUMMON_BUTTON_HEIGHT, mouseX, mouseY)) {
             sendButton(SummonerMenu1211.BUTTON_SUMMON_OR_DISMISS);
             return true;
@@ -826,7 +853,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
         return change > 1.0E-6 ? 0x55FF55 : change < -1.0E-6 ? 0xFF5555 : 0xFFFFFF;
     }
 
-    private static String formatTenths(int value) {
+    private static String formatTenths(long value) {
         return String.format(java.util.Locale.ROOT, "%.1f", value / 10.0);
     }
 

@@ -2,6 +2,10 @@ package com.yuriscat.echowarrior.compat.forge;
 
 import com.yuriscat.echowarrior.compat.EchoWarrior1201;
 import com.yuriscat.echowarrior.compat.network.EchoNetwork1201;
+import com.yuriscat.echowarrior.client.tuner.EchoTunerScreen;
+import com.yuriscat.echowarrior.client.tuner.TunerClient;
+import com.yuriscat.echowarrior.config.TunerConfig;
+import com.yuriscat.echowarrior.platform.PlatformServices;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -28,11 +32,17 @@ public final class EchoClient1201Forge {
         event.registerEntityRenderer(com.yuriscat.echowarrior.compat.ModContent1201.EGYPTIAN_ARCHER_ARROW, com.yuriscat.echowarrior.compat.client.EgyptianArcherArrowRenderer1201::new);
     }
     @SubscribeEvent public static void initialize(FMLClientSetupEvent event) {
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut logout) -> com.yuriscat.echowarrior.compat.item.EchoProgressionConfig1201.resetConnection());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut logout) -> TunerConfig.disconnect());
         // ForgeGui overrides Gui.render without calling super: a vanilla render Mixin never runs here.
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(EchoClient1201Forge::renderHud);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(PetFeedbackOverlay1201Forge::render);
         event.enqueueWork(() -> {
+            PlatformServices.installClient(request -> {
+                if (net.minecraft.client.Minecraft.getInstance().getConnection() == null) return false;
+                EchoNetworking1201Forge.CHANNEL.sendToServer(request);
+                return true;
+            }, EchoTunerScreen::receive);
+            TunerClient.initialize();
             com.yuriscat.echowarrior.compat.client.EchoCompassClientProperties1201.register(net.minecraft.client.renderer.item.ItemProperties::register);
             com.yuriscat.echowarrior.compat.client.SummonerRelicIconProperty1201.register(net.minecraft.client.renderer.item.ItemProperties::register);
             net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(

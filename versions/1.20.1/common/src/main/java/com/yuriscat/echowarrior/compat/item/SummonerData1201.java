@@ -20,8 +20,8 @@ public final class SummonerData1201 {
     public static final int ACCESSORY_SLOTS = 6;
     public static final int FUEL_SLOT = 6;
     public static final int RELIC_SLOT = 7;
-    public static final int SLOT_COUNT = 8;
-    public static final int FUEL_CAPACITY = 1000;
+    public static final int SLOT_COUNT = EchoGear1201.END;
+    private static final int FUEL_CAPACITY = SummonerFuel1201.STORAGE_MAX;
     public static final String CONTENTS_KEY = "EchoWarriorContents";
     private static final String ID_KEY = "EchoWarriorSummonerId";
     private static final String SPIRIT_KEY = "EchoWarriorSpiritId";
@@ -74,6 +74,11 @@ public final class SummonerData1201 {
         return tag == null ? 0 : Math.max(0, tag.getLong(REVISION_KEY));
     }
 
+    public static int gearLook(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag == null ? 0 : net.minecraft.util.Mth.clamp(tag.getInt("EchoGearLook"), 0, 2);
+    }
+
     public static int fuel(ItemStack stack) {
         CompoundTag tag = stack.getTag();
         return tag == null ? 0 : Math.max(0, Math.min(FUEL_CAPACITY, tag.getInt(FUEL_KEY)));
@@ -81,7 +86,7 @@ public final class SummonerData1201 {
 
     public static void setFuel(ItemStack stack, int amount) {
         requireSummoner(stack);
-        int normalized = Math.max(0, Math.min(FUEL_CAPACITY, amount));
+        int normalized = Math.max(0, Math.min(Math.max(fuel(stack), SummonerFuel1201.capacity()), amount));
         if (fuel(stack) == normalized) return;
         CompoundTag tag = copyTag(stack);
         tag.putInt(FUEL_KEY, normalized);
@@ -110,7 +115,7 @@ public final class SummonerData1201 {
         return result;
     }
 
-    /** Compare-and-set the entire eight-slot snapshot. Rejected requests do not mutate anything. */
+    /** Compare-and-set the entire slot snapshot. Rejected requests do not mutate anything. */
     public static boolean commitContents(ItemStack stack, long expectedRevision, List<ItemStack> slots) {
         requireSummoner(stack);
         if (expectedRevision != revision(stack)) return false;
@@ -125,7 +130,7 @@ public final class SummonerData1201 {
 
     /** Shared structural validation. Gameplay item eligibility is checked by the server menu. */
     public static ListTag serializeContents(List<ItemStack> slots) {
-        if (slots.size() != SLOT_COUNT) throw new IllegalArgumentException("Expected all eight summoner slots");
+        if (slots.size() != SLOT_COUNT) throw new IllegalArgumentException("Expected all summoner slots");
         ListTag entries = new ListTag();
         for (int slot = 0; slot < SLOT_COUNT; slot++) {
             ItemStack item = slots.get(slot);
@@ -143,7 +148,7 @@ public final class SummonerData1201 {
 
     /** Server-to-item mirror only. Never use a client packet as this method's authority. */
     public static void applyAuthority(ItemStack stack, UUID id, UUID spirit, int fuel,
-                                      long revision, List<ItemStack> slots) {
+                                      long revision, List<ItemStack> slots, int gearLook) {
         requireSummoner(stack);
         if (!id.equals(summonerId(stack))) throw new IllegalArgumentException("Summoner identity mismatch");
         if (revision < 0 || fuel < 0 || fuel > FUEL_CAPACITY) {
@@ -156,6 +161,8 @@ public final class SummonerData1201 {
         if (spirit == null) tag.remove(SPIRIT_KEY);
         else tag.putUUID(SPIRIT_KEY, spirit);
         tag.putInt(FUEL_KEY, fuel);
+        if (gearLook == 0) tag.remove("EchoGearLook");
+        else tag.putInt("EchoGearLook", gearLook);
         tag.putLong(REVISION_KEY, revision);
         // Mirror revisions come from SavedData, even if forged/stale NBT claims a larger value.
         if (!copyTag(stack).equals(tag)) stack.setTag(tag);

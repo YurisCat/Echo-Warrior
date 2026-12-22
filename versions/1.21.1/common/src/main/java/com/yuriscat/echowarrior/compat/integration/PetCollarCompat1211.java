@@ -169,6 +169,7 @@ public final class PetCollarCompat1211 {
         if (!(entity instanceof EchoWarriorEntity1211 echo)) return false;
         String item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         if (!item.equals("pet_home:deed_of_ownership") && !item.equals("domesticationinnovation:deed_of_ownership")
+                && !item.equals("pet_home:freedom_bell")
                 && !item.equals("pet_home:net") && !item.equals("pet_home:net_item")) return false;
         if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer && serverPlayer.connection != null)
             serverPlayer.displayClientMessage(Component.translatable("message.echo_warrior.pet_management_restricted"), true);
@@ -220,37 +221,39 @@ public final class PetCollarCompat1211 {
     }
 
     /** The third-party record is a display hint. Current world authority decides every action. */
-    public static boolean compassAction(net.minecraft.server.level.ServerPlayer player, Object record, boolean toPlayer) {
+    public static Boolean compassAction(net.minecraft.server.level.ServerPlayer player, Object record,
+                                        boolean toPlayer, boolean feedback) {
+        // null delegates ordinary pets to Pet Home. Its bulk recall counts only successful actions.
         try {
             String type = (String)record.getClass().getField("entityType").get(record);
-            if (!type.startsWith("echo_warrior:")) return false;
+            if (!type.startsWith("echo_warrior:")) return null;
             UUID id = (UUID)record.getClass().getField("petId").get(record);
             var binding = EchoBindingSavedData1211.get(player.server).bindings().stream()
                     .filter(b -> id.equals(petEntryId(b))).findFirst().orElse(null);
             if (binding == null || !player.getUUID().equals(binding.controllerId())
                     || !player.isAlive() || player.isSpectator()) {
-                compassUnavailable(player);
-                return true;
+                if (feedback) compassUnavailable(player);
+                return false;
             }
             if (toPlayer) {
                 var result = EchoExternalCompanion1211.summon(player, EchoExternalCompanion1211.entryId(binding));
-                if (!result.succeeded()) compassUnavailable(player);
-                return true;
+                if (!result.succeeded() && feedback) compassUnavailable(player);
+                return result.succeeded();
             }
             // Player-to-pet may use Pet Home's safe-position logic only for a current,
             // loaded generation. Stale records never force-load an obsolete incarnation.
             UUID current = binding.spiritId();
             if (!binding.active() || current == null || !current.toString().equals(
                     (String)record.getClass().getField("entityUuid").get(record))) {
-                compassUnavailable(player);
-                return true;
+                if (feedback) compassUnavailable(player);
+                return false;
             }
             for (var level : player.server.getAllLevels()) {
                 if (level.getEntity(current) instanceof EchoWarriorEntity1211 echo
-                        && echo.getBindingGeneration() == binding.generation()) return false;
+                        && echo.getBindingGeneration() == binding.generation()) return null;
             }
-            compassUnavailable(player);
-            return true;
+            if (feedback) compassUnavailable(player);
+            return false;
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Unsupported pet compass record", error);
         }
@@ -319,11 +322,14 @@ public final class PetCollarCompat1211 {
     public static boolean interceptRawPacket(Object message, Object context, String handlerType) {
         if (PACKET_PASSTHROUGH.get()) return false;
         try {
-            var property = message.getClass().getDeclaredField("propertyID");
-            property.setAccessible(true);
-            String id = (String)property.get(message);
-            if (!"PetHomeTagUpdate".equals(id) && !"CitadelTagUpdate".equals(id)
-                    && !"CitadelPatreonConfig".equals(id)) return false;
+            // In split Pet Home builds this is a dedicated tag packet, without a property discriminator.
+            if (!handlerType.equals("com.github.yzqdev.pethome.network.EntityDataTagUpdatePacket")) {
+                var property = message.getClass().getDeclaredField("propertyID");
+                property.setAccessible(true);
+                String id = (String)property.get(message);
+                if (!"PetHomeTagUpdate".equals(id) && !"CitadelTagUpdate".equals(id)
+                        && !"CitadelPatreonConfig".equals(id)) return false;
+            }
             Object actual = context instanceof java.util.function.Supplier<?> supplier ? supplier.get() : context;
             Object sender;
             if (actual instanceof net.minecraft.world.entity.player.Player) sender = actual;
@@ -416,7 +422,13 @@ public final class PetCollarCompat1211 {
             Class<?> data = Class.forName(storage, false, PetCollarCompat1211.class.getClassLoader());
             Method get = data.getDeclaredMethod("getCitadelTag", LivingEntity.class);
             Method put = data.getDeclaredMethod("setCitadelTag", LivingEntity.class, CompoundTag.class);
-            Method update = type.getDeclaredMethod("onUpdateEnchants", Map.class, LivingEntity.class);
+            Method update;
+            try { update = type.getDeclaredMethod("onUpdateEnchants", Map.class, LivingEntity.class); }
+            catch (NoSuchMethodException split) {
+                if (!id.equals("pet_home")) throw split;
+                update = Class.forName(type.getPackageName() + ".PetEnchantmentUtils", false, type.getClassLoader())
+                        .getDeclaredMethod("onUpdateEnchants", Map.class, LivingEntity.class);
+            }
             Method healingGet = type.getDeclaredMethod("getHealingAuraTime", LivingEntity.class);
             Method healingPut = type.getDeclaredMethod("setHealingAuraTime", LivingEntity.class, int.class);
             Method owner = type.getDeclaredMethod("getOwnerOf", net.minecraft.world.entity.Entity.class);

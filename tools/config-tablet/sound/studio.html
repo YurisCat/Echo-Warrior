@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>英灵回响 · 平板音效试听</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M1 13h4v6H1zM8 6h4v20H8zM15 1h5v30h-5zM23 9h4v14h-4zM30 12h4v8h-4z"/></svg>
+      <h1>平板音效试听</h1><span>英灵回响</span>
+    </div>
+    <div class="master">
+      <button id="mute" aria-label="静音" title="静音" aria-pressed="false"></button>
+      <input id="volume" type="range" min="0" max="100" step="1" value="75" aria-label="总音量">
+      <output for="volume" id="percent">75%</output>
+      <button id="info">素材与许可 <i data-icon="info"></i></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="tablet">
+    <div class="presets" role="group" aria-label="整套音色">
+      <button data-preset="A"><b>A</b>复古终端</button>
+      <button data-preset="B" title="平板开关、分类和确认用 D，滑条用 C，悬停用 B"><b>B</b>机械按键</button>
+      <button data-preset="C"><b>C</b>像素街机</button>
+      <button data-preset="D" title="在当前 B 默认搭配的基础上，悬停再轻 3 dB"><b>D</b>轻触面板</button>
+      <button class="copy" id="copy" aria-label="复制搭配" title="复制搭配"><i data-icon="copy"></i><span>复制搭配</span></button>
+    </div>
+    <div class="glass"><iframe id="tablet" title="可操作的英灵回响配置器" allow="autoplay"></iframe></div>
+    <div class="strip">
+      <button class="replay" id="replay" aria-label="重播当前音效" title="重播当前音效"><i data-icon="play"></i></button>
+      <div class="now"><strong id="cueName">打开平板</strong><small id="duration"></small></div>
+      <canvas id="wave" aria-label="当前声音波形"></canvas>
+      <div class="timbre" role="group" aria-label="只更换当前动作的音色">
+        <span>仅此项</span>
+        <button data-voice="A" title="这项用复古终端">A</button>
+        <button data-voice="B" title="这项用机械按键">B</button>
+        <button data-voice="C" title="这项用像素街机">C</button>
+        <button data-voice="D" title="这项用轻触面板">D</button>
+        <button data-voice="-" title="关闭这项音效" aria-label="关闭这项音效"><i data-icon="silent"></i></button>
+      </div>
+    </div>
+  </section>
+  <section class="deck">
+    <div class="caption"><h2>逐项试听</h2>
+      <button id="quickDemo" title="打开平板、悬停、切换分类、按键确认、关闭平板">只听五项</button>
+      <button id="demo"><i data-icon="play"></i><span>连播演示</span></button>
+    </div>
+    <div class="pads" id="pads"></div>
+    <div class="options">
+      <button role="switch" id="over" aria-checked="true"><span>悬停发声</span><i></i></button>
+      <button id="resetMix" title="恢复当前方案的默认搭配"><i data-icon="undo"></i>还原搭配</button>
+    </div>
+  </section>
+  <div class="hint">
+    <button id="zoneDemo" aria-pressed="false" title="先听屏幕内的连续操作，再听底栏和开关平板"><i data-icon="play"></i>屏内外试听</button>
+    <span id="zoneInfo" aria-live="polite"></span>
+    <div id="levelCheck">
+      <button id="levelDemo" aria-pressed="false"><i data-icon="play"></i>音量对比</button>
+      <span id="round" aria-live="polite">先原版，后调整版</span>
+      <span>确认 → 加 → 减 → 开 → 关</span>
+    </div>
+    <span id="mixHint" hidden><i data-icon="mouse"></i>按键确认选 D，加减数值与开关选项选 B 时，可试听音量对比。</span>
+    <span><i class="dot"></i>离线模拟 · 不写入游戏</span>
+  </div>
+</main>
+<dialog id="credits">
+  <form method="dialog"><button aria-label="关闭"><i data-icon="x"></i></button></form>
+  <h2>素材与许可</h2>
+  <p>本页采用 Kenney 的三套 CC0 音效。允许商用与改编，署名自愿。下面是原作者的页面。</p>
+  <div class="sources">
+    <a href="https://kenney.nl/assets/interface-sounds" target="_blank" rel="noopener">Interface Sounds <span>↗</span></a>
+    <a href="https://kenney.nl/assets/ui-audio" target="_blank" rel="noopener">UI Audio <span>↗</span></a>
+    <a href="https://kenney.nl/assets/digital-audio" target="_blank" rel="noopener">Digital Audio <span>↗</span></a>
+    <a href="https://kenney.nl/support" target="_blank" rel="noopener">商用与署名说明 <span>↗</span></a>
+  </div>
+  <p>试听音效经过裁切、变调、滤波和混合。这里的许可只指音效素材。手绘界面及图标仍沿用项目原许可。</p>
+  <p class="fine">B 的悬停音量为加减键和选项开关的 60%。鼠标移入屏内控件时轻响一次，底栏悬停静音。拖动滑条时只播放刻度和中点提示。底栏与开关机声比 B 的连续操作高 2 dB。当前搭配只保存在这个浏览器内。</p>
+</dialog>
+<dialog id="manual">
+  <form method="dialog"><button aria-label="关闭"><i data-icon="x"></i></button></form>
+  <h2>复制搭配</h2><p>复制下面的文字，就能把选好的搭配发给我。</p>
+  <textarea id="selection" readonly rows="5"></textarea>
+</dialog>
+<div id="notice" role="status" hidden></div>
+<script>const bank=@PAYLOAD@;</script>
+<script>/*APP*/</script>
+</body></html>

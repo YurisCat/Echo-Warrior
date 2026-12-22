@@ -21,6 +21,9 @@ public final class ModCreativeTabs1201 {
                     for (var hero : EchoHeroType1201.values()) output.accept(ModContent1201.relic(hero));
                     for (var legacy : java.util.List.of(ModContent1201.COURAGE_LEGACY, ModContent1201.FORTITUDE_LEGACY,
                             ModContent1201.PURITY_LEGACY, ModContent1201.WISDOM_LEGACY, ModContent1201.CRAFT_LEGACY)) output.accept(legacy);
+                    output.accept(ModContent1201.ECHO_TUNER);
+                    output.accept(ModContent1201.DEBUG_TOOL_A);
+                    output.accept(ModContent1201.DEBUG_TOOL_B);
                 }).build();
     }
     public static CreativeModeTab accessories(CreativeModeTab.Builder builder) {

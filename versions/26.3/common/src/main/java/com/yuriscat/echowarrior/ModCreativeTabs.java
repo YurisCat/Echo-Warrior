@@ -42,6 +42,9 @@ public final class ModCreativeTabs {
 							output.accept(new ItemStack(ModItems.GUANDAO_WARRIOR_RELIC));
 							output.accept(new ItemStack(ModItems.JAPANESE_SAMURAI_RELIC));
 							output.accept(new ItemStack(ModItems.VIKING_BERSERKER_RELIC));
+							output.accept(ModItems.ECHO_TUNER);
+							output.accept(ModItems.DEBUG_TOOL_A);
+							output.accept(ModItems.DEBUG_TOOL_B);
 						})
 						.build()
 		);

@@ -27,6 +27,16 @@ import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(CreativeModeInventoryScreen.class)
 public abstract class CreativeModeInventoryScreenMixin1211 {
+    @Inject(method = "getTooltipFromContainerItem", at = @At("RETURN"), cancellable = true)
+    private void echoWarrior$hideDuplicateTab(ItemStack stack,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<java.util.List<net.minecraft.network.chat.Component>> result) {
+        if (stack.is(com.yuriscat.echowarrior.TunerVersion.tablet())) {
+            var lines = new java.util.ArrayList<>(result.getReturnValue());
+            if (lines.remove(net.minecraft.network.chat.Component.translatable("itemGroup.echo_warrior.echo_warrior")
+                    .withStyle(net.minecraft.ChatFormatting.BLUE))) result.setReturnValue(lines);
+        }
+    }
+
     @Shadow private Slot destroyItemSlot;
     @Unique private Set<UUID> echoWarrior$visibleSummonersBefore = Set.of();
     @Unique private Set<UUID> echoWarrior$explicitDestructionCandidates = Set.of();

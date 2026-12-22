@@ -65,7 +65,24 @@ def audit(path: Path, version: str, loader: str) -> None:
         plugin = config["plugin"].replace(".", "/") + ".class"
         assert plugin in names and not plugin.startswith(package), "Plugin in reserved Mixin package"
         assert config.get("injectors", {}).get("defaultRequire") == 1, "Changed hook targets must fail"
-        assert config.get("mixins", []) == [], "Optional targets require bytecode selection"
+        # Methods on a forwarding class can disappear while the class remains. Mixin 0.8.7
+        # bypasses shouldApplyMixin for entries returned from getMixins(), so the two
+        # multi-target selectors must be listed here. All other hooks are selected dynamically.
+        selectors = [f"PetHomeOwnershipMixin{number}", f"PetHomeEnchantmentGuardMixin{number}"]
+        assert config.get("mixins") == selectors, "Unreviewed or missing Pet Home selector"
+        routing = jar.read(plugin)
+        for mixin, implementation, method in zip(selectors, ("PetOwnershipUtils", "PetEnchantmentUtils"),
+                                                  ("hasSameOwnerAsOneWay", "onUpdateEnchants")):
+            hook = jar.read(package + mixin + ".class")
+            assert b"TameableUtils" in hook and implementation.encode() in hook
+            assert mixin.encode() in routing and method.encode() in routing, f"Missing target check for {mixin}"
+        for mixin in ("PetHomeCompassActionMixin", "PetHomeCompassResultMixin", "PetHomePacketAuthorityMixin"):
+            assert package + mixin + number + ".class" in names and (mixin + number).encode() in routing
+        assert b"EntityDataTagUpdatePacket" in routing and b"PropertiesMessage" in routing
+        assert b"teleportPetToPlayer" in routing and b";Z)Z" in routing
+        if version == "1.20.1":
+            assert b"PHWorldData" in routing and b"DIWorldData" in routing
+            assert b"handleEntityTagUpdateFromClient" in jar.read(package + "PetHomeFabricTagMixin1201.class")
         for name in names:
             if not name.endswith(".class") or "/integration/" not in name:
                 continue
@@ -77,6 +94,11 @@ def audit(path: Path, version: str, loader: str) -> None:
         base = plugin.rsplit("/", 1)[0] + "/"
         for name in ("PetCollarCompat", "PetCollarJointSelfTest", "PetCollarDiskSelfTest"):
             assert base + name + number + ".class" in names, f"Missing collar implementation: {name}"
+        assert b"pet_home:freedom_bell" in jar.read(base + "PetCollarCompat" + number + ".class"), \
+            "Pet Home release must not erase bound Echo collars"
+        joint = jar.read(base + "PetCollarJointSelfTest" + number + ".class")
+        for marker in (b"PetCollarFreedomBellSelfTest", b"ownership=both-ways", b"recall-args="):
+            assert marker in joint, f"Missing live Pet Home regression check: {marker}"
         if loader == "fabric":
             metadata = json.loads(jar.read("fabric.mod.json"))
             configured = [v if isinstance(v, str) else v["config"] for v in metadata["mixins"]]

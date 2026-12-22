@@ -4,7 +4,10 @@
   "package": "com.yuriscat.echowarrior.integration.petmixin",
   "plugin": "com.yuriscat.echowarrior.integration.PetCollarMixinPlugin",
   "compatibilityLevel": "JAVA_25",
-  "mixins": [],
+  "mixins": [
+    "PetHomeOwnershipMixin",
+    "PetHomeEnchantmentGuardMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

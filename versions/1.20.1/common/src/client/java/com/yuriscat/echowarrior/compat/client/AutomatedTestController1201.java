@@ -24,7 +24,9 @@ public final class AutomatedTestController1201 {
     public static boolean blockMouseCapture() { return PAUSE.blockMouseCapture(); }
 
     public static void tick(Minecraft client) {
+        if (LegacyGearClientAcceptance.tick(client)) return;
         PetAcceptanceClient1201.tick(client);
+        if (com.yuriscat.echowarrior.client.tuner.TunerClient.tick(client)) return;
         if (!PAUSE.enabled() || stopping) return;
         if (client.level == null) {
             PAUSE.onDisconnected();
@@ -82,6 +84,7 @@ public final class AutomatedTestController1201 {
                 }
             });
             EchoWarrior1201.LOGGER.info("[Compat1201] All {} registered item models, textures and names resolved", ModContent1201.items().size());
+            LegacyGearPlatform.checkRendering(client);
             EchoWarrior1201.LOGGER.info("Automated client smoke test opened the pause menu to release the mouse.");
         } else if (PAUSE.shouldAutoClose() && NetworkClientSelfTest1201.tick(client) && MenuClientSelfTest1201.tick(client)
                 && InventoryInsertionClientSelfTest1201.tick(client)

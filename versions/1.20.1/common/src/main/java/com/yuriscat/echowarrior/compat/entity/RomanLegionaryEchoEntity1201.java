@@ -11,7 +11,6 @@ import com.yuriscat.echowarrior.compat.combat.ShieldChargeCreeperControl1201;
 import com.yuriscat.echowarrior.compat.item.EchoAccessorySystem1201;
 import com.yuriscat.echowarrior.compat.item.EchoRelicState1201;
 import com.yuriscat.echowarrior.compat.item.EchoTalentSystem1201;
-import com.yuriscat.echowarrior.compat.progress.EchoExperienceSystem1201;
 import com.yuriscat.echowarrior.compat.mixin.ShulkerBulletAccessor1201;
 import com.yuriscat.echowarrior.compat.item.EchoSkillScaling1201;
 import com.yuriscat.echowarrior.compat.item.EchoRelicProgress1201;
@@ -31,6 +30,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -48,7 +48,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ShulkerBullet;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.ClipContext;
@@ -130,7 +129,6 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
     private static final int BASE_FOLLOW_HIT_TICKS = 5;
     private static final int BASE_RECOVER_TICKS = 5;
     private static final float BULWARK_MULTIPLIER = 0.50F;
-    private static final float FORMATION_SHIELD_MULTIPLIER = 0.85F;
     private static final double FIRST_STRIKE_RANGE = 2.25;
     private static final double FOLLOW_COMMIT_RANGE = 2.75;
     private static final double FOLLOW_STRIKE_RANGE = 3.10;
@@ -152,6 +150,29 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
     private static final ResourceLocation LEGION_KNOCKBACK_ID = ModContent1201.id("legion_endures_knockback");
     private static final AttributeModifier LEGION_KNOCKBACK = com.yuriscat.echowarrior.compat.LegacyAttributes1201.create(
             LEGION_KNOCKBACK_ID, 1.0, AttributeModifier.Operation.ADDITION);
+    private static final EntityDataAccessor<Integer> GEAR_LOOK = SynchedEntityData.defineId(
+            RomanLegionaryEchoEntity1201.class, EntityDataSerializers.INT);
+    private final EchoGearState1201 gear = new EchoGearState1201(this, GEAR_LOOK);
+
+    @Override public EchoGearState1201 gearState() { return gear; }
+    @Override public void tick() {
+        gear.beforeTick();
+        super.tick();
+        gear.afterTick();
+    }
+    @Override public ItemStack getItemBySlot(EquipmentSlot slot) {
+        var view = gear == null ? ItemStack.EMPTY : gear.view(slot);
+        return view.isEmpty() ? super.getItemBySlot(slot) : view;
+    }
+    // Mob returns its raw inventory lists on 1.20.1. EnchantmentHelper iterates these directly.
+    @Override public Iterable<ItemStack> getArmorSlots() {
+        return java.util.List.of(getItemBySlot(EquipmentSlot.FEET), getItemBySlot(EquipmentSlot.LEGS),
+                getItemBySlot(EquipmentSlot.CHEST), getItemBySlot(EquipmentSlot.HEAD));
+    }
+    @Override public Iterable<ItemStack> getHandSlots() { return java.util.List.of(getMainHandItem(), getOffhandItem()); }
+    @Override public void hurtArmor(DamageSource source, float amount) { gear.hurtArmor(source, amount, false); }
+    @Override public void hurtHelmet(DamageSource source, float amount) { gear.hurtArmor(source, amount, true); }
+
     private static final EntityDataAccessor<Boolean> SHIELD_RAISED = SynchedEntityData.defineId(
             RomanLegionaryEchoEntity1201.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> MELEE_ACTION = SynchedEntityData.defineId(
@@ -304,6 +325,7 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
+        this.entityData.define(GEAR_LOOK, 0);
         this.entityData.define(SHIELD_RAISED, false);
         this.entityData.define(MELEE_ACTION, MELEE_NONE);
         this.entityData.define(MELEE_ADVANCING, false);
@@ -326,7 +348,8 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.15, 1, () -> !isFollowMovementSuppressed()));
+        this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.15, 1, () -> !isFollowMovementSuppressed(),
+                target -> reducedMeleeReach() && !withinStrikeRange(target, FIRST_STRIKE_RANGE)));
         this.goalSelector.addGoal(3, new EchoFollowOwner1201<>(this));
         this.goalSelector.addGoal(4, new EchoWanderGoal(this, () -> this.activityMode == ACTIVITY_WANDER
                 && getTarget() == null && canAct() && !isSocialMovementOwned()));
@@ -387,6 +410,7 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
 
     public UUID getSummonerId() { return this.summonerId; }
     public long getBindingGeneration() { return this.bindingGeneration; }
+    @Override public void setBindingGeneration(long generation) { this.bindingGeneration = Math.max(0L, generation); }
     @Override public LivingEntity livingEntity() { return this; }
     @Override public EchoHeroType1201 heroType() { return EchoHeroType1201.ROMAN_LEGIONARY; }
     public void setSummonerIdForTest(UUID summonerId) { this.summonerId = summonerId; }
@@ -423,8 +447,10 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         if (maximumHealth != null) maximumHealth.setBaseValue(EchoRelicState1201.maximumHealth(relic));
         if (attackDamage != null) attackDamage.setBaseValue(EchoRelicState1201.attackDamage(relic));
         if (armor != null) armor.setBaseValue(EchoRelicState1201.armor(relic));
+        this.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(EchoRelicState1201.knockbackResistance(relic));
         if (isLegionEnduresActive()) updateLegionArmor(relic);
         if (movement != null) movement.setBaseValue(EchoRelicState1201.movementSpeed(relic));
+        gearState().afterBaseChange();
         if (this.getHealth() > this.getMaxHealth()) {
             this.setHealth(this.getMaxHealth());
         }
@@ -458,7 +484,7 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
             tickFormation(level, owner, ownerAvailable);
         }
         tickVisualLife(level, owner, ownerAvailable, now);
-        if (this.tickCount % 20 == 0) tickNaturalHealing(level, now);
+        tickNaturalHealing(level, now);
         if (this.activityMode == ACTIVITY_WAIT && this.getTarget() == null && canAct()
                 && !isSocialMovementOwned()) {
             this.getNavigation().stop();
@@ -1354,7 +1380,7 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         LivingEntity current = this.getTarget();
         if (canRetainCombatTarget(current)) return current;
         if (this.alertMode != ALERT_AGGRESSIVE) return null;
-        double range = EchoAccessorySystem1201.proactiveRange(this, 16.0, this.activityMode == ACTIVITY_WAIT);
+        double range = EchoAccessorySystem1201.proactiveRange(this, heroType().baseSight(), this.activityMode == ACTIVITY_WAIT);
         AABB scanBox = this.activityMode == ACTIVITY_WAIT
                 ? new AABB(this.activityAnchor.x - range, this.activityAnchor.y - 4.0,
                         this.activityAnchor.z - range, this.activityAnchor.x + range,
@@ -1512,16 +1538,15 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
     }
 
     private void dealMeleeDamage(ServerLevel level, LivingEntity target, DamageSource source, float multiplier) {
+        gearState().beginStrike();
         float damage = (float)this.getAttributeValue(Attributes.ATTACK_DAMAGE) * multiplier;
-        if (!target.hurt(source, damage)) return;
+        if (!gearState().strike(target, source, damage)) return;
         this.setLastHurtMob(target);
-        EchoExperienceSystem1201.markParticipation(this, target);
     }
 
     private boolean dealTalentDamage(ServerLevel level, LivingEntity target, float baseAmount) {
         if (!target.hurt(level.damageSources().mobAttack(this), baseAmount)) return false;
         this.setLastHurtMob(target);
-        EchoExperienceSystem1201.markParticipation(this, target);
         return true;
     }
 
@@ -1529,8 +1554,8 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         AABB ownBox = this.getBoundingBox();
         AABB targetBox = target.getBoundingBox();
         if (targetBox.maxY < ownBox.minY - 1.0 || targetBox.minY > ownBox.maxY + 1.0) return false;
-        double reach = range + target.getBbWidth() * 0.5;
-        return horizontalDistance(this.position(), target.position()) <= reach;
+        double reach = heroType().attackReach(range) + target.getBbWidth() * 0.5;
+        return horizontalDistance(this.position(), target.position()) <= reach || inMeleeContact(target);
     }
 
     private void stopMovementForAction() {
@@ -1728,8 +1753,9 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         if (target instanceof Projectile projectile && shieldInterceptsProjectile(projectile)) {
             impacted = redirectProjectile(level, owner, projectile);
         } else if (target instanceof Creeper creeper && this.distanceToSqr(creeper) <= 3.0 && elapsed >= 6L) {
-            dealTalentDamage(level, creeper,
-                    (float)this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 2.0F);
+            gearState().beginStrike();
+            if (gearState().strike(creeper, level.damageSources().mobAttack(this),
+                    (float)this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 2.0F)) setLastHurtMob(creeper);
             ShieldChargeCreeperControl1201.disorient(level, creeper, 40L);
             Vec3 away = creeper.position().subtract(owner.position()).multiply(1.0, 0.0, 1.0);
             if (away.lengthSqr() < 1.0E-5) away = creeper.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
@@ -1923,7 +1949,7 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         float damage = (float)(this.legionAccumulatedDamage * EchoSkillScaling1201.legionRelease(EchoRelicProgress1201.level(activeRelic())));
         double scale = Math.max(1.0, Math.sqrt(Math.max(0.0, this.legionAccumulatedDamage) / 20.0));
         for (LivingEntity enemy : level.getEntitiesOfClass(LivingEntity.class,
-                this.getBoundingBox().inflate(6.0), this::canReceiveLegionRelease)) {
+                this.getBoundingBox().inflate(EchoSkillScaling1201.radius(6.0)), this::canReceiveLegionRelease)) {
             if (damage > 0.0F) dealTalentDamage(level, enemy, damage);
             double distance = Math.max(0.5, this.distanceTo(enemy));
             enemy.knockback(1.5 * scale * Math.max(0.2, 1.0 - distance / 8.0),
@@ -1955,21 +1981,10 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         return this.getOwnerUUID() != null && this.getOwnerUUID().equals(other.getOwnerUUID());
     }
 
-    private boolean formationShieldProtectsThis() {
-        LivingEntity owner = this.getOwner();
-        if (!(owner instanceof Player player) || !(this.level() instanceof ServerLevel level)) return false;
-        boolean shield = player.getMainHandItem().getItem() instanceof ShieldItem
-                || player.getOffhandItem().getItem() instanceof ShieldItem;
-        if (!shield) return false;
-        return level.getEntitiesOfClass(RomanLegionaryEchoEntity1201.class,
-                        this.getBoundingBox().inflate(8.0), candidate -> candidate.isAlive() && candidate.sameOwner(this)
-                                && candidate.formationActive && candidate.distanceToSqr(this) <= 64.0)
-                .stream().findAny().isPresent();
-    }
-
     private void tickNaturalHealing(ServerLevel level, long now) {
+        if (this.getTarget() != null) EchoCombatState1201.of(this).markCombat(this.tickCount);
         if (this.getHealth() >= this.getMaxHealth() || this.getTarget() != null
-                || this.tickCount - this.getLastHurtByMobTimestamp() < 100 || now - this.lastNaturalHealAt < 40L
+                || !EchoCombatState1201.readyToHeal(this, now, this.lastNaturalHealAt)
                 || this.summonerId == null) return;
         if (!EchoBindingSystem1201.tryNaturalHealing(level, this.summonerId, this, activeRelic())) return;
         this.lastNaturalHealAt = now;
@@ -2002,10 +2017,9 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
 
     @Override
     protected float getDamageAfterMagicAbsorb(DamageSource source, float damage) {
+        // The shared LivingEntity hook already applies SHIELDS_RAISED to every beneficiary.
         float adjusted = super.getDamageAfterMagicAbsorb(source, damage);
-        if (isBulwarkProtection(source)) adjusted *= BULWARK_MULTIPLIER;
-        if (formationShieldProtectsThis()) adjusted *= FORMATION_SHIELD_MULTIPLIER;
-        return adjusted;
+        return isBulwarkProtection(source) ? adjusted * BULWARK_MULTIPLIER : adjusted;
     }
 
     private boolean isBulwarkProtection(DamageSource source) {
@@ -2177,7 +2191,7 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
+        super.readAdditionalSaveData(EchoBrainMigration.forLoad(tag));
         this.assistMode = EchoRelicState1201.AssistMode.byOrdinal(tag.contains("AssistMode") ? tag.getInt("AssistMode") : 1);
         this.summonerId = tag.hasUUID(SUMMONER_ID_KEY) ? tag.getUUID(SUMMONER_ID_KEY) : null;
         this.bindingGeneration = tag.getLong("EchoWarriorBindingGeneration");
@@ -2189,6 +2203,7 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         this.activityAnchor = new Vec3(tag.getDouble("EchoWarriorActivityAnchorX"),
                 tag.getDouble("EchoWarriorActivityAnchorY"), tag.getDouble("EchoWarriorActivityAnchorZ"));
         this.lastNaturalHealAt = tag.getLong("EchoWarriorLastNaturalHealAt");
+        gearState().afterLoad(tag);
     }
 
     @Override public boolean isFood(ItemStack stack) { return false; }

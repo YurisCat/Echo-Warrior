@@ -3,7 +3,10 @@ param(
     [Parameter(Mandatory)][string]$RunId,
     [Parameter(Mandatory)][string]$CompatRunId,
     [Parameter(Mandatory)][string]$MainRunId,
-    [string[]]$Cases = @('1.20.1-fabric', '1.21.1-fabric', '26.1.2-fabric')
+    [string[]]$Cases = @('1.20.1-fabric', '1.21.1-fabric', '26.1.2-fabric'),
+    [switch]$CaptureGear,
+    [switch]$CaptureTuner,
+    [switch]$NativeTunerFiles
 )
 $ErrorActionPreference = 'Stop'
 if ($env:COMPUTERNAME -ne 'FOXY-NODE') { throw 'Client acceptance belongs on FOXY-NODE.' }
@@ -14,6 +17,14 @@ $Cases = @($Cases | ForEach-Object { $_ -split ',' })
 $valid = @('1.20.1-fabric', '1.20.1-forge', '1.21.1-fabric', '1.21.1-neoforge',
            '26.1.2-fabric', '26.1.2-neoforge', '26.3-fabric', '26.3-neoforge')
 if (-not $Cases.Count -or @($Cases | Where-Object { $_ -notin $valid }).Count) { throw 'Unknown client case.' }
+if ($CaptureGear) {
+    if ($CaptureTuner -or $NativeTunerFiles -or @($Cases | Where-Object { $_ -notlike '1.*' }).Count) {
+        throw 'Gear screenshots require a separate legacy client run.'
+    }
+    $env:ECHO_WARRIOR_CAPTURE_GEAR='1'
+}
+if ($CaptureTuner -or $NativeTunerFiles) { $env:ECHO_WARRIOR_CAPTURE_TUNER='1' }
+if ($NativeTunerFiles) { $env:ECHO_WARRIOR_TUNER_NATIVE_TEST='1' }
 $source = Split-Path -Parent $PSScriptRoot
 $games = "D:\Games-Terminal\EchoWarrior\$RunId"
 $reports = "D:\Artifacts-Terminal\Reports\EchoWarrior\$RunId"
@@ -80,9 +91,18 @@ try {
         ) "$case-client"
         $result = Get-Content -LiteralPath "$instance\report.json" -Raw | ConvertFrom-Json
         $log = Get-Content -LiteralPath "$instance\logs\latest.log" -Raw
-        if (-not $result.passed -or -not $result.cleanup_passed -or $log -notmatch 'SKILL TOOLTIP CLIENT SELFTEST PASSED' -or
-                $log -notmatch 'VIKING HAMMER CLIENT FEEDBACK PASSED') {
+        $markers = if ($CaptureGear) { @('GEAR CLIENT SELFTEST PASSED', 'GEAR RELOAD PASSED', 'GEAR ACCEPTANCE PASSED') }
+                   else { @('SKILL TOOLTIP CLIENT SELFTEST PASSED', 'VIKING HAMMER CLIENT FEEDBACK PASSED') }
+        if (-not $result.passed -or -not $result.cleanup_passed -or @($markers | Where-Object { !$log.Contains($_) }).Count) {
             throw "Required client acceptance missing: $case"
+        }
+        if ($env:ECHO_WARRIOR_CAPTURE_TUNER -eq '1') {
+            foreach ($marker in @('ITEMS','NOTICE','FILES','CONFIG','EFFECTS','LANGUAGES','AUDIO','CLIENT SELFTEST')) {
+                if (!$log.Contains("ECHO TUNER $marker PASSED")) { throw "Missing tuner check $marker in $case" }
+            }
+            if (($env:ECHO_WARRIOR_TUNER_NATIVE_TEST -eq '1') -and !$log.Contains('ECHO TUNER FILES PASSED native=true')) {
+                throw "System file chooser check missing in $case"
+            }
         }
         $status.results += @{case=$case;passed=$true;report="$instance\report.json";artifacts=$result.artifacts}
     }

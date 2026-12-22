@@ -53,6 +53,27 @@ def resource_matches(payload: bytes, source: Path) -> bool:
     return json.loads(payload) == json.loads(expected) if source.suffix == ".json" else payload == expected
 
 
+def audit_tuner(jar: zipfile.ZipFile, names: set[str]) -> None:
+    for module in ("compat/item/EchoTunerItem1201", "config/TunerAuthoritySelfTest", "config/TunerServer",
+                   "config/TunerConfig", "config/TunerStore", "network/TunerPackets$Request",
+                   "network/TunerPackets$Reply", "platform/PlatformServices", "client/tuner/EchoTunerScreen",
+                   "client/tuner/TunerPresetFile", "client/tuner/TunerClient"):
+        require(f"com/yuriscat/echowarrior/{module}.class" in names, f"Missing tuner class: {module}")
+    for item in ("echo_tuner", "echo_tuner_left", "echo_tuner_right", "debug_tool_a", "debug_tool_b"):
+        for kind, extension in (("models", "json"), ("textures", "png")):
+            path = f"assets/echo_warrior/{kind}/item/{item}.{extension}"
+            root = "legacyTuner" if item == "echo_tuner" and kind == "models" else "main"
+            require(path in names and resource_matches(jar.read(path), ROOT / "common/src" / root / "resources" / path),
+                    f"Missing or divergent tuner item: {path}")
+    for root, folder in (("main", "textures/gui/tuner"), ("legacyTuner", "textures/gui/tuner"),
+                         ("main", "tuner"), ("mainline", "sounds/tuner")):
+        base = ROOT / "common/src" / root / "resources"
+        for source in (base / "assets/echo_warrior" / folder).rglob("*"):
+            if source.is_file():
+                path = source.relative_to(base).as_posix()
+                require(path in names and resource_matches(jar.read(path), source), f"Missing or divergent tuner resource: {path}")
+
+
 def audit_growth_runtime(jar: zipfile.ZipFile, loader: str, config: dict, refmap: dict) -> None:
     growth = "com/yuriscat/echowarrior/compat/mixin/EchoGrowthAttributeMixin1201"
     require(growth + ".class" in jar.namelist(), "Missing growth attribute Mixin")
@@ -158,6 +179,7 @@ def audit(loader: str, config: dict[str, str], jar_path: Path | None = None) -> 
             "META-INF/NOTICE", "META-INF/CREDITS.md",
         }
         require(required <= names, f"{loader}: missing {sorted(required - names)}")
+        audit_tuner(jar, names)
         for path in ("EchoHeroType1201", "ModCreativeTabs1201", "item/EchoRelicItem1201", "item/EchoAccessoryItem1201",
                      "item/EchoRelicProgress1201", "item/EchoRelicState1201", "item/RelicNbt1201",
                      "item/EchoTrait1201", "item/EchoBiomeAffinity1201", "item/EchoSummonerAccessory1201",
@@ -260,7 +282,8 @@ def audit(loader: str, config: dict[str, str], jar_path: Path | None = None) -> 
                                     "ApothicGrowthEntityMixin1201",
                                     "BlockBehaviourMixin1201", "MinecraftServerMixin1201", "ServerMenuClickMixin1201", "PlayerListMixin1201", "PlayerListAccessor1201",
                                     "ServerGamePacketListenerMixin1201", "BlockTalentMixin1201", "VikingLootContextInvoker1201", "CreeperMixin1201",
-                                    "ExperienceOrbTalentMixin1201", "FishingHookTalentMixin1201", "LivingEntityMixin1201",
+                                    "ExperienceOrbTalentMixin1201", "FishingHookTalentMixin1201", "BrushableLootMixin1201", "LivingEntityMixin1201",
+                                    "EchoGearAttributeMixin1201", "EchoGearDurabilityMixin1201", "EchoGearInvoker1201",
                                     "LivingEntityAccessoryMixin1201", "LivingCombatEventsMixin1201", "MerchantTalentMixin1201",
                                     "PlayerTalentMixin1201", "ShulkerBulletAccessor1201", "ItemEntityLifetimeMixin1201",
                                     "RecyclerBreakMixin1201", "RecyclerExplosionMixin1201", "BrushableTypeMixin1201", "PlacedBlockTrackerMixin1201",
@@ -275,6 +298,8 @@ def audit(loader: str, config: dict[str, str], jar_path: Path | None = None) -> 
         require(bool(refmap.get("mappings")), f"{loader}: empty production refmap")
         audit_growth_runtime(jar, loader, config, refmap)
         for mixin_name, method in (("BrushableTypeMixin1201", "isValid"), ("PlacedBlockTrackerMixin1201", "placeBlock"),
+                                   ("BrushableLootMixin1201", "unpackLootTable"), ("BrushableLootMixin1201", "dropContent"),
+                                   ("BrushableLootMixin1201", "saveAdditional"), ("BrushableLootMixin1201", "load"),
                                    ("BlockBehaviourMixin1201", "onRemove"),
                                    ("GuiMixin1201", "setOverlayMessage"),
                                    ("PetFeedbackGuiMixin1201", "render")):
@@ -344,7 +369,9 @@ def audit(loader: str, config: dict[str, str], jar_path: Path | None = None) -> 
         require(json.loads(jar.read("assets/echo_warrior/models/item/echo_recycler.json")).get("parent") == "minecraft:builtin/entity", "Recycler must use authored chest/latch renderer")
         block_drop = json.loads(jar.read("data/echo_warrior/loot_tables/blocks/echo_recycler.json"))
         require(block_drop["pools"][0]["entries"][0]["functions"][0]["function"] == "minecraft:copy_name", "Recycler needs old-NBT name copy")
-        for mixin_name, method in (("LivingEntityMixin1201", "die"), ("LivingEntityMixin1201", "tickDeath"), ("PlayerListAccessor1201", "players"), ("LivingCombatEventsMixin1201", "actuallyHurt"),
+        for mixin_name, method in (("LivingEntityMixin1201", "die"), ("LivingEntityMixin1201", "tickDeath"),
+                                   ("LivingEntityMixin1201", "dropAllDeathLoot"), ("LivingEntityMixin1201", "dropExperience"),
+                                   ("PlayerListAccessor1201", "players"), ("LivingCombatEventsMixin1201", "actuallyHurt"),
                                    ("MerchantTalentMixin1201", "startTrading"), ("PlayerTalentMixin1201", "addAdditionalSaveData"),
                                    ("ItemEntityLifetimeMixin1201", "tick"), ("BlockTalentMixin1201", "playerDestroy")):
             target = f"com/yuriscat/echowarrior/compat/mixin/{mixin_name}"

@@ -137,7 +137,8 @@ class Server(e.Console):
             text = self.log.read_text(encoding="utf-8", errors="replace")
             e.expect(self.proc.returncode, 0, "server exit")
             require_normal_save(text, self.folder / "world", self.minecraft, self.started)
-            if re.search(r"/FATAL\]|Exception ticking|Failed to save|Duplicate UUID|Unidentified mapping", text, re.I):
+            if re.search(r"/FATAL\]|Exception ticking|Failed to save|Duplicate UUID|Unidentified mapping"
+                         r"|No key memories in MapLike", text, re.I):
                 raise AssertionError(f"Server error in {self.log}")
 
     def advance(self, ticks):

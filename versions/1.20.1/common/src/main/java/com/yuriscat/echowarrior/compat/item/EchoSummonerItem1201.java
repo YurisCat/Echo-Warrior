@@ -132,6 +132,11 @@ public final class EchoSummonerItem1201 extends Item {
                 if (binding.active()) {
                     EchoBindingSystem1201.recallOrReconstruct(serverPlayer.serverLevel(), player, stack, binding);
                 } else {
+                    int wait = EchoBindingSystem1201.respawnWait(binding.relic(), level.getGameTime());
+                    if (wait > 0) {
+                        player.displayClientMessage(Component.translatable("message.echo_warrior.tuner.respawn_wait", wait), true);
+                        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+                    }
                     var attempt = EchoBindingSystem1201.summonNew(serverPlayer.serverLevel(), player, stack);
                     if (!attempt.succeeded()) player.displayClientMessage(Component.translatable(switch (attempt.failure()) {
                         case NO_RELIC -> "gui.echo_warrior.summoner.feedback.no_relic";

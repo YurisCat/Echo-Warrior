@@ -1,5 +1,7 @@
 package com.yuriscat.echowarrior.compat.entity;
 
+import com.yuriscat.echowarrior.compat.item.EchoSkillScaling1211;
+
 import com.yuriscat.echowarrior.ai.EchoPursuitGoal;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -23,7 +25,6 @@ import com.yuriscat.echowarrior.compat.item.EchoRelicState1211;
 import com.yuriscat.echowarrior.compat.item.EchoSummonerItem1211;
 import com.yuriscat.echowarrior.compat.item.EchoTalentSystem1211;
 import com.yuriscat.echowarrior.compat.item.SummonerFuel1211;
-import com.yuriscat.echowarrior.compat.progress.EchoExperienceSystem1211;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -70,7 +71,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Medium-armour, high-mobility single-target duelist built around Zanshin
  * dodges, Fumikomi charges, a branchable two-slash normal attack and Stab.
  */
-public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
+public final class JapaneseSamuraiEchoEntity1211 extends EquippedEchoMob1211
 		implements EchoWarriorEntity1211, GeoEntity,
 		GuandaoVisualBehavior1211.Host {
     private EchoRelicState1211.AssistMode assistMode = EchoRelicState1211.AssistMode.SAFE;
@@ -310,7 +311,8 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 	@Override
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
-		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.0, 2, () -> !isFollowMovementSuppressed()));
+		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.0, 2, () -> !isFollowMovementSuppressed(),
+				target -> reducedMeleeReach() && !inNormalAttackRange(target)));
 		this.goalSelector.addGoal(3, new EchoFollowOwner1211<>(this));
 	}
 
@@ -341,8 +343,8 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 			else tryStartCombatAction(level, relic, now);
 			if (this.tickCount % 20 == 0) {
 				applyRelicState(relic, false);
-				tickNaturalHealing(level, relic);
 			}
+			tickNaturalHealing(level, relic);
 		} else if (action() != ACTION_NONE) {
 			finishAction(now);
 		}
@@ -351,9 +353,6 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 			LivingEntity target = selectProtectiveTarget(owner);
 			applySelectedCombatTarget(target);
 			enforceActivityBoundary(owner);
-		}
-		if (this.tickCount % 20 == 0 && this.getTarget() != null) {
-			EchoExperienceSystem1211.markParticipation(this, this.getTarget());
 		}
 
 		boolean actionOwned = action() != ACTION_NONE;
@@ -394,13 +393,21 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 			startStab(relic, target, now);
 			return;
 		}
-		if (distance <= NORMAL_MELEE_RANGE && this.hasLineOfSight(target) && now >= this.nextNormalAttackAt) {
+		if (inNormalAttackRange(target) && this.hasLineOfSight(target) && now >= this.nextNormalAttackAt) {
 			startNormalAttack(relic, target, now);
 		}
 	}
 
 	private void startNormalAttack(ItemStack relic, LivingEntity target, long now) {
 		startNormalAttack(relic, target, now, this.enabledSkills);
+	}
+
+	boolean inNormalAttackRange(LivingEntity target) {
+		double reach = heroType().attackReach(NORMAL_MELEE_RANGE);
+		if (reducedMeleeReach()) {
+			reach = Math.min(reach, heroType().attackReach(FIRST_SLASH_RADIUS) + target.getBbWidth() * 0.5);
+		}
+		return horizontalDistance(this.position(), target.position()) <= reach || inMeleeContact(target);
 	}
 
 	private void startNormalAttack(ItemStack relic, LivingEntity target, long now, int skillSnapshot) {
@@ -479,7 +486,7 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 		if (!this.actionHitResolved && now >= this.actionHitAt) {
 			this.actionHitResolved = true;
 			boolean zanEnabled = (this.committedSkillSnapshot & 1 << SKILL_ZAN) != 0;
-			performSlash(level, FIRST_SLASH_RADIUS, FIRST_SLASH_ANGLE,
+			performSlash(level, heroType().attackReach(FIRST_SLASH_RADIUS), FIRST_SLASH_ANGLE,
 					this.lockedTargetUuid,
 					zanEnabled || this.lockedTargetUuid == null ? null : List.of(this.lockedTargetUuid),
 					1.0F, 0.5F, 0.08, true);
@@ -487,7 +494,7 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 				startAttackRecovery(relic, now);
 				return;
 			}
-			List<LivingEntity> followTargets = targetsInSector(level, SECOND_SLASH_RADIUS, SECOND_SLASH_ANGLE);
+			List<LivingEntity> followTargets = targetsInSector(level, heroType().attackReach(SECOND_SLASH_RADIUS), SECOND_SLASH_ANGLE);
 			if (followTargets.isEmpty()) {
 				startAttackRecovery(relic, now);
 				return;
@@ -520,7 +527,7 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 		}
 		if (!this.actionHitResolved && now >= this.actionHitAt) {
 			this.actionHitResolved = true;
-			performSlash(level, SECOND_SLASH_RADIUS, SECOND_SLASH_ANGLE,
+			performSlash(level, heroType().attackReach(SECOND_SLASH_RADIUS), SECOND_SLASH_ANGLE,
 					this.secondSlashPrimaryUuid, List.copyOf(this.secondSlashTargets), 1.0F, 0.5F, 0.28, false);
 		}
 		if (now >= actionEndsAt()) finishAction(now);
@@ -594,7 +601,7 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 		ItemStack relic = currentRelic();
 		boolean canAttackNow = !relic.isEmpty() && target.isAlive() && this.canAttack(target)
 				&& this.hasLineOfSight(target)
-				&& horizontalDistance(this.position(), target.position()) <= NORMAL_MELEE_RANGE;
+				&& inNormalAttackRange(target);
 		if (!canAttackNow || !EchoRelicState1211.consumeFumikomiCharge(relic, now)) {
 			finishAction(now);
 			return;
@@ -633,6 +640,7 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 			double knockbackStrength,
 			boolean suppressVanillaKnockback
 	) {
+		beginStrike();
 		List<LivingEntity> targets = targetsInSector(level, radius, angle);
 		if (allowedTargets != null) targets = targets.stream().filter(target -> allowedTargets.contains(target.getUUID())).toList();
 		boolean damaged = false;
@@ -652,6 +660,7 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 	}
 
 	private void performStabFirstHit(ServerLevel level, long now) {
+		beginStrike();
 		this.stabTargets.clear();
 		boolean damaged = false;
 		for (LivingEntity target : targetsInStabCapsule(level, this.stabYaw)) {
@@ -671,6 +680,7 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 	}
 
 	private void performStabSecondHit(ServerLevel level) {
+		beginStrike();
 		boolean damaged = false;
 		for (Map.Entry<UUID, Vec3> entry : this.stabTargets.entrySet()) {
 			LivingEntity target = resolveLiving(level, entry.getKey());
@@ -715,7 +725,7 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 		if (!target.isAlive() || !this.canAttack(target)) return false;
 		float previousHealth = target.getHealth();
 		float damage = (float)this.getAttributeValue(Attributes.ATTACK_DAMAGE) * multiplier;
-		boolean hurt = target.hurt(source, damage);
+		boolean hurt = strike(level, target, source, damage);
 		return hurt && target.getHealth() < previousHealth;
 	}
 
@@ -727,23 +737,27 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 	private List<LivingEntity> targetsInSector(ServerLevel level, double radius, double angleDegrees) {
 		Vec3 forward = facing(this.yBodyRot);
 		double cosine = Math.cos(Math.toRadians(angleDegrees * 0.5));
-		return level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(radius, 2.0, radius), target -> {
+		double search = Math.max(radius, CONTACT_MARGIN);
+		return level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(search, 2.0, search), target -> {
 			if (!isValidCombatEnemy(target) || !this.hasLineOfSight(target)) return false;
 			Vec3 delta = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
 			double horizontal = delta.length();
-			if (horizontal > radius + target.getBbWidth() * 0.5 || horizontal < 1.0E-5) return false;
+			if (horizontal < 1.0E-5 || horizontal > radius + target.getBbWidth() * 0.5 && !inMeleeContact(target)) return false;
 			return forward.dot(delta.scale(1.0 / horizontal)) >= cosine;
 		}).stream().sorted(Comparator.comparingDouble(this::distanceToSqr)).toList();
 	}
 
 	private List<LivingEntity> targetsInStabCapsule(ServerLevel level, float yaw) {
 		Vec3 start = this.position().add(0.0, this.getBbHeight() * 0.55, 0.0);
-		Vec3 end = start.add(facing(yaw).scale(STAB_CAPSULE_LENGTH));
-		AABB search = this.getBoundingBox().expandTowards(facing(yaw).scale(STAB_CAPSULE_LENGTH)).inflate(0.75, 1.0, 0.75);
+		Vec3 sweep = facing(yaw).scale(EchoSkillScaling1211.radius(STAB_CAPSULE_LENGTH));
+		Vec3 end = start.add(sweep);
+		double radius = EchoSkillScaling1211.radius(STAB_CAPSULE_RADIUS);
+		double horizontal = Math.max(0.75, radius);
+		AABB search = this.getBoundingBox().expandTowards(sweep).inflate(horizontal, Math.max(1.0, radius), horizontal);
 		return level.getEntitiesOfClass(LivingEntity.class, search, target -> {
 			if (!isValidCombatEnemy(target) || !this.hasLineOfSight(target)) return false;
 			Vec3 point = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
-			double allowance = STAB_CAPSULE_RADIUS + target.getBbWidth() * 0.5;
+			double allowance = radius + target.getBbWidth() * 0.5;
 			return distanceToSegmentSqr(point, start, end) <= allowance * allowance;
 		}).stream().sorted(Comparator.comparingDouble(target -> projectionAlong(
 				target.position().add(0.0, target.getBbHeight() * 0.5, 0.0), start, end))).toList();
@@ -1164,7 +1178,7 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 		if (canProtectAgainst(current) && this.creeperTargeting.canTarget(this, current, now, false)
 				&& this.targetVisibility.canRetain(this, current, now)) return current;
 		if (this.alertMode == EchoRelicState1211.AlertMode.AGGRESSIVE) {
-			double range = EchoAccessorySystem1211.proactiveRange(this, 16.0,
+			double range = EchoAccessorySystem1211.proactiveRange(this, heroType().baseSight(),
 					this.activityMode == EchoRelicState1211.ActivityMode.WAIT);
 			AABB box = this.activityMode == EchoRelicState1211.ActivityMode.WAIT
 					? new AABB(this.activityAnchor.x - range, this.activityAnchor.y - 4.0, this.activityAnchor.z - range,
@@ -1255,9 +1269,10 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 	}
 
 	private void tickNaturalHealing(ServerLevel level, ItemStack relic) {
+		if (this.getTarget() != null) EchoCombatState1211.of(this).markCombat(this.tickCount);
 		long now = level.getGameTime();
 		if (this.getHealth() >= this.getMaxHealth() || this.getTarget() != null || action() != ACTION_NONE
-				|| this.tickCount - this.getLastHurtByMobTimestamp() < 100 || now - this.lastNaturalHealAt < 40L) return;
+				|| !EchoCombatState1211.readyToHeal(this, now, this.lastNaturalHealAt)) return;
 		if (this.summonerUuid == null
 				|| !EchoBindingSystem1211.tryNaturalHealing(level, this.summonerUuid, this, relic)) return;
 		this.lastNaturalHealAt = now;
@@ -1459,7 +1474,7 @@ public final class JapaneseSamuraiEchoEntity1211 extends PathfinderMob
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
+		super.readAdditionalSaveData(EchoBrainMigration.forLoad(tag));
         this.assistMode = EchoRelicState1211.AssistMode.byOrdinal(tag.contains("AssistMode") ? tag.getInt("AssistMode") : 1);
 		this.ownerUuid = tag.hasUUID("EchoOwner") ? tag.getUUID("EchoOwner") : null;
 		this.summonerUuid = tag.hasUUID("SummonerUuid") ? tag.getUUID("SummonerUuid") : null;

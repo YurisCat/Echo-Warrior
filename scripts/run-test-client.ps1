@@ -352,12 +352,14 @@ try {
 
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     $ready = $false
+    $gearAcceptance = $Production -and $PreparedProductionLaunch -and $expectsQuickPlayWorld -and
+        ($TargetVersion -in @('1.20.1','1.21.1')) -and $productionLaunch.capture_gear -eq $true
     while ([DateTime]::UtcNow -lt $deadline) {
         $gradleProcess.Refresh()
         foreach ($processId in Get-DescendantProcessIds $gradleProcess.Id) {
             [void]$launchedProcessIds.Add($processId)
         }
-        if ($gradleProcess.HasExited) { break }
+        if ($gradleProcess.HasExited -and !$gearAcceptance) { break }
         if ($Production -and (Test-Path -LiteralPath $stderrPath)) {
             $earlyFailure = Get-Content -LiteralPath $stderrPath -Raw -ErrorAction SilentlyContinue
             if ($earlyFailure -match "Minecraft game provider couldn't locate the game|Could not find or load main class|Unrecognized option") {
@@ -397,6 +399,10 @@ try {
             )
 			$mouseReleased = -not ($StartupOnly -and $expectsQuickPlayWorld) -or
 				$logText -match 'Automated client smoke test opened the pause menu to release the mouse\.'
+            if ($gearAcceptance) {
+                if ($logText -match 'GEAR ACCEPTANCE FAILED') { throw 'Equipment acceptance failed. Inspect latest.log.' }
+                $mouseReleased = $logText -match 'GEAR ACCEPTANCE PASSED'
+            }
 			if ($clientInitialized -and $quickPlayReady -and $mouseReleased) {
                 Start-Sleep -Seconds 5
                 foreach ($processId in Get-DescendantProcessIds $gradleProcess.Id) {
@@ -406,6 +412,7 @@ try {
                 break
             }
         }
+        if ($gradleProcess.HasExited) { break }
         Start-Sleep -Milliseconds 500
     }
 
@@ -415,7 +422,7 @@ try {
         throw "$TargetVersion $Loader client did not reach the startup checkpoint.`nSTDOUT:`n$stdoutTail`nSTDERR:`n$stderrTail"
     }
 
-    if ($Production -and $PreparedProductionLaunch -and $expectsQuickPlayWorld -and $TargetVersion -ne '1.20.1') {
+    if (!$gearAcceptance -and $Production -and $PreparedProductionLaunch -and $expectsQuickPlayWorld -and $TargetVersion -ne '1.20.1') {
         # 1.20.1 owns a longer interactive suite and requests shutdown itself.
         # Its initial pause checkpoint is not completion of those checks.
         $queue = [string]$productionLaunch.acceptance_queue
@@ -457,7 +464,16 @@ try {
             throw 'Prepared production client did not save its integrated world normally.'
         }
     }
-    if ($expectsQuickPlayWorld -and $TargetVersion -in @('Current', '26.3', '1.21.1') -and
+    if ($gearAcceptance) {
+        if ($finalLog -notmatch 'GEAR CLIENT SELFTEST PASSED' -or $finalLog -notmatch 'GEAR ACCEPTANCE PASSED') {
+            throw 'Gear rendering or equipment interaction checkpoint missing.'
+        }
+        foreach ($frame in @('01-empty', '02-summoner-a', '03-summoner-b', '04-summoner-hidden', '05-world')) {
+            $png = Get-Item -LiteralPath (Join-Path $runDirectory "screenshots/gear-$frame.png")
+            if ($png.Length -lt 128 -or $png.LastWriteTime -lt $startedAt) { throw "Missing fresh gear screenshot $frame" }
+        }
+    }
+    if (!$gearAcceptance -and $expectsQuickPlayWorld -and $TargetVersion -in @('Current', '26.3', '1.21.1') -and
         $finalLog -notmatch 'GUANDAO PRESENTATION SELFTEST PASSED processor=geckolib5? root=idle-walk packet-order=three') {
         throw "$TargetVersion Guandao animation handoff checkpoint is missing."
     }
@@ -468,10 +484,10 @@ try {
             $finalLog -notmatch 'ECHO PREVIEW CLIENT SELFTEST PASSED heroes=6 instances=12 detached=negative-ids renderer=actual') {
         throw '26.3 detached hero preview regression checkpoint is missing.'
     }
-    if ($TargetVersion -eq '1.20.1' -and $expectsQuickPlayWorld) {
+    if (!$gearAcceptance -and $TargetVersion -eq '1.20.1' -and $expectsQuickPlayWorld) {
         if ($finalLog -notmatch 'Client smoke test requesting normal shutdown' -or
             $finalLog -notmatch 'Summoner item model and texture resolved' -or
-            $finalLog -notmatch 'All 50 registered item models, textures and names resolved' -or
+            $finalLog -notmatch 'All 53 registered item models, textures and names resolved' -or
             $finalLog -notmatch 'VIKING HAMMER CLIENT FEEDBACK PASSED' -or
             $finalLog -notmatch 'EXPLORATION CLIENT SELFTEST PASSED compass=overrides-and-tint grass=biome recycler=72-vertices-and-atlas brushing=renderer' -or
             $finalLog -notmatch 'RECYCLER CLIENT SELFTEST PASSED menu=27-slots deposit=3-diamonds withdraw=conserved lid=open-close fixture=restored' -or
@@ -523,10 +539,14 @@ try {
         $unexpectedErrorLog = Remove-Known1201OfflineAuthenticationError $unexpectedErrorLog
         if ($Production -and $Loader -eq 'Fabric') {
             $verifiedPetHomeHash = @($productionLaunch.artifacts.PSObject.Properties.Value) |
-                Where-Object { $_ -ceq '545828042d151f8665bbd975832768ba458f18809428728514630e3c081c1ec2' } |
+                Where-Object { Test-PinnedPetHome1201FabricHash $_ } |
                 Select-Object -First 1
+            $beforePetHome = $unexpectedErrorLog
             $unexpectedErrorLog = Remove-KnownPetHome1201ClientDataFixerErrors `
                 -LogText $unexpectedErrorLog -VerifiedArtifactSha256 $verifiedPetHomeHash
+            if ($beforePetHome -cne $unexpectedErrorLog) {
+                Write-Warning "Known Pet Home 1.20.1 Fabric data-fixer diagnostics retained in latest.log (SHA-256 $verifiedPetHomeHash)."
+            }
         }
     } else {
         # Preserve the existing high-version policy; the isolated production 1.20.1

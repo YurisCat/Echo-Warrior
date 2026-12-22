@@ -11,5 +11,6 @@ public final class ModSounds1211 {
 
     public static void register(BiConsumer<ResourceLocation, SoundEvent> registrar) {
         registrar.accept(ModContent1211.id("viking_hammer_arc"), VIKING_HAMMER_ARC);
+        for (var cue : com.yuriscat.echowarrior.ModSounds.Tuner.values()) registrar.accept(cue.id(), cue.event());
     }
 }

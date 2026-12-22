@@ -4,6 +4,8 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "EchoBindingExternalInvoker1211",
+    "EchoGearAttributeMixin1211",
+    "EchoGearUpdateInvoker1211",
     "EchoGrowthAttributeMixin1211",
     "EchoGrowthEntityMixin1211",
     "BlockBehaviourMixin1211",
@@ -11,6 +13,7 @@
     "CreeperMixin1211",
     "ExperienceOrbTalentMixin1211",
     "FishingHookTalentMixin1211",
+    "BrushableLootMixin1211",
     "LivingEntityMixin1211",
     "LivingEntityAccessoryMixin1211",
     "MerchantTalentMixin1211",

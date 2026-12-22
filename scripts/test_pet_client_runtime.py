@@ -1,6 +1,7 @@
 """Offline guards for Maven-only Fabric profile libraries."""
 import ast
 import hashlib
+import json
 from pathlib import Path
 import re
 import tempfile
@@ -17,9 +18,10 @@ class FabricLibraryPreparationTests(unittest.TestCase):
         source = Path(__file__).with_name("prepare-pet-acceptance-client.py")
         tree = ast.parse(source.read_text(encoding="utf-8"))
         tree.body = [n for n in tree.body if isinstance(n, ast.FunctionDef)
-                     and n.name in ("sha", "install_fabric_libraries", "fabric_checksum")]
-        context = {"Path": Path, "hashlib": hashlib, "re": re}
+                     and n.name in ("sha", "install_fabric_libraries", "fabric_checksum", "complete_assets")]
+        context = {"Path": Path, "hashlib": hashlib, "re": re, "json": json}
         exec(compile(tree, str(source), "exec"), context)
+        self.complete = context["complete_assets"]
         self.install = context["install_fabric_libraries"]
         self.checksum = context["fabric_checksum"]
         self.profile = {"libraries": [{"name": "net.fabricmc:fabric-loader:0.19.5",
@@ -30,6 +32,20 @@ class FabricLibraryPreparationTests(unittest.TestCase):
         self.requests.append((url, sha1))
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(self.data)
+
+    def test_shared_assets_verify_index_and_every_object(self):
+        index = self.root / "indexes/17.json"
+        index.parent.mkdir()
+        index.write_text(json.dumps({"objects": {"item": {"hash": self.sha}}}), encoding="utf-8")
+        expected = hashlib.sha1(index.read_bytes()).hexdigest()
+        self.assertFalse(self.complete(self.root, "17", expected))
+        target = self.root / "objects" / self.sha[:2] / self.sha
+        target.parent.mkdir(parents=True)
+        target.write_bytes(self.data)
+        self.assertTrue(self.complete(self.root, "17", expected))
+        self.assertFalse(self.complete(self.root, "17", "0" * 40))
+        target.write_bytes(b"stale data")
+        self.assertFalse(self.complete(self.root, "17", expected))
 
     def test_maven_only_profile_is_downloaded_and_verified(self):
         self.install(self.profile, self.root, self.download, lambda url: self.sha)

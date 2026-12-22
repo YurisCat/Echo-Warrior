@@ -23,12 +23,15 @@ public final class EgyptianArcherModel1211 extends GeoModel<EgyptianArcherEchoEn
             "geo/egyptian_archer_echo.geo.json");
     private static final ResourceLocation TEXTURE = ModContent1211.id(
             "textures/entity/egyptian_archer_echo.png");
+    private final EchoGearTextures gear = new EchoGearTextures(TEXTURE);
     private static final ResourceLocation ANIMATION = ModContent1211.id(
             "animations/egyptian_archer_echo.animation.json");
     private final Map<Integer, VisualState> visualStates = new HashMap<>();
 
     @Override public ResourceLocation getModelResource(EgyptianArcherEchoEntity1211 entity) { return MODEL; }
-    @Override public ResourceLocation getTextureResource(EgyptianArcherEchoEntity1211 entity) { return TEXTURE; }
+    @Override public ResourceLocation getTextureResource(EgyptianArcherEchoEntity1211 entity) {
+        return gear.texture(entity, entity.gearLook(), TEXTURE);
+    }
     @Override public ResourceLocation getAnimationResource(EgyptianArcherEchoEntity1211 entity) { return ANIMATION; }
 
     @Override

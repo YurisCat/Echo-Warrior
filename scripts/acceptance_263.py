@@ -1,4 +1,4 @@
-"""Real-client modern save migration and multiplayer acceptance on FOXY."""
+"""Real-client modern save migration and multiplayer tablet acceptance on FOXY."""
 import argparse
 import hashlib
 import importlib.util
@@ -423,6 +423,169 @@ class Acceptance(pet.Case):
         self.record("same identity reconnects with preserved items, controller and fuel")
         self.stop_all()
 
+    def verify_tuner_runtime(self):
+        """Reject a mixed loader, version or build before any multiplayer observations."""
+        if not __debug__:
+            raise ValueError("Tuner acceptance requires Python assertions enabled")
+        server = self.server_state()
+        prefix = f"echo-warrior-{self.loader}-{self.target_minecraft}-"
+        candidates = {n: h for n, h in server["artifacts"].items() if n.startswith("echo-warrior-")}
+        assert len(candidates) == 1 and next(iter(candidates)).startswith(prefix), candidates
+        runtimes = [server]
+        for role in PLAYERS:
+            descriptor = self.root / f"{self.prefix}-{role}" / "launch.json"
+            runtimes.append(json.loads(descriptor.read_text(encoding="utf-8-sig")))
+        for runtime in runtimes:
+            assert runtime["minecraft"] == self.target_minecraft and runtime["loader"] == self.loader, runtime
+            assert {n: h for n, h in runtime["artifacts"].items() if n.startswith("echo-warrior-")} == candidates
+        self.record("server and both clients use the same Echo Warrior build",
+                    minecraft=self.target_minecraft, loader=self.loader, artifacts=candidates)
+
+    def tuner(self):
+        """Exercise the production tablet over two real connections on a fresh loopback server."""
+        self.joined()
+        def click(role, x, y):
+            return self.client(role, {"action": "tuner_click", "x": x, "y": y})
+
+        def ready(role, **values):
+            return self.wait(lambda s: s.get("tuner_revision", 0) > 0 and not s["tuner_pending"]
+                             and all(s.get(k) == v for k, v in values.items()), role)
+
+        def submit(role):
+            click(role, 370, 212)
+            click(role, 290, 186)
+
+        def config(instance):
+            return json.loads((instance / "config/echo_warrior-tuner.json").read_text(encoding="utf-8"))
+
+        self.server([f"item replace entity {name} hotbar.0 with echo_warrior:echo_tuner"
+                     for name in PLAYERS.values()])
+        for role in PLAYERS:
+            self.wait(lambda s: "echo_tuner" in s["inventory"][0], role)
+            self.client(role, {"action": "select", "slot": 0})
+            self.client(role, {"action": "use"})
+            ready(role, tuner_editable=True, live_attack=1, live_attackSpeed=1)
+        original = {role: config(self.root / f"{self.prefix}-{role}") for role in PLAYERS}
+        before = config(self.server_root)
+        click("guest", 395, 101)
+        ready("guest", tuner_changes=1, draft_attackSpeed=1.01, live_attackSpeed=1)
+        click("owner", 395, 76)
+        ready("owner", tuner_changes=1, draft_attack=1.01, live_attack=1)
+        submit("owner")
+        saved = ready("owner", tuner_changes=0, live_attack=1.01)
+        ready("guest", tuner_revision=saved["tuner_revision"], live_attack=1.01,
+              draft_attack=1.01, draft_attackSpeed=1.01, tuner_changes=1)
+        contents = config(self.server_root)
+        assert contents == {**before, "attack": 1.01} and contents["attackSpeed"] == 1, contents
+        self.record("admin save reached server disk and second client without losing its draft")
+        self.server(["deop EchoPetGuest"])
+        submit("guest")
+        ready("guest", tuner_editable=False, tuner_changes=1, live_attackSpeed=1)
+        assert config(self.server_root) == contents
+        self.record("permission revoked while editing prevented save and preserved the draft")
+        click("guest", 15, 213)
+        self.client("guest", {"action": "use"})
+        ready("guest", tuner_editable=False, tuner_changes=0, live_attack=1.01)
+        click("guest", 395, 76)
+        ready("guest", tuner_changes=0, draft_attack=1.01)
+        click("owner", 237, 76)
+        ready("owner", tuner_changes=1, draft_attack=1)
+        submit("owner")
+        ready("owner", tuner_changes=0, live_attack=1)
+        ready("guest", tuner_editable=False, draft_attack=1, live_attack=1)
+        assert config(self.server_root) == before
+        for role in PLAYERS:
+            assert config(self.root / f"{self.prefix}-{role}") == original[role]
+        self.record("read-only guest received restore and neither client overwrote local settings")
+        if os.environ.get("ECHO_WARRIOR_VERIFY_GEAR") == "1":
+            self.legacy_gear()
+        self.stop_all()
+
+    def legacy_gear(self):
+        """Two production connections, independent real slot packets and a live attribute delta."""
+        assert self.target_minecraft in ("1.20.1", "1.21.1")
+        for role in PLAYERS:
+            self.close(role)
+            self.wait(lambda s: not s["screen"], role)
+        self.server(["gamerule doMobSpawning false", "difficulty peaceful", "time set day",
+                     "fill -7 100 -7 7 100 7 minecraft:stone", "tp EchoPetOwner 0 101 0",
+                     "tp EchoPetGuest 4 101 0", "gamemode survival @a", "clear @a"])
+        kits = {"owner": ["diamond_helmet", "diamond_chestplate", "diamond_leggings", "diamond_boots", "diamond_sword"],
+                "guest": ["iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots", "iron_sword"]}
+        for role, name in PLAYERS.items():
+            tag = ('{EchoWarriorFuel:1000}' if self.target_minecraft == "1.20.1" else
+                   '[minecraft:custom_data={EchoWarriorFuel:1000}]')
+            self.server([f"item replace entity {name} hotbar.1 with echo_warrior:test_echo_summoner{tag}",
+                         f"item replace entity {name} inventory.0 with echo_warrior:roman_legionary_relic",
+                         *[f"item replace entity {name} inventory.{i+1} with minecraft:{item}" for i, item in enumerate(kits[role])]])
+            self.wait(lambda s: "test_echo_summoner" in s["inventory"][1] and "roman_legionary_relic" in s["inventory"][9]
+                      and all(item in s["inventory"][i+10] for i, item in enumerate(kits[role])), role)
+            self.menu_slot(1, role)
+
+        def transfer(role, slot, item):
+            self.client(role, {"action": "slot", "slot": slot, "type": "QUICK_MOVE"})
+            self.wait(lambda s: not any(item in v for v in s["inventory"]), role)
+
+        def check_inventory(role, equipped, look):
+            name = PLAYERS[role]
+            raw = self.server([f'data get entity {name} Inventory[{{Slot:1b}}]'])
+            assert 'test_echo_summoner' in raw and 'roman_legionary_relic' in raw, raw
+            assert all((item in raw) == equipped for item in kits[role]), raw
+            assert all(item not in raw for item in kits['guest' if role == 'owner' else 'owner']), raw
+            assert re.search(rf'EchoGearLook[" ]*:\s*{look}\b', raw), raw
+
+        def armor():
+            report = self.server(["execute store result score armor ewgear run attribute @e[type=echo_warrior:roman_legionary_echo,limit=1] minecraft:generic.armor get 100",
+                                  "scoreboard players get armor ewgear"])
+            value = re.search(r'armor has (-?\d+) \[ewgear\]', report)
+            assert value, report
+            return int(value[1])
+
+        for role in PLAYERS:
+            transfer(role, 13, 'roman_legionary_relic')
+        self.press(0)
+        owner, guest = self.one_hero('owner'), self.one_hero('guest')
+        assert owner['uuid'] == guest['uuid'], (owner, guest)
+        self.server(['scoreboard objectives add ewgear dummy'])
+        before = armor()
+        for i in range(5):
+            for role in PLAYERS:
+                transfer(role, 14 + i, kits[role][i])
+        self.press(51, 'owner')
+        self.press(51, 'guest')
+        self.press(51, 'guest')
+        for role in PLAYERS:
+            check_inventory(role, True, 1 if role == 'owner' else 2)
+        after = armor()
+        assert after - before == 1000, (before, after)
+        self.record("two live menus keep distinct armor, weapons and appearance; observer sees the same hero",
+                    hero=owner['uuid'], before=before / 100, after=after / 100, owner_look=1, guest_look=2)
+        for role in PLAYERS:
+            self.menu_slot(1, role)
+            for i, item in enumerate(kits[role]):
+                self.client(role, {"action": "slot", "slot": 8+i, "type": "QUICK_MOVE"})
+                self.wait(lambda s: sum(item in v for v in s["inventory"]) == 1, role)
+            check_inventory(role, False, 1 if role == 'owner' else 2)
+            state = self.snapshot(role)
+            assert all(sum(item in v for v in state['inventory']) == 1 for item in kits[role]), state
+        assert armor() == before
+        self.press(0)
+        for role in PLAYERS:
+            self.wait(lambda s: not self.heroes(s), role)
+            self.close(role)
+        self.record("gear returned once to each inventory, live armor restored, dismissal seen on both clients")
+
+    def tunerreach(self):
+        from tuner_regression import TunerRegression
+        TunerRegression(self, player_uuid("EchoPetOwner"), stable_summoner).reach()
+        self.stop_all()
+
+    def tunerxp(self):
+        from tuner_regression import TunerRegression
+        TunerRegression(self, player_uuid("EchoPetOwner"), stable_summoner).experience()
+        # Reopen on both clients after the in-world config change and run the normal admin checks.
+        self.tuner()
+
     def restart(self):
         self.joined()
         before=json.loads((self.root/f"upgrade-{self.loader}-reconnected-evidence-1/upgraded-state.json").read_text(encoding="utf-8"))
@@ -439,17 +602,23 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root",type=Path,required=True)
     p.add_argument("--prefix",required=True)
-    p.add_argument("--loader",choices=("fabric","neoforge"),required=True)
-    p.add_argument("--phase",choices=("legacy","upgrade","reconnected","restart"),required=True)
+    p.add_argument("--loader",choices=("fabric","neoforge","forge"),required=True)
+    p.add_argument("--phase",choices=("legacy","upgrade","reconnected","restart","tuner","tunerreach","tunerxp"),required=True)
     p.add_argument("--legacy-minecraft", choices=("26.1.2", "26.3"), default="26.1.2")
-    p.add_argument("--target-minecraft", choices=("26.1.2", "26.3"), default="26.3")
+    p.add_argument("--target-minecraft", choices=("1.20.1", "1.21.1", "26.1.2", "26.3"), default="26.3")
     p.add_argument("--legacy-version", choices=("0.3.0", "0.3.1"), default="0.3.0")
     p.add_argument("--attempt",type=int,default=1)
     args=p.parse_args()
+    if args.target_minecraft in ("1.20.1", "1.21.1") and args.phase != "tuner":
+        p.error("The 1.x acceptance fixture supports the basic tuner case only")
+    if args.loader != "fabric" and (args.loader == "forge") != (args.target_minecraft == "1.20.1"):
+        p.error("Unsupported loader for this target version")
     if os.environ.get("COMPUTERNAME")!="FOXY-NODE" or not args.root.resolve().is_relative_to(Path(r"D:\Games-Terminal\EchoWarrior")):
         raise ValueError("Only isolated FOXY worlds")
     case=Acceptance(args)
     try:
+        if args.phase.startswith("tuner"):
+            case.verify_tuner_runtime()
         getattr(case,args.phase)()
         case.result["state"]="passed"
     except BaseException:

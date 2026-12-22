@@ -120,6 +120,9 @@ public final class ModContent1211 {
     public static final EchoRelicItem1211 GUANDAO_WARRIOR_RELIC = relic(GUANDAO_RELIC_ID, EchoHeroType1211.GUANDAO_WARRIOR);
     public static final EchoRelicItem1211 JAPANESE_SAMURAI_RELIC = relic(JAPANESE_RELIC_ID, EchoHeroType1211.JAPANESE_SAMURAI);
     public static final EchoRelicItem1211 VIKING_BERSERKER_RELIC = relic(VIKING_RELIC_ID, EchoHeroType1211.VIKING_BERSERKER);
+    public static final Item ECHO_TUNER = registerItem("echo_tuner", new com.yuriscat.echowarrior.compat.item.EchoTunerItem1211());
+    public static final Item DEBUG_TOOL_A = registerItem("debug_tool_a", new Item(new Item.Properties().stacksTo(1)));
+    public static final Item DEBUG_TOOL_B = registerItem("debug_tool_b", new Item(new Item.Properties().stacksTo(1)));
     public static final EchoCompassItem1211 ECHO_COMPASS = registerItem(ECHO_COMPASS_ID,
             new EchoCompassItem1211(new Item.Properties().stacksTo(1)));
     public static final KnowledgeFragmentItem1211 KNOWLEDGE_FRAGMENT = registerItem(KNOWLEDGE_FRAGMENT_ID,
