@@ -6,6 +6,7 @@ import com.yuriscat.echowarrior.compat.binding.EchoBindingSystem1211;
 import com.yuriscat.echowarrior.compat.item.EchoRelicItem1211;
 import com.yuriscat.echowarrior.compat.item.EchoSummonerAccessory1211;
 import com.yuriscat.echowarrior.compat.item.EchoSummonerItem1211;
+import com.yuriscat.echowarrior.compat.item.SummonerFuel1211;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -53,9 +54,10 @@ public record CreativeSummonerInsertionPayload1211(int inventoryMenuSlot, ItemSt
                 || !EchoSummonerItem1211.isDirectInsertionCandidate(candidate)) return;
 
         candidate.setCount(Math.min(candidate.getCount(), candidate.getMaxStackSize()));
-        boolean relic = candidate.getItem() instanceof EchoRelicItem1211;
-        boolean accessory = EchoSummonerAccessory1211.isAccessory(candidate);
-        boolean gear = com.yuriscat.echowarrior.compat.item.EchoGear1211.slot(candidate) >= 0;
+        boolean fuel = SummonerFuel1211.isFuel(candidate);
+        boolean relic = !fuel && candidate.getItem() instanceof EchoRelicItem1211;
+        boolean accessory = !fuel && EchoSummonerAccessory1211.isAccessory(candidate);
+        boolean gear = !fuel && com.yuriscat.echowarrior.compat.item.EchoGear1211.slot(candidate) >= 0;
         ItemStack updated = current.copy();
         EchoSummonerItem1211.getOrCreateSummonerId(updated);
         if (player.level() instanceof ServerLevel level) {

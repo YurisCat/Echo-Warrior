@@ -427,7 +427,7 @@ public final class SummonerMenu1201 extends AbstractContainerMenu {
     }
 
     public void reportFuelConsumed(ItemStack consumed) {
-        reportAction(consumed.is(net.minecraft.world.item.Items.SOUL_SAND) || consumed.is(net.minecraft.world.item.Items.SOUL_SOIL)
+        reportAction(SummonerFuel1201.soulParticles(consumed)
                 ? ACTION_FUEL_SOUL_SAND : ACTION_FUEL_ROTTEN_FLESH);
     }
 
@@ -506,12 +506,12 @@ public final class SummonerMenu1201 extends AbstractContainerMenu {
         ItemStack original = stack.copy();
         if (index < CUSTOM_SLOT_COUNT) {
             if (!moveItemStackTo(stack, CUSTOM_SLOT_COUNT, slots.size(), true)) return ItemStack.EMPTY;
+        } else if (SummonerFuel1201.isFuel(stack)) {
+            if (!moveItemStackTo(stack, FUEL_SLOT, FUEL_SLOT + 1, false)) return ItemStack.EMPTY;
         } else if (stack.getItem() instanceof EchoRelicItem1201) {
             if (!moveItemStackTo(stack, 7, 8, false)) return ItemStack.EMPTY;
         } else if (stack.getItem() instanceof EchoSummonerAccessory1201) {
             if (!moveItemStackTo(stack, 0, 6, false)) return ItemStack.EMPTY;
-        } else if (SummonerFuel1201.value(stack) > 0) {
-            if (!moveItemStackTo(stack, FUEL_SLOT, FUEL_SLOT + 1, false)) return ItemStack.EMPTY;
         } else if (EchoGear1201.slot(stack) >= 0) {
             int gear = EchoGear1201.slot(stack);
             // QUICK_MOVE can call us repeatedly. Old vanilla merges stackable skulls up to
@@ -541,7 +541,7 @@ public final class SummonerMenu1201 extends AbstractContainerMenu {
 
     private static final class FuelSlot extends Slot {
         FuelSlot(SimpleContainer container) { super(container, FUEL_SLOT, 199, 172); }
-        @Override public boolean mayPlace(ItemStack stack) { return SummonerFuel1201.value(stack) > 0; }
+        @Override public boolean mayPlace(ItemStack stack) { return SummonerFuel1201.isFuel(stack); }
     }
 
     private static final class RelicSlot extends Slot {

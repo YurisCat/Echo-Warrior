@@ -21,11 +21,52 @@ public final class TunerStorageTest {
 	public static void main(String[] args) throws Exception {
 		Path root = Path.of(args[0]);
 		roundTrip();
+		fuelTable(Files.createDirectory(root.resolve("fuels")));
 		loadAndSave(Files.createDirectory(root.resolve("store")));
 		broken(Files.createDirectory(root.resolve("broken")));
 		recovery(Files.createDirectory(root.resolve("recovery")));
 		if (System.getProperty("os.name").startsWith("Windows")) failReplacement(Files.createDirectory(root.resolve("locked")));
 		System.out.println("TUNER STORAGE PASSED checks=" + checks + " keys=" + TunerSchema.keys().size());
+	}
+
+	private static void fuelTable(Path dir) throws IOException {
+		Path tuner = dir.resolve("echo_warrior-tuner.json");
+		Files.writeString(tuner, "{\"soulFuel\":63,\"fleshFuel\":11,\"note\":true}");
+		var old = TunerStore.load(dir);
+		check(TunerSchema.fuels(old).equals(Map.of("minecraft:soul_sand", 63, "minecraft:soul_soil", 63, "minecraft:rotten_flesh", 11)));
+		var custom = Map.of("minecraft:soul_sand", 70, "knightlib:small_essence", 25, "knightlib:great_essence", 100);
+		var edited = TunerSchema.withFuels(Map.of("armorWear", 0d, "weaponWear", 72.5), custom);
+		TunerStore.save(edited);
+		check(TunerStore.load(dir).equals(edited));
+		check(TunerSchema.fuels(edited).equals(custom));
+		var disk = TunerJson.parseObject(Files.readString(tuner));
+		check(!disk.has("soulFuel") && !disk.has("fleshFuel") && disk.has("note"));
+		check(disk.getAsJsonObject("customFuels").size() == 3);
+		check(TunerJson.importSettings(TunerJson.exportSettings(edited)).equals(edited));
+		var empty = TunerSchema.withFuels(Map.of(), Map.of());
+		TunerStore.save(empty);
+		check(TunerSchema.fuels(TunerStore.load(dir)).isEmpty());
+		check(TunerSchema.fuels(TunerJson.importSettings(TunerJson.exportSettings(empty))).isEmpty());
+		TunerStore.save(Map.of());
+		check(TunerSchema.fuels(TunerStore.load(dir)).equals(TunerSchema.DEFAULT_FUELS));
+		var oldFile = TunerJson.parseObject(TunerJson.exportSettings(Map.of()));
+		oldFile.addProperty("version", 1);
+		var settings = oldFile.getAsJsonObject("settings");
+		settings.remove("customFuels");
+		settings.remove("weaponWear");
+		settings.remove("armorWear");
+		settings.addProperty("soulFuel", 63);
+		settings.addProperty("fleshFuel", 11);
+		check(TunerJson.importSettings(oldFile.toString()).equals(old));
+		for (String bad : new String[]{"minecraft:air", "bad", "a:", "Mod:Upper", "x:m n", "x:"+ "a".repeat(191)})
+			expect(IllegalArgumentException.class, () -> TunerSchema.withFuels(Map.of(), Map.of(bad, 8)));
+		for (String bad : new String[]{"null","[]","{\"x:y\":0}","{\"x:y\":1.5}","{\"x:y\":1001}","{\"x:y\":5,\"x:y\":8}"}) {
+			var broken = "{\"customFuels\":" + bad + "}";
+			Files.writeString(tuner, broken);
+			TunerStore.load(dir);
+			expect(TunerStore.InvalidConfigException.class, () -> TunerStore.save(edited));
+			check(Files.readString(tuner).equals(broken));
+		}
 	}
 
 	private static void roundTrip() {
@@ -48,7 +89,7 @@ public final class TunerStorageTest {
 		check(TunerJson.importSettings(portable).equals(TunerSchema.normalize(all)));
 		var root = TunerJson.parseObject(portable);
 		var values = root.getAsJsonObject("settings");
-		check(values.size() == 89 && values.get("roman_legionary.attack").getAsDouble() == 1);
+		check(values.size() == 90 && values.get("roman_legionary.attack").getAsDouble() == 1);
 		check(values.get("weaponAreaEffectMode").getAsString().equals("balanced"));
 		check(values.get("pvpStyle").getAsString().equals("conflict"));
 		for (String bad : new String[]{"", "{}", "[]", defaults + "{}", defaults + "// tail",
@@ -58,7 +99,7 @@ public final class TunerStorageTest {
 				defaults.replace("\"maxLevel\": 100", "\"maxLevel\": 100.01"),
 				defaults.replace("\"maxLevel\": 100", "\"maxLevel\": 1e340"),
 				defaults.replace("\"maxLevel\": 100", "\"maxLevel\": 1000000.00000000000000000001"),
-				defaults.replace("\"version\": 1", "\"version\": 9"),
+				defaults.replace("\"version\": 2", "\"version\": 9"),
 				defaults.replace("\"brief\"", "\"unknown\""),
 				defaults.replace("\"assistXP\": false", "\"assistXP\": 0"),
 				defaults.replace("\"attack\": 1", "\"attack\": null"),

@@ -8,7 +8,7 @@ def portable = tasks.register('stagePortableTuner', Sync) {
     }
     from(new File(shared, 'client/java')) {
         include '**/tuner/TunerModel.java', '**/tuner/TunerPresets.java', '**/tuner/TunerPresetFile.java',
-                '**/tuner/TunerPinyin.java', '**/tuner/TunerDialog.java', '**/tuner/TunerAudio.java'
+                '**/tuner/TunerFuelEditor.java', '**/tuner/TunerPinyin.java', '**/tuner/TunerDialog.java', '**/tuner/TunerAudio.java'
     }
     filteringCharset = 'UTF-8'
     // 1.20.1 uses Java 17 and both versions ship a pre-Strictness Gson.

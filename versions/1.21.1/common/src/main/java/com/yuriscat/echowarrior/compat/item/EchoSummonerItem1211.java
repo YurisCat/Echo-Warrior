@@ -106,11 +106,14 @@ public final class EchoSummonerItem1211 extends Item {
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (level.isClientSide) return;
         EchoBindingSavedData1211.Binding binding = EchoBindingSystem1211.synchronize((ServerLevel)level, stack);
+        if (entity instanceof ServerPlayer player && player.containerMenu instanceof SummonerMenu1211 menu
+                && menu.matches(stack)) return;
         if (entity.tickCount % 5 != 0) return;
         SimpleContainer contents = contents(stack);
         ItemStack fuel = contents.getItem(FUEL_SLOT);
         int value = SummonerFuel1211.value(fuel);
-        if (value <= 0 || binding.fuel() + value > SummonerFuel1211.capacity()) return;
+        if (!SummonerFuel1211.fits(binding.fuel(), value)
+                || !binding.claimFuelConversion(level.getGameTime())) return;
         fuel.shrink(1);
         EchoBindingSystem1211.addFuel((ServerLevel)level, stack, value);
         saveContents(stack, contents);
@@ -238,9 +241,9 @@ public final class EchoSummonerItem1211 extends Item {
                                              Player player, SlotAccess carriedItem) {
         if (action != ClickAction.PRIMARY || other.isEmpty()) return false;
         boolean fuel = SummonerFuel1211.isFuel(other);
-        boolean accessory = EchoSummonerAccessory1211.isAccessory(other);
-        boolean relic = other.getItem() instanceof EchoRelicItem1211;
-        boolean gear = EchoGear1211.slot(other) >= 0;
+        boolean accessory = !fuel && EchoSummonerAccessory1211.isAccessory(other);
+        boolean relic = !fuel && other.getItem() instanceof EchoRelicItem1211;
+        boolean gear = !fuel && EchoGear1211.slot(other) >= 0;
         if (!fuel && !accessory && !relic && !gear) {
             player.playSound(SoundEvents.DISPENSER_FAIL, 0.7F, 1.0F);
             return true;
@@ -299,17 +302,17 @@ public final class EchoSummonerItem1211 extends Item {
 
     private static boolean canInsertIntoInternalSlot(ItemStack self, ItemStack other) {
         SimpleContainer contents = contents(self);
+        if (SummonerFuel1211.isFuel(other)) {
+            ItemStack stored = contents.getItem(FUEL_SLOT);
+            return stored.isEmpty() || ItemStack.isSameItemSameComponents(stored, other)
+                    && stored.getCount() < stored.getMaxStackSize();
+        }
         if (EchoSummonerAccessory1211.isAccessory(other)) {
             for (int accessorySlot = 0; accessorySlot < ACCESSORY_SLOT_COUNT; accessorySlot++) {
                 if (contents.getItem(accessorySlot).isEmpty()
                         && EchoSummonerAccessory1211.canInstall(other, self, accessorySlot, contents)) return true;
             }
             return false;
-        }
-        if (SummonerFuel1211.isFuel(other)) {
-            ItemStack stored = contents.getItem(FUEL_SLOT);
-            return stored.isEmpty() || ItemStack.isSameItemSameComponents(stored, other)
-                    && stored.getCount() < stored.getMaxStackSize();
         }
         int gear = EchoGear1211.slot(other);
         if (gear >= 0) return contents.getItem(gear).isEmpty();
@@ -319,15 +322,7 @@ public final class EchoSummonerItem1211 extends Item {
     private static boolean insertIntoInternalSlot(ItemStack self, ItemStack other) {
         SimpleContainer contents = contents(self);
         int inserted = 0;
-        if (EchoSummonerAccessory1211.isAccessory(other)) {
-            for (int accessorySlot = 0; accessorySlot < ACCESSORY_SLOT_COUNT; accessorySlot++) {
-                if (!contents.getItem(accessorySlot).isEmpty()
-                        || !EchoSummonerAccessory1211.canInstall(other, self, accessorySlot, contents)) continue;
-                inserted = 1;
-                contents.setItem(accessorySlot, other.copyWithCount(1));
-                break;
-            }
-        } else if (SummonerFuel1211.isFuel(other)) {
+        if (SummonerFuel1211.isFuel(other)) {
             ItemStack stored = contents.getItem(FUEL_SLOT);
             if (stored.isEmpty()) {
                 inserted = Math.min(other.getCount(), other.getMaxStackSize());
@@ -335,6 +330,14 @@ public final class EchoSummonerItem1211 extends Item {
             } else if (ItemStack.isSameItemSameComponents(stored, other)) {
                 inserted = Math.min(other.getCount(), stored.getMaxStackSize() - stored.getCount());
                 if (inserted > 0) stored.grow(inserted);
+            }
+        } else if (EchoSummonerAccessory1211.isAccessory(other)) {
+            for (int accessorySlot = 0; accessorySlot < ACCESSORY_SLOT_COUNT; accessorySlot++) {
+                if (!contents.getItem(accessorySlot).isEmpty()
+                        || !EchoSummonerAccessory1211.canInstall(other, self, accessorySlot, contents)) continue;
+                inserted = 1;
+                contents.setItem(accessorySlot, other.copyWithCount(1));
+                break;
             }
         } else if (other.getItem() instanceof EchoRelicItem1211 && contents.getItem(RELIC_SLOT).isEmpty()) {
             inserted = 1;

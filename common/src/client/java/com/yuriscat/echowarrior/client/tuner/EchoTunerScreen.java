@@ -42,6 +42,8 @@ public final class EchoTunerScreen extends Screen {
 	private int pulsingTab = -1;
 	private long tabEntered;
 	private List<Field> rows = List.of();
+	private java.util.Map<Key,Double> fuelCountSource;
+	private int fuelCount;
 	private EditBox search;
 	private NumberInput input;
 	private Key editing, closing;
@@ -122,10 +124,11 @@ public final class EchoTunerScreen extends Screen {
 		boolean reviewing = changed && (!model.changes().isEmpty() || editing != null || drag != null);
 		boolean saved = saving && reply.result() == Result.SAVED;
 		ready = true;
+		boolean permissionsChanged = authorized != reply.editable();
 		authorized = reply.editable();
 		saving = false;
 		pending = 0;
-		if (changed) {
+		if (changed || permissionsChanged && dialog.fuelEditor() != null) {
 			if (drag != null) endDrag(false);
 			dialog.revisionChanged();
 			clearHint();
@@ -165,6 +168,7 @@ public final class EchoTunerScreen extends Screen {
 	static String description(Field f) { return tr("hint." + f.id()); }
 	static String format(Field f, double n) {
 		return switch (f.kind()) {
+			case LIST -> name(f);
 			case SWITCH -> tr(n == 1 ? "on" : "off");
 			case CHOICE -> option(f, (int)n);
 			case NUMBER -> (n == 0 && f.unit().equals("count")) ? tr("unlimited")
@@ -188,6 +192,22 @@ public final class EchoTunerScreen extends Screen {
 		box.setTextShadow(false);
 		box.setTextColor(GREEN);
 		box.setMaxLength(length);
+	}
+
+	EditBox fuelInput(String label, int length, boolean number) {
+		EditBox editor = number ? new NumberInput() : new EditBox(font, 0, 0, 171, 10, Component.literal(tr(label)));
+		styleEditor(editor, length);
+		return editor;
+	}
+
+	void selectFuelText(EditBox editor) {
+		editor.moveCursorToEnd(false);
+		editor.setHighlightPos(0);
+		setFocused(editor);
+	}
+
+	void drawFuelNumber(TunerCanvas c, EditBox editor) {
+		((NumberInput)editor).draw(c,0);
 	}
 
 	private final class NumberInput extends EditBox {
@@ -430,7 +450,8 @@ public final class EchoTunerScreen extends Screen {
 	}
 	private boolean resetAt(Key key, double x) {
 		int left = resetX(key.field()) - 1;
-		return model.draft().containsKey(key) && x >= left && x < left + 11;
+		return (key.field().kind() == Kind.LIST ? !model.fuelsDefault() : model.draft().containsKey(key))
+				&& x >= left && x < left + 11;
 	}
 
 	// Crossing the default while holding a drag must not blink the label or the reset arrow.
@@ -438,9 +459,11 @@ public final class EchoTunerScreen extends Screen {
 		return altered && (drag == Drag.SLIDER || drag == Drag.NUMBER);
 	}
 	boolean showReset(Key k) {
+		if (k.field().kind() == Kind.LIST) return editable() && !model.fuelsDefault();
 		return editable() && (model.draft().containsKey(k) || k.equals(dragged) && draggingChange());
 	}
 	boolean showChange(Key k) {
+		if (k.field().kind() == Kind.LIST) return model.fuelsChanged();
 		return model.changes().contains(k) || k.equals(dragged) && draggingChange();
 	}
 
@@ -501,6 +524,19 @@ public final class EchoTunerScreen extends Screen {
 		int py = y + 2;
 		if (showReset(k)) {
 			c.art("resetone", resetX(f), py, 9, 18, hot && resetAt(k,c.mouseX()) ? -1 : 0x80ffffff);
+		}
+		if (f.kind() == Kind.LIST) {
+			var values = editable() ? model.draft() : model.baseline();
+			if (fuelCountSource != values) {
+				fuelCountSource = values;
+				fuelCount = TunerModel.fuels(values).size();
+			}
+			int size = fuelCount;
+			c.center(size == 0 ? tr("fuel.none") : tr("fuel.count", size), 246, y+11, 84, size == 0 ? 0xffffbe56 : GREEN);
+			c.g().outline(334, py, 68, 18, hot ? GREEN : DARK);
+			c.center(tr(editable() ? "fuel.manage" : "fuel.view"), 336, y+11, 53, hot ? LIGHT : GREEN);
+			c.center(">", 389, y+11, 11, hot ? LIGHT : GREEN);
+			return overName;
 		}
 		if (toggle) {
 			c.caption(format(f, n), 349, y + 11, 30, true);
@@ -635,6 +671,7 @@ public final class EchoTunerScreen extends Screen {
 	}
 	@Override public void onClose() {
 		if (saving || dialog.busy()) return;
+		if (dialog.fuelEditor() != null) { dialog.close(); return; }
 		if (!model.changes().isEmpty() && editable()) {
 			audio.footer();
 			dialog.review(true);
@@ -643,6 +680,7 @@ public final class EchoTunerScreen extends Screen {
 	@Override public void removed() {
 		pending = lateRead = 0;
 		ready = saving = false;
+		dialog.close();
 		setFocused(null);
 		model.discard();
 		super.removed();
@@ -694,6 +732,7 @@ public final class EchoTunerScreen extends Screen {
 			if (mx < resetX(f) && labelBounds(Highlight.FIELD, 145, y + 11,
 					captionWidth(font, name(f), nameWidth(k), showChange(k))).contains(mx, my)) return f;
 			if (showReset(k) && resetAt(k, mx)) return new RowContact(f, "reset");
+			if (f.kind() == Kind.LIST) return new RowContact(f, "manage");
 			if (!editable() && f.kind() != Kind.CHOICE) return null;
 			if (f.kind() == Kind.SWITCH) return mx >= 349 ? new RowContact(f, "toggle") : null;
 			if (mx < 244) return null;
@@ -724,7 +763,15 @@ public final class EchoTunerScreen extends Screen {
 		pointerActive = true;
 		MouseButtonEvent e = local(event);
 		int mx = (int)Math.floor(e.x()), my = (int)Math.floor(e.y());
-		if (dialog.open()) { if (e.button() == 0) dialog.press(mx,my); return true; }
+		if (dialog.open()) {
+			if (e.button() == 0) {
+				dialog.press(mx,my);
+				var fuel = dialog.fuelEditor();
+				if (fuel != null && fuel.searchHit(mx,my) && getFocused() instanceof EditBox editor)
+					editor.onClick(e,doubleClick);
+			}
+			return true;
+		}
 		if (drag != null) return true;
 		// Capture the entire gesture, even if the notice expires before the button is released.
 		if (overNotice(mx, my)) {
@@ -793,6 +840,17 @@ public final class EchoTunerScreen extends Screen {
 	private void pressRow(Key k, MouseButtonEvent e, int y) {
 		Field f = k.field();
 		double mx = e.x(), n = k.read(model.draft());
+		if (f.kind() == Kind.LIST) {
+			if (!ready || waiting()) { audio.play(Tuner.DENY); return; }
+			clearHint();
+			if (editable() && (e.button() == 1 || resetAt(k,mx))) {
+				if (!model.fuelsDefault()) { model.reset(List.of(k)); audio.resetOne(); }
+				return;
+			}
+			audio.play(Tuner.PUSH); effects.tap((int)mx,.6f);
+			dialog.fuels();
+			return;
+		}
 		if (!editable()) {
 			audio.play(f.kind() == Kind.CHOICE ? Tuner.PUSH : Tuner.DENY);
 			if (f.kind() == Kind.CHOICE) dialog.choices(k); else toast(tr("readonly"));
@@ -969,7 +1027,7 @@ public final class EchoTunerScreen extends Screen {
 		if (needsVerification(System.nanoTime())) request(false);
 		if (!minecraft.isWindowActive()) {
 			noticeButtons = 0;
-			if (drag != null) endDrag(true);
+			if (drag != null && !TunerPreviewTest.holdsSlider(this)) endDrag(true);
 			return;
 		}
 		long now = System.currentTimeMillis();
@@ -1002,7 +1060,15 @@ public final class EchoTunerScreen extends Screen {
 		int key = event.key();
 		if (event.modifiers() == 0 && effects.compare(key)) return true;
 		if (drag != null) { if (event.isEscape()) endDrag(true); return true; }
-		if (dialog.open()) { if (event.isEscape()) dialog.close(); return true; }
+		if (dialog.open()) {
+			TunerFuelEditor fuel = dialog.fuelEditor();
+			if (fuel != null) {
+				boolean handled = fuel.handleKey(event.isEscape(), key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER,
+						event.isUp() ? 1 : event.isDown() ? -1 : 0, event.hasShiftDown());
+				if (!handled && getFocused() instanceof EditBox editor) editor.keyPressed(event);
+			} else if (event.isEscape()) dialog.close();
+			return true;
+		}
 		if (event.hasControlDown() && key == GLFW.GLFW_KEY_S) {
 			if (finishEdit(true)) { setFocused(null); action(Action.SAVE); }
 			return true;
@@ -1032,12 +1098,12 @@ public final class EchoTunerScreen extends Screen {
 		return super.keyPressed(event);
 	}
 	@Override public boolean charTyped(CharacterEvent event) {
-		if (saving || dialog.busy() || dialog.open()) return true;
+		if (saving || dialog.busy() || dialog.open() && dialog.fuelEditor() == null) return true;
 		if (skipSlash) { skipSlash = false; if (event.codepoint() == '/') return true; }
 		return getFocused() != null && getFocused().charTyped(event);
 	}
 	@Override public boolean preeditUpdated(PreeditEvent event) {
-		if (saving || dialog.busy() || dialog.open()) return true;
+		if (saving || dialog.busy() || dialog.open() && dialog.fuelEditor() == null) return true;
 		return getFocused() != null && getFocused().preeditUpdated(event);
 	}
 	@Override public void onFilesDrop(List<Path> files) {

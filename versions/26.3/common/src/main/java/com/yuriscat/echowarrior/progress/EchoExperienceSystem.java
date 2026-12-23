@@ -173,6 +173,10 @@ public final class EchoExperienceSystem {
 			return;
 		}
 		amount = EchoRelicState.addWiseGrowthExperience(relic, amount);
+		EchoWarriorEntity echo = EchoBindingSystem.findLoadedSpirit(level.getServer(), participation.summonerUuid());
+		if (echo instanceof com.yuriscat.echowarrior.entity.EquippedEchoMob equipped
+				&& echo.getBindingGeneration() == participation.generation() && equipped.isAlive()
+				&& equipped.getUUID().equals(participation.echoUuid())) amount = equipped.mendGear(amount);
 
 		EchoRelicProgress.ProgressResult result = EchoRelicProgress.addExperience(relic, amount);
 		EchoBindingSystem.persistRelic(level, participation.summonerUuid(), relic);
@@ -180,7 +184,6 @@ public final class EchoExperienceSystem {
 		if (result.levelsGained() <= 0) {
 			return;
 		}
-		EchoWarriorEntity echo = EchoBindingSystem.findLoadedSpirit(level.getServer(), participation.summonerUuid());
 		if (echo != null && echo.livingEntity().isAlive()) {
 			applyRelicProgress(echo, relic, true);
 		}

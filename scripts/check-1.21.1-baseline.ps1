@@ -171,6 +171,8 @@ $egyptianArrowSource = Get-Content -LiteralPath (Join-Path $compatibilityRoot `
     'common\src\main\java\com\yuriscat\echowarrior\compat\entity\EgyptianArcherArrowEntity1211.java') -Raw
 $egyptianModelSource = Get-Content -LiteralPath (Join-Path $compatibilityRoot `
     'common\src\client\java\com\yuriscat\echowarrior\compat\client\EgyptianArcherModel1211.java') -Raw
+$summonerFuelSource = Get-Content -LiteralPath (Join-Path $compatibilityRoot `
+    'common\src\main\java\com\yuriscat\echowarrior\compat\item\SummonerFuel1211.java') -Raw
 $summonerFeedbackSource = Get-Content -LiteralPath (Join-Path $compatibilityRoot `
     'common\src\main\java\com\yuriscat\echowarrior\compat\item\SummonerFuelInsertFeedback1211.java') -Raw
 $mixinConfigSource = Get-Content -LiteralPath (Join-Path $compatibilityRoot `
@@ -305,7 +307,11 @@ Assert-Condition ($summonerScreenSource -match 'trait\.descriptionTranslationKey
     -and $summonerScreenSource -match 'renderAttributeTooltip' `
     -and $summonerScreenSource -match 'summoner\.experience\.progress' `
     -and $summonerScreenSource -match 'summoner\.fuel\.heal_cost' `
-    -and $summonerScreenSource -match 'summoner\.fuel_input\.rotten_flesh' `
+    -and $summonerScreenSource -match 'SummonerFuel1211\.inputTooltip\(\)' `
+    -and $summonerFuelSource -match 'TunerConfig\.fuels\(\)\.entrySet\(\)' `
+    -and $summonerFuelSource -match 'summoner\.fuel_input\.entry' `
+    -and $summonerFuelSource -match 'summoner\.fuel_input\.none' `
+    -and $summonerFuelSource -match 'summoner\.fuel_input\.more' `
     -and $summonerScreenSource -match 'summoner\.accessory\.unique') `
     'The 1.21.1 summoner screen must expose the same concise talent, attribute, experience, fuel, and empty-slot guidance as the mainline screen.'
 Assert-Condition ($summonerMenuSource -match 'DataSlot actionFeedback' `

@@ -187,7 +187,11 @@ public final class EchoBindingSavedData1201 extends SavedData {
                         || !unique.add(stack.getItem()))) return false;
             }
             ItemStack fuelStack = updated.get(SummonerData1201.FUEL_SLOT);
-            if (!fuelStack.isEmpty() && SummonerFuel1201.value(fuelStack) <= 0) return false;
+            // A removed fuel may stay in place or be withdrawn, but cannot be restocked.
+            ItemStack previousFuel = contents.get(SummonerData1201.FUEL_SLOT);
+            if (!fuelStack.isEmpty() && !SummonerFuel1201.isFuel(fuelStack)
+                    && (fuelStack.getCount() > previousFuel.getCount()
+                    || !ItemStack.isSameItemSameTags(previousFuel, fuelStack))) return false;
             ItemStack relic = updated.get(SummonerData1201.RELIC_SLOT);
             if (!relic.isEmpty() && !(relic.getItem() instanceof com.yuriscat.echowarrior.compat.item.EchoRelicItem1201)) return false;
             for (int index = SummonerData1201.RELIC_SLOT + 1; index < SummonerData1201.SLOT_COUNT; index++) {
@@ -219,9 +223,9 @@ public final class EchoBindingSavedData1201 extends SavedData {
         /** One atomic authority update for both consumed buffer item and gained energy. */
         public boolean convertOneFuel(long gameTick) {
             if (removed || gameTick == lastFuelTick) return false;
-            lastFuelTick = gameTick;
             int value = SummonerFuel1201.value(contents.get(SummonerData1201.FUEL_SLOT));
-            if (value <= 0 || fuel + value > SummonerFuel1201.capacity()) return false;
+            if (!SummonerFuel1201.fits(fuel, value)) return false;
+            lastFuelTick = gameTick;
             List<ItemStack> updated = copyContents(contents);
             updated.get(SummonerData1201.FUEL_SLOT).shrink(1);
             changed();

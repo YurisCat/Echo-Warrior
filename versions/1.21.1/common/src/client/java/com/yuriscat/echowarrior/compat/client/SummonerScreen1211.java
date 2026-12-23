@@ -19,7 +19,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -462,7 +461,7 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
 
     private void spawnFuelTransferParticles(boolean inserting) {
         ItemStack fuel = this.menu.getSlot(SummonerMenu1211.FUEL_SLOT).getItem();
-        spawnFuelTransferParticles(inserting, fuel.is(Items.SOUL_SAND) || fuel.is(Items.SOUL_SOIL));
+        spawnFuelTransferParticles(inserting, SummonerFuel1211.soulParticles(fuel));
     }
 
     private void spawnFuelTransferParticles(boolean inserting, boolean soul) {
@@ -663,16 +662,8 @@ public final class SummonerScreen1211 extends AbstractContainerScreen<SummonerMe
         }
         if (this.menu.getSlot(SummonerMenu1211.FUEL_SLOT).getItem().isEmpty()
                 && this.isHovering(LegacyGearPanel.WIDTH + 179, 172, 16, 16, mouseX, mouseY)) {
-            graphics.renderComponentTooltip(this.font, List.of(
-                    Component.translatable("gui.echo_warrior.summoner.fuel_input.title")
-                            .withStyle(ChatFormatting.GOLD),
-                    Component.translatable("gui.echo_warrior.summoner.fuel_input.rotten_flesh_value", com.yuriscat.echowarrior.config.TunerConfig.integer("fleshFuel"))
-                            .withStyle(ChatFormatting.GRAY),
-                    Component.translatable("gui.echo_warrior.summoner.fuel_input.soul_value", com.yuriscat.echowarrior.config.TunerConfig.integer("soulFuel"))
-                            .withStyle(ChatFormatting.GRAY),
-                    Component.translatable("gui.echo_warrior.summoner.fuel_input.full")
-                            .withStyle(ChatFormatting.DARK_GRAY)
-            ), mouseX, mouseY);
+            graphics.renderTooltip(this.font, EchoSkillTooltips1211.wrap(this.font,
+                    SummonerFuel1211.inputTooltip(), this.width), mouseX, mouseY);
             return;
         }
         for (int index = 0; index < SummonerMenu1211.MODULE_SLOT_COUNT; index++) {

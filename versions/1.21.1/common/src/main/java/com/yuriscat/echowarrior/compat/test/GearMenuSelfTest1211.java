@@ -8,6 +8,9 @@ import com.yuriscat.echowarrior.compat.binding.EchoBindingSystem1211;
 import com.yuriscat.echowarrior.compat.item.EchoGear1211;
 import com.yuriscat.echowarrior.compat.menu.SummonerMenu1211;
 import com.yuriscat.echowarrior.item.EchoGearConfig;
+import com.yuriscat.echowarrior.config.TunerConfig;
+import com.yuriscat.echowarrior.config.TunerSchema;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -109,6 +112,24 @@ public final class GearMenuSelfTest1211 {
             check(reopened.gearLook() == 1 && !reopened.getSlot(EchoGear1211.WEAPON).hasItem()
                     && reopened.getSlot(8).getItem().is(items[0]) && reopened.getSlot(6).getItem().getCount() == 3,
                     "old physical copy cannot resurrect an extracted weapon");
+            TunerConfig.withTestValues(TunerSchema.withFuels(Map.of(), Map.of("minecraft:soul_sand", 77,
+                    "minecraft:iron_sword", 37)), () -> {
+                player.tickCount = 5;
+                reopened.broadcastChanges();
+                reopened.broadcastChanges();
+                check(binding.fuel() == 77 && reopened.getSlot(6).getItem().getCount() == 2,
+                        "duplicate menu broadcasts consume only one fuel item");
+                check(!reopened.insertIntoOpenSummoner(new ItemStack(Items.IRON_SWORD))
+                        && !reopened.getSlot(EchoGear1211.WEAPON).hasItem(), "fuel cannot fall back to equipment");
+            });
+            TunerConfig.withTestValues(TunerSchema.withFuels(Map.of(), Map.of()), () -> {
+                check(!reopened.getSlot(6).mayPlace(new ItemStack(Items.SOUL_SAND))
+                        && reopened.insertIntoOpenSummoner(new ItemStack(Items.IRON_SWORD))
+                        && binding.gear().get(4).is(Items.IRON_SWORD), "disabled fuel does not block equipment");
+                reopened.clicked(6, 1, ClickType.PICKUP, player);
+                check(reopened.getCarried().getCount() == 1 && reopened.getSlot(6).getItem().getCount() == 1
+                        && binding.fuel() == 77, "withdraw disabled fuel without changing balance");
+            });
             EchoWarrior1211.LOGGER.info("GEAR MENU SELFTEST PASSED legacy=8 slots=13 wear=17 looks=3");
         } finally {
             player.containerMenu = player.inventoryMenu;

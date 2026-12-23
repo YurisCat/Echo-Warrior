@@ -5,6 +5,8 @@
   "mixins": [
     "EchoBindingExternalInvoker1211",
     "EchoGearAttributeMixin1211",
+    "EchoGearDurabilityMixin1211",
+    "EchoGearEnchantmentMixin1211",
     "EchoGearUpdateInvoker1211",
     "EchoGrowthAttributeMixin1211",
     "EchoGrowthEntityMixin1211",

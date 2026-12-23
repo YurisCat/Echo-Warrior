@@ -277,20 +277,21 @@ public final class SummonerMenu1211 extends AbstractContainerMenu {
     public void broadcastChanges() {
         if (this.owner instanceof ServerPlayer player) {
             reloadAuthoritativeStateIfChanged(player, false);
-            if (this.owner.tickCount % 5 == 0) convertOneFuel();
+            if (this.owner.tickCount % 5 == 0) convertOneFuel(player);
         }
         refreshData();
         super.broadcastChanges();
     }
 
-    private void convertOneFuel() {
+    private void convertOneFuel(ServerPlayer player) {
         ItemStack source = sourceStack();
-        if (!source.is(ModContent1211.ECHO_SUMMONER)) return;
+        if (!source.is(ModContent1211.ECHO_SUMMONER) || !matches(source)) return;
         ItemStack fuel = this.summonerContainer.getItem(FUEL_SLOT);
         int value = SummonerFuel1211.value(fuel);
-        if (value <= 0 || SummonerFuel1211.amount(source) + value > SummonerFuel1211.capacity()) return;
-        boolean soul = fuel.is(net.minecraft.world.item.Items.SOUL_SAND)
-                || fuel.is(net.minecraft.world.item.Items.SOUL_SOIL);
+        var binding = EchoBindingSavedData1211.get(player.server).get(this.summonerId);
+        if (binding == null || !SummonerFuel1211.fits(binding.fuel(), value)
+                || !binding.claimFuelConversion(player.level().getGameTime())) return;
+        boolean soul = SummonerFuel1211.soulParticles(fuel);
         fuel.shrink(1);
         EchoBindingSystem1211.addFuel((net.minecraft.server.level.ServerLevel)this.owner.level(), source, value);
         this.observedStateRevision = EchoBindingSystem1211.stateRevision(
@@ -611,8 +612,9 @@ public final class SummonerMenu1211 extends AbstractContainerMenu {
                     break;
                 }
             }
+        } else if (EchoGear1211.slot(carried) >= 0) {
+            inserted = insertIntoMenuSlot(EchoGear1211.slot(carried), carried, 1);
         }
-        if (!inserted && EchoGear1211.slot(carried) >= 0) inserted = insertIntoMenuSlot(EchoGear1211.slot(carried), carried, 1);
         if (inserted && !this.owner.level().isClientSide) saveContents();
         return inserted;
     }

@@ -4,6 +4,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.yuriscat.echowarrior.config.TunerSchema;
 import com.yuriscat.echowarrior.TunerVersion;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
@@ -62,10 +66,25 @@ record TunerCanvas(GuiGraphics g, Font font, int mouseX, int mouseY) {
 		g.blit(texture("item/" + hero + "_relic"), x, y, 0, 0, 16, 16, 16, 16);
 	}
 
+	static ItemStack fuelStack(String id) {
+		var key = ResourceLocation.tryParse(id);
+		if (key == null) return ItemStack.EMPTY;
+		var item = BuiltInRegistries.ITEM.get(key);
+		return item == null || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
+	}
+
+	void fuelIcon(ItemStack stack, int x, int y) {
+		g.renderItem(stack, x, y);
+	}
+
+	void fuelInput(EditBox input) {
+		input.render(g, mouseX, mouseY, 0);
+	}
+
 	void fieldIcon(TunerSchema.Field field, int x, int y) {
 		// Transparent padding belongs to the drawing, including asymmetric offsets.
 		g.blit(texture("gui/tuner/fields"), x, y,
-				(field.iconColumn() - 1) * 16, field.page() * 16, 16, 16, 128, 96);
+				(field.iconColumn() - 1) * 16, field.page() * 16, 16, 16, 144, 96);
 	}
 
 	void label(String s, int x, int centerY, int width, int color) {
@@ -222,11 +241,12 @@ record TunerCanvas(GuiGraphics g, Font font, int mouseX, int mouseY) {
 	// reflow at a slightly smaller scale before reducing the whole paragraph further.
 	record Paragraph(List<FormattedCharSequence> lines, float scale, int pitch) {
 		int height() { return (int)Math.ceil(lines.size() * pitch * scale); }
-		void draw(TunerCanvas c, int x, int y) {
+		void draw(TunerCanvas c, int x, int y) { draw(c,x,y,GREEN); }
+		void draw(TunerCanvas c, int x, int y, int color) {
 			c.g.pose().pushPose();
 			c.g.pose().translate(x, y, 0);
 			c.g.pose().scale(scale, scale, 1);
-			for (int i = 0; i < lines.size(); i++) c.g.drawString(c.font, lines.get(i), 0, i * pitch, GREEN, false);
+			for (int i = 0; i < lines.size(); i++) c.g.drawString(c.font, lines.get(i), 0, i * pitch, color, false);
 			c.g.pose().popPose();
 		}
 	}

@@ -5,6 +5,10 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.level.GameRules;
 
 import com.yuriscat.echowarrior.config.TunerConfig;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.enchantment.Enchantments;
+import com.yuriscat.echowarrior.item.EchoGearConfig;
+import com.yuriscat.echowarrior.config.TunerSchema;
 import com.yuriscat.echowarrior.compat.binding.EchoBindingSystem1211;
 import com.yuriscat.echowarrior.compat.binding.EchoBindingSavedData1211;
 import com.yuriscat.echowarrior.compat.item.SummonerFuel1211;
@@ -120,7 +124,14 @@ public final class SkillUpdateSelfTest1211 {
             testLegionPlayerRelease(level, owner, fixtures);
             testTunerRules(level, owner, fixtures);
             testSameOwnerShieldStart(level, fixtures);
-            GearCombatSelfTest1211.run(level, owner, fixtures);
+            // Existing wear assertions expect a guaranteed point for every eligible hit.
+            TunerConfig.withTestValues(Map.of("weaponWear", 100d, "armorWear", 100d), () -> {
+                try {
+                    GearCombatSelfTest1211.run(level, owner, fixtures);
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Gear reflection fixture failed", failure);
+                }
+            });
             testFriendlyCombatMemory(level, owner, fixtures);
             if (Boolean.getBoolean("echoWarrior.ftbTeamFixture")) testFtbTeamCombat(level, fixtures);
             testCurse(level, fixtures);
@@ -1207,6 +1218,31 @@ public final class SkillUpdateSelfTest1211 {
         }
     }
 
+    private static void testFuelTable(ServerLevel level) {
+        var custom = new ItemStack(Items.IRON_SWORD);
+        custom.setDamageValue(3);
+        custom.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("named fuel"));
+        custom.enchant(level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING), 1);
+        check(SummonerFuel1211.value(custom) == 37 && SummonerFuel1211.value(new ItemStack(Items.IRON_SWORD)) == 37
+                && !SummonerFuel1211.isFuel(ItemStack.EMPTY) && !SummonerFuel1211.isFuel(new ItemStack(Items.DIAMOND)),
+                "fuel uses the registry ID regardless of name, damage or enchantments");
+        check(SummonerFuel1211.fits(89963, 37) && !SummonerFuel1211.fits(89964, 37)
+                && !SummonerFuel1211.fits(90001, Integer.MAX_VALUE), "conversion requires the full value to fit");
+        TunerConfig.withTestValues(TunerSchema.withFuels(Map.of(), Map.of()), () ->
+                check(!SummonerFuel1211.isFuel(custom) && !SummonerFuel1211.isFuel(new ItemStack(Items.SOUL_SAND))
+                        && !SummonerFuel1211.isFuel(new ItemStack(Items.SOUL_SOIL))
+                        && !SummonerFuel1211.isFuel(new ItemStack(Items.ROTTEN_FLESH))
+                        && SummonerFuel1211.inputTooltip().size() == 2, "empty fuel table disables defaults and updates the hint"));
+        TunerConfig.withTestValues(TunerSchema.withFuels(Map.of(), Map.of("missing_mod:absent", 12,
+                "minecraft:paper", 3)), () -> check(SummonerFuel1211.inputTooltip().size() == 3,
+                "unregistered items are omitted from the fuel hint"));
+        TunerConfig.withTestValues(TunerSchema.withFuels(Map.of(), Map.of("minecraft:stick", 1, "minecraft:coal", 2,
+                "minecraft:paper", 3, "minecraft:leather", 4, "minecraft:iron_ingot", 5, "minecraft:gold_ingot", 6,
+                "minecraft:diamond", 7, "minecraft:redstone", 8)), () -> check(SummonerFuel1211.inputTooltip().size() == 9,
+                "long fuel hints show six entries and a remainder"));
+    }
+
     private static void testTunerRules(ServerLevel level, ServerPlayer owner, List<LivingEntity> fixtures)
             throws ReflectiveOperationException {
         var a = new EchoPvp1211();
@@ -1235,13 +1271,16 @@ public final class SkillUpdateSelfTest1211 {
         var relic = new ItemStack(BuiltInRegistries.ITEM.get(EchoWarrior1211.id("roman_legionary_relic")));
         long now = level.getGameTime();
         try {
-            TunerConfig.withTestValues(Map.of("capacity", 90000d, "summonCost", 0d, "fleshFuel", 11d, "soulFuel", 73d,
-                    "healCost", 0d, "healAmount", 1.5, "healPeriod", 0.5, "maxSame", 1d, "death", 2d, "respawn", 86400d), () -> {
+            TunerConfig.withTestValues(TunerSchema.withFuels(Map.of("capacity", 90000d, "summonCost", 0d,
+                    "healCost", 0d, "healAmount", 1.5, "healPeriod", 0.5, "maxSame", 1d, "death", 2d, "respawn", 86400d),
+                    Map.of("minecraft:rotten_flesh", 11, "minecraft:soul_soil", 73, "minecraft:soul_sand", 64,
+                            "minecraft:iron_sword", 37, "minecraft:paper", 17)), () -> {
                 first.setFuel(88000);
                 check(first.fuel() == 88000 && SummonerFuel1211.summonCost(100) == 0
                         && SummonerFuel1211.value(new ItemStack(Items.ROTTEN_FLESH)) == 11
                         && SummonerFuel1211.value(new ItemStack(Items.SOUL_SOIL)) == 73
-                        && SummonerFuel1211.value(new ItemStack(Items.SOUL_SAND)) == 73, "custom fuel and zero-cost summon");
+                        && SummonerFuel1211.value(new ItemStack(Items.SOUL_SAND)) == 64, "custom fuel and zero-cost summon");
+                testFuelTable(level);
                 EchoRelicProgress1211.addExperience(relic, 39);
                 equipRelic(first, relic);
                 equipRelic(second, relic.copy());
@@ -1367,7 +1406,92 @@ public final class SkillUpdateSelfTest1211 {
         EchoExperienceSystem1211.afterDeath(create(level, "minecraft:husk", fixtures), level.damageSources().mobAttack(next), 5);
         check(next.getHealth() > 10 && EchoRelicProgress1211.experience(EchoBindingSystem1211.relic(level, id)) == 5,
                 "the current generation still earns XP and victory healing");
+        testEchoWearAndMending(level, fixtures, next, id);
         EchoWarrior1211.LOGGER.info("TUNER CREDIT SELFTEST PASSED wait=preserved health=delta stale=direct-environment laurel=isolated");
+    }
+
+    private static void testEchoWearAndMending(ServerLevel level, List<LivingEntity> fixtures,
+            RomanLegionaryEchoEntity1211 next, UUID id) {
+        java.util.function.IntFunction<ItemStack> gear = slot -> EchoBindingSystem1211.gear(level, id).get(slot - 8);
+        var sword = new ItemStack(Items.DIAMOND_SWORD);
+        var chest = new ItemStack(Items.DIAMOND_CHESTPLATE);
+        var mending = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.MENDING);
+        sword.enchant(mending, 1);
+        chest.enchant(mending, 1);
+        sword.setDamageValue(3);
+        chest.setDamageValue(5);
+        check(EchoBindingSystem1211.spendGear(level, next, 12, ItemStack.EMPTY, sword)
+                && EchoBindingSystem1211.spendGear(level, next, 9, ItemStack.EMPTY, chest), "equip damaged Mending items");
+        next.refreshGear();
+        java.util.function.IntConsumer award = amount -> EchoExperienceSystem1211.afterDeath(
+                create(level, "minecraft:husk", fixtures), level.damageSources().mobAttack(next), amount);
+        award.accept(5);
+        // 3 / 2 + 5 / 2 costs 3 XP, whichever item is repaired first.
+        check(gear.apply(9).getDamageValue() == 0 && gear.apply(12).getDamageValue() == 0
+                && EchoRelicProgress1211.experience(EchoBindingSystem1211.relic(level, id)) == 7,
+                "split Mending across real items, round each cost down and credit only the remainder");
+        Runnable hit = () -> {
+            next.beginStrike();
+            check(next.strike(level, create(level, "minecraft:husk", fixtures), level.damageSources().mobAttack(next), 2),
+                    "weapon durability fixture hit");
+            next.hurtArmor(level.damageSources().generic(), 8);
+        };
+        TunerConfig.withTestValues(Map.of("weaponWear", 0d, "armorWear", 0d), hit);
+        check(gear.apply(12).getDamageValue() == 0 && gear.apply(9).getDamageValue() == 0, "zero wear");
+        TunerConfig.withTestValues(Map.of("weaponWear", 200d, "armorWear", 50d), hit);
+        check(gear.apply(12).getDamageValue() == 2 && gear.apply(9).getDamageValue() == 1,
+                "weapon and armor wear scale independently");
+        var protectedSword = gear.apply(12).copy();
+        var protectedChest = gear.apply(9).copy();
+        var unbreaking = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.UNBREAKING);
+        protectedSword.enchant(unbreaking, 3);
+        protectedChest.enchant(unbreaking, 3);
+        check(EchoBindingSystem1211.spendGear(level, next, 12, gear.apply(12), protectedSword)
+                && EchoBindingSystem1211.spendGear(level, next, 9, gear.apply(9), protectedChest), "equip Unbreaking");
+        var saved = EchoGearConfig.get();
+        try {
+            EchoGearConfig.applyLocal(new EchoGearConfig.Settings(Map.of("equipmentEnchantments", 0d)));
+            next.refreshGear();
+            check(!next.getMainHandItem().isEnchanted(), "disabled enchantments are absent on the working weapon");
+            TunerConfig.withTestValues(Map.of("equipmentEnchantments", 0d, "weaponWear", 200d, "armorWear", 50d), () -> {
+                hit.run();
+                award.accept(2);
+            });
+            check(gear.apply(12).getDamageValue() == 4 && gear.apply(9).getDamageValue() == 2
+                    && gear.apply(12).isEnchanted() && gear.apply(9).isEnchanted()
+                    && EchoRelicProgress1211.experience(EchoBindingSystem1211.relic(level, id)) == 9,
+                    "disable Unbreaking and Mending together, keep original enchants and wear settings");
+        } finally {
+            EchoGearConfig.applyLocal(saved);
+            next.refreshGear();
+        }
+        check(next.getMainHandItem().isEnchanted(), "enchantments return when re-enabled");
+        award.accept(1);
+        check(gear.apply(12).getDamageValue() + gear.apply(9).getDamageValue() == 4
+                && EchoRelicProgress1211.experience(EchoBindingSystem1211.relic(level, id)) == 9,
+                "one XP repairs two durability before leveling");
+        var maxed = EchoBindingSystem1211.relic(level, id);
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                maxed, tag -> tag.putInt("EchoWarriorLevel", EchoRelicProgress1211.maxLevel()));
+        EchoBindingSystem1211.persistRelic(level, id, maxed);
+        check(EchoRelicProgress1211.level(maxed) == EchoRelicProgress1211.maxLevel(), "Mending at level cap fixture");
+        award.accept(5);
+        check(gear.apply(12).getDamageValue() == 0 && gear.apply(9).getDamageValue() == 0, "Mending at level cap");
+        // Compare two equal, large costs on the same real piece. Avoid relying on a specific RNG sequence.
+        TunerConfig.withTestValues(Map.of("armorWear", 100d), () -> next.hurtArmor(level.damageSources().generic(), 800));
+        int protectedWear = gear.apply(9).getDamageValue();
+        check(protectedWear > 0 && protectedWear < 200, "vanilla Unbreaking reduces armor wear");
+        try {
+            EchoGearConfig.applyLocal(new EchoGearConfig.Settings(Map.of("equipmentEnchantments", 0d)));
+            next.refreshGear();
+            TunerConfig.withTestValues(Map.of("armorWear", 100d, "equipmentEnchantments", 0d),
+                    () -> next.hurtArmor(level.damageSources().generic(), 800));
+            check(gear.apply(9).getDamageValue() == protectedWear + 200, "disabled Unbreaking costs full armor wear");
+        } finally {
+            EchoGearConfig.applyLocal(saved);
+            next.refreshGear();
+        }
+        EchoWarrior1211.LOGGER.info("ECHO WEAR SELFTEST PASSED zero=true independent=true enchantments=toggle mending=split-cap");
     }
 
     private static void testLiveLegionArmor(ServerLevel level, List<LivingEntity> fixtures) throws ReflectiveOperationException {

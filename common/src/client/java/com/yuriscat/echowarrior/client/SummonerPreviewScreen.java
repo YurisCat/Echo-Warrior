@@ -21,7 +21,6 @@ import com.yuriscat.echowarrior.layout.SummonerLayout;
 import com.yuriscat.echowarrior.layout.SummonerLayout.Element;
 import com.yuriscat.echowarrior.menu.SummonerMenu;
 import com.yuriscat.echowarrior.item.SummonerFuel;
-import com.yuriscat.echowarrior.config.TunerConfig;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -927,11 +926,8 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 		}
 		if (this.menu.summonerContainer().getItem(SummonerMenu.FUEL_SLOT).isEmpty()
 				&& isInside(mouseX, mouseY, x(Element.FUEL_SLOT, 179), y(Element.FUEL_SLOT, 172), 16, 16)) {
-			showTooltip(graphics, mouseX, mouseY,
-					Component.translatable("gui.echo_warrior.summoner.fuel_input.title"),
-					Component.translatable("gui.echo_warrior.summoner.fuel_input.rotten_flesh_value", TunerConfig.integer("fleshFuel")),
-					Component.translatable("gui.echo_warrior.summoner.fuel_input.soul_value", TunerConfig.integer("soulFuel")),
-					Component.translatable("gui.echo_warrior.summoner.fuel_input.full"));
+			graphics.setTooltipForNextFrame(this.font, EchoSkillTooltips.wrap(this.font,
+					SummonerFuel.inputTooltip(), this.width), mouseX, mouseY);
 			return;
 		}
 		for (int index = 0; index < SummonerMenu.MODULE_SLOT_COUNT; index++) {

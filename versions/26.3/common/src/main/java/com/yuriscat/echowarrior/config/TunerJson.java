@@ -37,9 +37,10 @@ public final class TunerJson {
 		var values = TunerSchema.normalize(overrides);
 		var root = new JsonObject();
 		root.addProperty("format", FORMAT);
-		root.addProperty("version", 1);
+		root.addProperty("version", 2);
 		var settings = new JsonObject();
 		for (String key : TunerSchema.keys()) settings.add(key, encode(key, values));
+		settings.add(TunerSchema.FUEL_LIST, encodeFuels(values));
 		root.add("settings", settings);
 		return text(root);
 	}
@@ -60,17 +61,61 @@ public final class TunerJson {
 			if (!isBoolean(protection) || settings.has("pvpStyle"))
 				throw new IllegalArgumentException("Invalid legacy PvP setting");
 			settings.addProperty("pvpStyle", protection.getAsBoolean() ? "brief" : "conflict");
-		} else if (version != (preview ? 2 : 1)) {
+		} else if (version != 1 && version != 2) {
 			throw new IllegalArgumentException("Unsupported tuner version");
 		}
-		if (settings.size() != TunerSchema.keys().size()) throw new IllegalArgumentException("Incomplete tuner snapshot");
+		// 0.6.0 (and the first offline tablets) stored one combined sand/soil price.
+		if (preview && (settings.has("soulFuel") || settings.has("fleshFuel")) || !preview && version == 1) {
+			if (!settings.has("soulFuel") || !settings.has("fleshFuel")
+					|| !preview && (settings.has("weaponWear") || settings.has("armorWear") || settings.has(TunerSchema.FUEL_LIST)))
+				throw new IllegalArgumentException("Incomplete legacy tuner snapshot");
+			var fuels = encodeFuels(decodeFuels(settings, Map.of(), true));
+			settings.remove("soulFuel");
+			settings.remove("fleshFuel");
+			settings.add(TunerSchema.FUEL_LIST, fuels);
+			if (!settings.has("weaponWear") && !settings.has("armorWear")) {
+				settings.addProperty("weaponWear", 50);
+				settings.addProperty("armorWear", 50);
+			}
+		}
+		if (settings.size() != TunerSchema.keys().size() + 1 || !settings.has(TunerSchema.FUEL_LIST))
+			throw new IllegalArgumentException("Incomplete tuner snapshot");
 		var values = new HashMap<String, Double>();
 		for (String key : TunerSchema.keys()) {
 			if (!settings.has(key)) throw new IllegalArgumentException("Missing setting " + key);
 			if (preview && key.equals("death")) values.put(key, number(settings.get(key), key));
 			else decode(key, settings.get(key), values);
 		}
-		return TunerSchema.normalize(values);
+		return TunerSchema.normalize(decodeFuels(settings, values, false));
+	}
+
+	static JsonObject encodeFuels(Map<String, Double> values) {
+		var fuels = new JsonObject();
+		TunerSchema.fuels(values).forEach(fuels::addProperty);
+		return fuels;
+	}
+
+	private static int points(JsonElement value) {
+		double amount = number(value, "fuel value");
+		if (amount < 1 || amount > 1000 || amount != Math.rint(amount))
+			throw new IllegalArgumentException("Fuel values must be integers from 1 to 1000");
+		return (int)amount;
+	}
+
+	static Map<String, Double> decodeFuels(JsonObject obj, Map<String, Double> values, boolean legacyPreview) {
+		var table = new HashMap<String, Integer>();
+		if (!obj.has(TunerSchema.FUEL_LIST) || legacyPreview) {
+			int soul = obj.has("soulFuel") ? points(obj.get("soulFuel")) : 50;
+			table.put("minecraft:soul_sand", soul);
+			table.put("minecraft:soul_soil", soul);
+			table.put("minecraft:rotten_flesh", obj.has("fleshFuel") ? points(obj.get("fleshFuel")) : 20);
+		}
+		if (obj.has(TunerSchema.FUEL_LIST)) {
+			var fuels = obj.get(TunerSchema.FUEL_LIST);
+			if (!fuels.isJsonObject()) throw new IllegalArgumentException("Expected item ID to fuel value map");
+			fuels.getAsJsonObject().entrySet().forEach(e -> table.put(e.getKey(), points(e.getValue())));
+		}
+		return TunerSchema.withFuels(values, table);
 	}
 
 	public static String choice(String key, int index) { return OPTIONS.get(key).get(index); }
@@ -80,6 +125,7 @@ public final class TunerJson {
 		if (key.contains(".") && !values.containsKey(key)) return JsonNull.INSTANCE;
 		double value = values.getOrDefault(key, field.start());
 		return switch (field.kind()) {
+			case LIST -> throw new IllegalArgumentException("Expected scalar setting");
 			case SWITCH -> new JsonPrimitive(value == 1);
 			case CHOICE -> new JsonPrimitive(choice(key, (int)value));
 			case NUMBER -> value == Math.rint(value) ? new JsonPrimitive((long)value) : new JsonPrimitive(value);
@@ -89,6 +135,7 @@ public final class TunerJson {
 	static void decode(String key, JsonElement element, Map<String, Double> values) {
 		if (element.isJsonNull() && key.contains(".")) return;
 		double value = switch (TunerSchema.field(key).kind()) {
+			case LIST -> throw new IllegalArgumentException("Expected scalar setting");
 			case SWITCH -> {
 				if (!isBoolean(element)) throw new IllegalArgumentException("Expected boolean " + key);
 				yield element.getAsBoolean() ? 1 : 0;

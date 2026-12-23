@@ -122,6 +122,7 @@ public final class EchoBindingSavedData extends SavedData {
 		private boolean active;
 		private long revision;
 		private long stateRevision;
+		private long lastFuelTick = Long.MIN_VALUE;
 		private Snapshot snapshot;
 		private long hammerReady;
 		private long broochReady;
@@ -161,6 +162,13 @@ public final class EchoBindingSavedData extends SavedData {
 		public long broochReady() { return broochReady; }
 		public void startHammerCooldown(long now) { hammerReady = now + 60; }
 		public void startBroochCooldown(long now) { broochReady = now + 240; }
+
+		// Menu broadcasts may repeat within the same server tick, including when the menu closes.
+		public boolean claimFuelConversion(long gameTick) {
+			if (this.lastFuelTick == gameTick) return false;
+			this.lastFuelTick = gameTick;
+			return true;
+		}
 
 		public UUID summonerId() { return this.summonerId; }
 		public ItemStack summonerState() { return this.summonerState; }

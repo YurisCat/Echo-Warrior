@@ -6,6 +6,8 @@
     "EchoGrowthAttributeMixin",
     "EchoGrowthEntityMixin",
     "EchoGearAttributeMixin",
+    "EchoGearDurabilityMixin",
+    "EchoGearEnchantmentMixin",
     "AbstractVillagerMixin",
     "BlockMixin",
     "BlockBehaviourMixin",

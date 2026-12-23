@@ -19,12 +19,14 @@ public final class TunerConfig {
 	public static final class State {
 		private final long revision;
 		private final Map<String, Double> overrides;
+		private final Map<String, Integer> fuels;
 		private final Map<String, Double> shared;
 		private final Map<String, Map<String, Double>> heroes;
 
 		private State(long revision, Map<String, Double> values) {
 			this.revision = revision;
 			this.overrides = TunerSchema.normalize(values);
+			this.fuels = TunerSchema.fuels(overrides);
 			var all = new HashMap<String, Double>();
 			for (var field : TunerSchema.FIELDS) all.put(field.id(), overrides.getOrDefault(field.id(), field.start()));
 			shared = Map.copyOf(all);
@@ -50,6 +52,7 @@ public final class TunerConfig {
 	}
 
 	public static State server() { return local; }
+	public static Map<String, Integer> fuels() { return effective().fuels; }
 	static void save(Map<String, Double> values) throws IOException {
 		State next = new State(local.revision + 1, values);
 		TunerStore.save(next.overrides);

@@ -31,6 +31,11 @@ public final class TunerAuthoritySelfTest {
 		expect(Result.INVALID, true, rev, new Edit("maxLevel", false, 1.5));
 		expect(Result.INVALID, true, rev, new Edit("maxLevel", false, 1_000_001));
 		expect(Result.INVALID, true, rev, new Edit("move", false, Double.NaN));
+		expect(Result.DENIED, false, rev, new Edit("fuel@minecraft:coal", false, 100));
+		expect(Result.INVALID, true, rev, new Edit("fuel@minecraft:air", false, 5));
+		expect(Result.INVALID, true, rev, new Edit("fuel@minecraft:coal", false, 0.25));
+		expect(Result.INVALID, true, rev, new Edit("fuel@minecraft:coal", false, 1001));
+		expect(Result.INVALID, true, rev, new Edit("customFuels", true, 0));
 		if (before != TunerConfig.server()) throw new IllegalStateException("Rejected request changed tuner state");
 		EchoWarrior.LOGGER.info("ECHO TUNER AUTHORITY PASSED guest=true stale=true invalid=true unchanged=true");
 	}

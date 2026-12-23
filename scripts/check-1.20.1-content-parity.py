@@ -8,6 +8,9 @@ ADAPTERS = {
     # 1.20.1 projects NBT views through the six original mobs. Its two loader hooks
     # cover the equipment scan and durability without the 1.21 component API.
     "EchoEquipment": ("EchoGearState", "EchoGearAttributeMixin", "EchoGearDurabilityMixin"),
+    # 1.20.1 applies Unbreaking in ItemStack.hurt, before the later
+    # EnchantmentHelper.processDurabilityChange entry point existed.
+    "EchoGearEnchantmentMixin": ("EchoGearDurabilityMixin", "EchoGearState"),
     "EquippedEchoAnimal": ("EchoGearState", "EchoWarriorEntity"),
     "EchoGearUpdateInvoker": ("EchoGearInvoker",),
     "GearCombatSelfTest": ("EchoGearSelfTest",),
@@ -48,6 +51,9 @@ def audit() -> None:
         assert name in source, f"Stale adapter explanation: {name}"
         assert set(replacements) <= target, f"Missing adapter for {name}: {set(replacements) - target}"
     compat = ROOT / "versions/1.20.1/common/src/main/java/com/yuriscat/echowarrior/compat"
+    wear = (compat / "mixin/EchoGearDurabilityMixin1201.java").read_text(encoding="utf-8")
+    assert all(token in wear for token in ('@WrapOperation(method = "hurtAndBreak"', 'ItemStack;hurt(',
+                                          'wearSlot(stack)', 'EchoGearWear.scale(')), "Check legacy Unbreaking hook"
     shared = (compat / "mixin/LivingEntityMixin1201.java").read_text(encoding="utf-8")
     assert '@Inject(method = "getDamageAfterMagicAbsorb", at = @At("RETURN")' in shared
     for modifier in ("FormationAura1201", "EchoTalentSystem1201"):

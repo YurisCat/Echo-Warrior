@@ -4,6 +4,46 @@ All notable development changes to Echo Warrior are recorded here.
 
 ## Unreleased
 
+## 0.6.1 - 2026-12-24
+
+### 英灵装备更耐用，召唤器燃料由你来定
+
+**升级前请退出游戏或停服，备份世界和 `config/`。联机时请将客户端和服务端一起更新到 0.6.1。** 可以沿用原存档，0.6.0 的燃料数值和旧预设会自动转换。回退版本时请恢复备份。
+
+#### 英灵的武器与盔甲
+
+- 武器和盔甲的耐久消耗默认均为 **50%**，平均损耗减半。在「英灵回响配置器 → 装备饰品」中可以分开调整。设为 100% 恢复正常消耗，设为 0% 则停用该类耐久消耗。模组装备的电量等专属消耗不受影响。
+- **耐久**附魔按原版武器和盔甲各自的规则生效。带有**经验修补**的受损装备优先使用英灵本次获得的成长经验，每点经验最多修复 2 点耐久，剩余经验用于升级。满级英灵也能修补，不会拾取地上的经验球。
+- 关闭「装备附魔」会同时停用耐久附魔和经验修补。已设置的耐久消耗比例仍然有效。
+
+#### 自定义召唤器燃料
+
+- 单人存档主人和服务器管理员可以在「特殊规则 → 自定义燃料」中从背包选择、搜索物品或输入完整物品 ID。每件可设 **1–1000 点**。登记不消耗样品，加入草稿后确认保存即可生效。
+- 默认仍为灵魂沙 50 点、灵魂土 50 点、腐肉 20 点。三项都可改价或移除。其他模组的物品需要自行登记，例如 Knight Lib 的小精华和大精华没有预设燃料值。
+- 悬停空燃料槽可查看当前清单。剩余容量装不下一整件时不会消耗物品。移除燃料规则后，已有余额保留，槽内剩余物品可以取回。
+- 整合包作者也可在 `config/echo_warrior-tuner.json` 中编辑 `customFuels`。它保存完整清单，填入 `{}` 即可停用所有燃料。
+
+适用于 Minecraft 1.20.1（Fabric、Forge）和 1.21.1、26.1.2、26.3（Fabric、NeoForge）。
+
+### Longer-lasting Echo equipment and custom summoner fuels
+
+**Close the game or stop the server and back up your world and `config/` before upgrading. Update both the client and server to 0.6.1.** You can keep your world. Existing 0.6.0 fuel values and older presets migrate automatically. Restore your backup if you downgrade.
+
+#### Weapons and armor
+
+- Echo weapons and armor now wear out at **50%** of the usual rate on average. Adjust them separately under **Echo Tuner → Equipment**. Set either value to 100% for normal wear or 0% to disable it. Mod-specific costs such as energy use stay the same.
+- **Unbreaking** follows vanilla rules for weapons and armor. An Echo spends newly earned XP on damaged gear with **Mending** before leveling up. Each point repairs up to 2 durability. Max-level Echoes can still mend their equipment. Echoes leave XP orbs on the ground for players.
+- Turning off **Enchantments** disables both Unbreaking and Mending. Your wear settings still apply.
+
+#### Custom summoner fuels
+
+- World owners and server admins can open **Rules → Custom fuels** in the Echo Tuner. Pick an item from your inventory, search by name, or enter its full item ID. Set **1–1,000 points per item**, add it to the draft, then save and confirm. Registering an item keeps the sample intact.
+- The defaults are still Soul Sand (50), Soul Soil (50) and Rotten Flesh (20). You can change or remove all three. Items from other mods, including Knight Lib’s Small Essence and Great Essence, have no preset value. Register them to use them as fuel.
+- Hover over the empty fuel slot to see the current list. The summoner only consumes an item if its full value fits. Removing a fuel keeps the stored balance and lets you retrieve any items left in the slot.
+- Modpack authors can also edit `customFuels` in `config/echo_warrior-tuner.json`. This is the complete list. Use `{}` to disable all fuels.
+
+Available for Minecraft 1.20.1 (Fabric and Forge) and 1.21.1, 26.1.2 and 26.3 (Fabric and NeoForge).
+
 ## 0.6.0 - 2026-12-22
 
 ### 英灵装备与英灵回响配置器

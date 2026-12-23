@@ -3,6 +3,10 @@ package com.yuriscat.echowarrior.client.tuner;
 import com.yuriscat.echowarrior.config.TunerSchema;
 import com.yuriscat.echowarrior.EchoWarrior;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
@@ -48,10 +52,25 @@ record TunerCanvas(GuiGraphicsExtractor g, Font font, int mouseX, int mouseY) {
 		g.blit(RenderPipelines.GUI_TEXTURED, texture("item/" + hero + "_relic"), x, y, 0, 0, 16, 16, 16, 16);
 	}
 
+	static ItemStack fuelStack(String id) {
+		var key = Identifier.tryParse(id);
+		if (key == null) return ItemStack.EMPTY;
+		var item = BuiltInRegistries.ITEM.getValue(key);
+		return item == null || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
+	}
+
+	void fuelIcon(ItemStack stack, int x, int y) {
+		g.fakeItem(stack, x, y);
+	}
+
+	void fuelInput(EditBox input) {
+		input.extractRenderState(g, mouseX, mouseY, 0);
+	}
+
 	void fieldIcon(TunerSchema.Field field, int x, int y) {
 		// Transparent padding belongs to the drawing, including asymmetric offsets.
 		g.blit(RenderPipelines.GUI_TEXTURED, texture("gui/tuner/fields"), x, y,
-				(field.iconColumn() - 1) * 16, field.page() * 16, 16, 16, 128, 96);
+				(field.iconColumn() - 1) * 16, field.page() * 16, 16, 16, 144, 96);
 	}
 
 	void label(String s, int x, int centerY, int width, int color) {
@@ -208,11 +227,12 @@ record TunerCanvas(GuiGraphicsExtractor g, Font font, int mouseX, int mouseY) {
 	// reflow at a slightly smaller scale before reducing the whole paragraph further.
 	record Paragraph(List<FormattedCharSequence> lines, float scale, int pitch) {
 		int height() { return (int)Math.ceil(lines.size() * pitch * scale); }
-		void draw(TunerCanvas c, int x, int y) {
+		void draw(TunerCanvas c, int x, int y) { draw(c,x,y,GREEN); }
+		void draw(TunerCanvas c, int x, int y, int color) {
 			c.g.pose().pushMatrix();
 			c.g.pose().translate(x, y);
 			c.g.pose().scale(scale, scale);
-			for (int i = 0; i < lines.size(); i++) c.g.text(c.font, lines.get(i), 0, i * pitch, GREEN, false);
+			for (int i = 0; i < lines.size(); i++) c.g.text(c.font, lines.get(i), 0, i * pitch, color, false);
 			c.g.pose().popMatrix();
 		}
 	}

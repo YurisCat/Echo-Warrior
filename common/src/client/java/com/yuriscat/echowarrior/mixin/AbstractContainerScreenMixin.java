@@ -3,13 +3,13 @@ package com.yuriscat.echowarrior.mixin;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.yuriscat.echowarrior.EchoWarrior;
 import com.yuriscat.echowarrior.client.SummonerFuelParticleHost;
+import com.yuriscat.echowarrior.item.SummonerFuel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -46,7 +46,7 @@ public abstract class AbstractContainerScreenMixin implements SummonerFuelPartic
 	public void echoWarrior$spawnFuelInsertionParticles(Slot slot, ItemStack fuel) {
 		Slot displaySlot = this.hoveredSlot != null ? this.hoveredSlot : slot;
 		ThreadLocalRandom random = ThreadLocalRandom.current();
-		boolean soulFuel = fuel.is(Items.SOUL_SAND) || fuel.is(Items.SOUL_SOIL);
+		boolean soulFuel = SummonerFuel.soulParticles(fuel);
 		int count = 9 + random.nextInt(6);
 		for (int index = 0; index < count; index++) {
 			double angle = random.nextDouble(Math.PI * 2.0);

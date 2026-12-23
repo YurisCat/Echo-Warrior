@@ -48,7 +48,7 @@ public final class TunerStore {
 				case "maxLivingEchoesPerController", "preserveEnchantWithMobBooks" -> BINDINGS;
 				case "maxLevel" -> PROGRESSION;
 				case "allowBossPlunder", "sharePlunderHistory" -> VIKING;
-				case "armorInheritance", "weaponDamageInheritance", "weaponSpeedInheritance", "accessoryEffect",
+				case "armorInheritance", "weaponDamageInheritance", "weaponSpeedInheritance", "accessoryEffect", "weaponWear", "armorWear",
 						"weaponAreaEffectMode", "equipmentEnchantments", "modSpecialEffects" -> EQUIPMENT;
 				default -> TUNER;
 			};
@@ -62,6 +62,7 @@ public final class TunerStore {
 				result.addProperty("_sharePlunderHistory", "共享同一目标的掠夺记录。开启时，任一狂战士成功掠夺后，所有狂战士再掠夺该目标的概率均降低。 / Share each target's first plunder across all Vikings.");
 			}
 			for (String key : TunerSchema.keys()) if (owner(key) == this) result.add(key, TunerJson.encode(key, Map.of()));
+			if (this == TUNER) result.add(TunerSchema.FUEL_LIST, TunerJson.encodeFuels(Map.of()));
 			return result;
 		}
 
@@ -71,7 +72,7 @@ public final class TunerStore {
 			var values = new HashMap<String, Double>();
 			for (String key : TunerSchema.keys())
 				if (owner(key) == this && obj.has(key)) TunerJson.decode(key, obj.get(key), values);
-			return TunerSchema.normalize(values);
+			return TunerSchema.normalize(this == TUNER ? TunerJson.decodeFuels(obj, values, false) : values);
 		}
 	}
 
@@ -122,6 +123,12 @@ public final class TunerStore {
 			if (java.util.Objects.equals(store.values.get(key), values.get(key))) continue;
 			File file = File.owner(key);
 			changes.computeIfAbsent(file, f -> object(store.originals.get(f))).add(key, TunerJson.encode(key, values));
+		}
+		if (!TunerSchema.fuels(store.values).equals(TunerSchema.fuels(values)) || changes.containsKey(File.TUNER)) {
+			var tuner = changes.computeIfAbsent(File.TUNER, f -> object(store.originals.get(f)));
+			tuner.remove("soulFuel");
+			tuner.remove("fleshFuel");
+			tuner.add(TunerSchema.FUEL_LIST, TunerJson.encodeFuels(values));
 		}
 		var pending = new EnumMap<File, byte[]>(File.class);
 		for (var entry : changes.entrySet()) {

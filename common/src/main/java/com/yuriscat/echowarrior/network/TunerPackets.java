@@ -50,7 +50,7 @@ public final class TunerPackets {
 	private static void writeEdits(RegistryFriendlyByteBuf buf, List<Edit> edits) {
 		buf.writeVarInt(edits.size());
 		for (var edit : edits) {
-			buf.writeUtf(edit.key(), 80);
+			buf.writeUtf(edit.key(), TunerSchema.MAX_ITEM_ID + 5);
 			buf.writeBoolean(edit.reset());
 			if (!edit.reset()) buf.writeDouble(edit.value());
 		}
@@ -58,10 +58,10 @@ public final class TunerPackets {
 
 	private static List<Edit> readEdits(RegistryFriendlyByteBuf buf) {
 		int count = buf.readVarInt();
-		if (count < 0 || count > TunerSchema.KEYS.size()) throw new IllegalArgumentException("Invalid tuner entry count");
+		if (count < 0 || count > TunerSchema.MAX_EDITS) throw new IllegalArgumentException("Invalid tuner entry count");
 		var result = new ArrayList<Edit>(count);
 		for (int i = 0; i < count; i++) {
-			String key = buf.readUtf(80);
+			String key = buf.readUtf(TunerSchema.MAX_ITEM_ID + 5);
 			boolean reset = buf.readBoolean();
 			result.add(new Edit(key, reset, reset ? 0 : buf.readDouble()));
 		}
@@ -76,7 +76,8 @@ public final class TunerPackets {
 		var values = new HashMap<>(baseline);
 		var seen = new HashSet<String>();
 		for (var edit : edits) {
-			TunerSchema.field(edit.key());
+			if (TunerSchema.field(edit.key()).kind() == TunerSchema.Kind.LIST)
+				throw new IllegalArgumentException("A fuel edit requires an item ID");
 			if (!seen.add(edit.key())) throw new IllegalArgumentException("Duplicate setting");
 			if (edit.reset()) values.remove(edit.key());
 			else values.put(edit.key(), edit.value());

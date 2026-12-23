@@ -35,6 +35,13 @@ public final class TunerPreviewTest {
 	private static String originalLocale;
 	private static Path preset;
 	private static boolean done;
+	private static EchoTunerScreen sliderScreen;
+
+	// Only the automated fixture owns a virtual pointer across screenshot frames.
+	static boolean holdsSlider(EchoTunerScreen screen) {
+		return CAPTURE && sliderScreen == screen;
+	}
+
 	private static int ticks;
 	private static volatile boolean reading;
 	private static final List<Tuner> cues = new ArrayList<>();
@@ -85,6 +92,19 @@ public final class TunerPreviewTest {
 	}
 
 	private static void checkConcurrentEdit() {
+		var fuels = new TunerModel();
+		fuels.accept(1, Map.of(), true);
+		fuels.setFuels(Map.of("knightlib:small_essence", 25));
+		check(fuels.fuelsChanged() && !fuels.fuelsDefault() && fuels.edits().size() == 4);
+		var after = com.yuriscat.echowarrior.network.TunerPackets.apply(Map.of(), fuels.edits());
+		check(TunerSchema.fuels(after).equals(Map.of("knightlib:small_essence", 25)));
+		fuels.accept(2, after, true);
+		fuels.setFuels(Map.of());
+		check(TunerModel.fuels(fuels.draft()).isEmpty());
+		fuels.undo();
+		check(!fuels.fuelsChanged());
+		fuels.reset(List.of(TunerSchema.key("customFuels")));
+		check(fuels.fuelsDefault() && fuels.fuelsChanged());
 		var draft = new TunerModel();
 		var attack = TunerSchema.key("attack");
 		var pin = TunerSchema.key("roman_legionary.attack");
@@ -157,20 +177,31 @@ public final class TunerPreviewTest {
 				screen.mouseMoved(screen.screenX(395),screen.screenY(101));
 				screen.mouseDragged(screen.screenX(309),screen.screenY(76),0,21,0);
 				check(cues.size() == before + 1 && cues.get(cues.size() - 1) == Tuner.TICK);
+				screen.mouseDragged(screen.screenX(288),screen.screenY(76),0,-21,0);
+				check(cues.get(cues.size() - 1) == Tuner.SNAP);
+				check(screen.model().draft().isEmpty() && screen.showChange(key) && screen.showReset(key));
+				// Verify the sound and full motion above in one tick, then hold each pose for capture.
+				sliderScreen = screen;
+				screen.mouseDragged(screen.screenX(309),screen.screenY(76),0,21,0);
+				check(key.read(screen.model().draft()) > key.field().start());
 			}
 			case 16 -> capture(client,"drag-high");
 			case 17 -> {
 				screen.mouseDragged(screen.screenX(288),screen.screenY(76),0,-21,0);
-				check(cues.get(cues.size() - 1) == Tuner.SNAP);
 				var key = screen.currentKeys().get(0);
 				check(screen.model().draft().isEmpty() && screen.showChange(key) && screen.showReset(key));
 			}
 			case 20 -> capture(client,"drag-default");
 			case 21 -> screen.mouseDragged(screen.screenX(267),screen.screenY(76),0,-21,0);
-			case 24 -> capture(client,"drag-low");
+			case 24 -> {
+				var key = screen.currentKeys().get(0);
+				check(key.read(screen.model().draft()) < key.field().start());
+				capture(client,"drag-low");
+			}
 			case 25 -> {
 				screen.mouseDragged(screen.screenX(288),screen.screenY(76),0,21,0);
 				screen.mouseReleased(screen.screenX(288),screen.screenY(76),0);
+				sliderScreen = null;
 				var key = screen.currentKeys().get(0);
 				check(!screen.showChange(key) && !screen.showReset(key));
 				check(EchoTunerScreen.editorLeft(0) == 350 && EchoTunerScreen.editorLeft(60) == 323
@@ -251,9 +282,10 @@ public final class TunerPreviewTest {
 				press(screen,383,75);
 				check(screen.currentKeys().get(0).read(screen.model().draft()) == 1_000_000);
 				press(screen,62,114);
-				check(screen.currentKeys().size() == 7);
-				press(screen,375,179);
-				screen.scroll(0, 0, -3);
+				check(screen.currentKeys().size() == 9);
+				press(screen,395,179); // Armor wear, fifth row. Keep the number editor closed.
+				check(TunerSchema.key("armorWear").read(screen.model().draft()) == 51);
+				screen.scroll(0, 0, -8);
 				press(screen,394,155);
 				check(screen.model().changes().size() == 5);
 			}
@@ -415,7 +447,110 @@ public final class TunerPreviewTest {
 				originalLocale = client.getLanguageManager().getSelected();
 			}
 			case 252 -> {
-				language(client,originalLocale);
+				language(client, originalLocale);
+				press(screen,62,186);
+				screen.scroll(0, 0, 8);
+				check(screen.currentKeys().get(0).equals(TunerSchema.key("customFuels")));
+				press(screen,150,76); // The entire row opens the editor, including the label.
+				check(screen.dialog.fuelEditor() != null && screen.model().changes().isEmpty());
+			}
+			case 256 -> capture(client, "fuels-list");
+			case 257 -> {
+				press(screen,276,81);
+				typeFuel(screen,"1001");
+				press(screen,325,190);
+				check(screen.dialog.fuelEditor() != null && screen.getFocused() != null && screen.model().draft().isEmpty());
+				screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+				check(screen.dialog.fuelEditor() != null && screen.getFocused() == null);
+				press(screen,276,81);
+				typeFuel(screen,"30");
+				screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+				press(screen,331,112); // Remove soil without touching sand.
+				press(screen,94,190);
+				press(screen,125,59); // All registered items
+				press(screen,204,59);
+				typeFuel(screen,"minecraft:air");
+				screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+				check(screen.getFocused() != null);
+				press(screen,342,58);
+				typeFuel(screen,"minecraft:soul_sand");
+				screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+				check(screen.getFocused() != null);
+				press(screen,342,58);
+				typeFuel(screen,"minecraft:stone");
+				screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+				check(screen.getFocused() == null);
+				press(screen,124,190);
+				typeFuel(screen,"60");
+				screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+			}
+			case 261 -> capture(client, "fuels-picker");
+			case 262 -> {
+				press(screen,332,190); // Add to working copy, still outside the tablet draft.
+				check(screen.dialog.fuelEditor() != null && screen.model().changes().isEmpty());
+				press(screen,326,190);
+				var expected = Map.of("minecraft:rotten_flesh",20,"minecraft:soul_sand",30,"minecraft:stone",60);
+				check(!screen.dialog.open() && screen.getFocused() == null && screen.model().changes().size() == 3);
+				check(TunerModel.fuels(screen.model().draft()).equals(expected));
+				check(screen.showChange(TunerSchema.key("customFuels")) && screen.showReset(TunerSchema.key("customFuels")));
+				press(screen,370,212);
+				check(screen.dialog.open() && screen.dialog.fuelEditor() == null);
+			}
+			case 266 -> capture(client, "fuels-review");
+			case 267 -> {
+				press(screen,200,186); // Cancel review, undo the entire batch.
+				press(screen,228,214);
+				check(screen.model().draft().isEmpty());
+				press(screen,371,76);
+				for (int i=0;i<3;i++) press(screen,332,81);
+			}
+			case 271 -> capture(client, "fuels-empty");
+			case 272 -> {
+				press(screen,326,190);
+				check(TunerModel.fuels(screen.model().draft()).isEmpty());
+				press(screen,371,76);
+				press(screen,152,190);
+				press(screen,326,190);
+				check(screen.model().draft().isEmpty() && !screen.dialog.open());
+				press(screen,371,76);
+				press(screen,94,190);
+				press(screen,204,59);
+				typeFuel(screen,"unknown_echo_fixture:fuel");
+				screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+				press(screen,332,190);
+				press(screen,326,190);
+				check(TunerModel.fuels(screen.model().draft()).getOrDefault("unknown_echo_fixture:fuel",0) == 50);
+				press(screen,237,76); // Reset the complete list through its own row.
+				check(screen.model().draft().isEmpty());
+				var baseline = TunerModel.encode(screen.model().baseline());
+				screen.accept(new Reply(0,screen.model().revision(),Result.SYNC,false,baseline));
+				press(screen,371,76);
+				check(!screen.editable() && screen.dialog.fuelEditor() != null);
+				press(screen,332,81);
+				press(screen,276,81);
+				check(screen.getFocused() == null && screen.model().draft().isEmpty());
+				press(screen,326,190);
+				check(!screen.dialog.open());
+				screen.accept(new Reply(0,screen.model().revision(),Result.SYNC,true,baseline));
+				check(screen.editable() && TunerConfig.server().overrides().isEmpty());
+				screen.model().discard();
+				// Commit through the integrated server, including a zero-entry replacement.
+				screen.model().setFuels(Map.of("minecraft:stone", 60));
+				screen.submit(false);
+			}
+			case 273 -> {
+				check(TunerConfig.fuels().equals(Map.of("minecraft:stone", 60)) && !screen.model().fuelsChanged());
+				screen.model().setFuels(Map.of());
+				screen.submit(false);
+			}
+			case 274 -> {
+				check(TunerConfig.fuels().isEmpty() && TunerModel.fuels(screen.model().baseline()).isEmpty());
+				screen.model().resetAll();
+				screen.submit(false);
+			}
+			case 275 -> {
+				check(TunerConfig.server().overrides().isEmpty() && TunerConfig.fuels().equals(TunerSchema.DEFAULT_FUELS));
+				LOGGER.info("ECHO TUNER FUELS PASSED list=true search=true edit=true remove=true empty=true restore=true readonly=true commit=true");
 				LOGGER.info("ECHO TUNER LANGUAGES PASSED locales={} headers=true export=true modes=true", LOCALES.size());
 				screen.leave();
 				client.getSoundManager().removeListener(LISTENER);
@@ -432,7 +567,7 @@ public final class TunerPreviewTest {
 							language(client, locale);
 							press(screen,62,114);
 							screen.scroll(0, 0, 8);
-							check(screen.currentKeys().size() == 7);
+							check(screen.currentKeys().size() == 9);
 							check(!TunerCanvas.tr("export").startsWith("gui."));
 							String detail = TunerCanvas.tr("aoe.1") + "\n" + TunerCanvas.tr("risk");
 							var paragraph = TunerCanvas.paragraph(client.font, detail, 266, 55, 10);
@@ -452,7 +587,7 @@ public final class TunerPreviewTest {
 					}
 				}
 				if (ticks >= 102 && ticks < 150) {
-					// Include both scroll positions so all 41 icon placements can be checked.
+					// Include both scroll positions so all 42 icon placements can be checked.
 					int page = (ticks - 102) / 8;
 					switch ((ticks - 102) % 8) {
 						case 0 -> {
@@ -535,6 +670,12 @@ public final class TunerPreviewTest {
 		screen.model().discard();
 	}
 
+	private static void typeFuel(EchoTunerScreen screen, String value) {
+		check(screen.dialog.fuelEditor() != null && screen.getFocused() instanceof net.minecraft.client.gui.components.EditBox);
+		for (char ch : value.toCharArray()) check(screen.charTyped(ch, 0));
+		check(((net.minecraft.client.gui.components.EditBox)screen.getFocused()).getValue().equals(value));
+	}
+
 	private static void checkNoticeShield(EchoTunerScreen screen) {
 		press(screen,395,76);
 		press(screen,228,214); // Undo notice over the left end of the maximum-health slider.
@@ -551,6 +692,7 @@ public final class TunerPreviewTest {
 		check(TunerSchema.key("attack").read(screen.model().draft()) == 1.01);
 		press(screen,228,214);
 		press(screen,62,186);
+		screen.scroll(0, 0, -1); // The fuel manager now occupies the first row.
 		press(screen,395,76);
 		press(screen,228,214); // Same notice over the nearby-loot switch.
 		press(screen,205,183);
@@ -563,6 +705,7 @@ public final class TunerPreviewTest {
 		check(screen.mouseClicked(screen.screenX(205),screen.screenY(183),1) && screen.mouseReleased(screen.screenX(205),screen.screenY(183),1));
 		check(TunerSchema.key("nearbyLoot").read(screen.model().draft()) == 1);
 		press(screen,228,214);
+		screen.scroll(0, 0, 1);
 		press(screen,62,66);
 		check(screen.model().changes().isEmpty() && !screen.model().canUndo());
 		LOGGER.info("ECHO TUNER NOTICE PASSED health=true loot=true drag=true wheel=true");

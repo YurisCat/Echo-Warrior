@@ -19,6 +19,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import com.yuriscat.echowarrior.entity.EchoGearWear;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
@@ -147,9 +148,7 @@ public final class EchoEquipment1211 {
             original[i] = stack.copy();
             ItemStack view = stack.copy();
             if (!view.isEmpty() && !inherit) {
-                var durability = new ItemEnchantments.Mutable(view.getEnchantments());
-                durability.removeIf(e -> !e.value().effects().has(EnchantmentEffectComponents.ITEM_DAMAGE));
-                view.set(DataComponents.ENCHANTMENTS, durability.toImmutable());
+                view.set(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
             }
             views[i] = view;
             before[i] = view.copy();
@@ -175,7 +174,12 @@ public final class EchoEquipment1211 {
 
     /** Preserve the original attribute and enchantment components when merging changed durability or energy. */
     public void flushGear() {
-        if (!(mob.level() instanceof ServerLevel server)) return;
+        commitGear();
+    }
+
+    private boolean commitGear() {
+        if (!(mob.level() instanceof ServerLevel server)) return false;
+        boolean committed = false;
         boolean refresh = false;
         List<GearChange> changes = null;
         for (int i = 0; i < views.length; i++) {
@@ -198,6 +202,7 @@ public final class EchoEquipment1211 {
         }
         if (changes != null) {
             boolean merged = EchoBindingSystem1211.spendGear(server, echo(), changes);
+            committed = merged;
             for (var change : changes) {
                 int i = change.index() - EchoGear1211.START;
                 if (!merged) {
@@ -211,6 +216,26 @@ public final class EchoEquipment1211 {
             }
         }
         if (refresh) refreshGear();
+        return committed;
+    }
+
+    /** Identity is intentional. Copies, e.g. projectiles and menu previews, are not equipment. */
+    public int wearSlot(ItemStack stack) {
+        if (!stack.isEmpty()) {
+            for (int i = 0; i < views.length; i++) if (views[i] == stack) return i;
+        }
+        return -1;
+    }
+
+    public int mendGear(int xp) {
+        if (xp <= 0 || !EchoGearConfig.get().equipmentEnchantments || !(mob.level() instanceof ServerLevel server)) return xp;
+        if (!viewEnchantments) refreshGear();
+        // A lethal hit may still have a weapon callback on the stack. Keep the same live object.
+        return EchoGearWear.mend(xp, views, mob.getRandom(),
+                i -> views[i].getEnchantments().keySet().stream().anyMatch(enchantment ->
+                        enchantment.value().matchingSlot(EchoGear1211.SLOTS[i])
+                        && enchantment.value().effects().has(EnchantmentEffectComponents.REPAIR_WITH_XP)),
+                (i, left) -> EnchantmentHelper.modifyDurabilityToRepairFromXp(server, views[i], left), this::commitGear);
     }
 
     public float absorb(float remaining) {

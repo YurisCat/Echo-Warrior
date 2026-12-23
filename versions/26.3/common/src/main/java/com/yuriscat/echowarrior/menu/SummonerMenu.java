@@ -451,11 +451,10 @@ public final class SummonerMenu extends AbstractContainerMenu {
 		ItemStack summoner = currentSummonerStack();
 		ItemStack input = this.summonerContainer.getItem(FUEL_SLOT);
 		int value = SummonerFuel.value(input);
-		if (summoner.isEmpty() || value <= 0 || SummonerFuel.amount(summoner) + value > SummonerFuel.capacity()) {
-			return;
-		}
-		boolean soulSand = input.is(net.minecraft.world.item.Items.SOUL_SAND)
-				|| input.is(net.minecraft.world.item.Items.SOUL_SOIL);
+		if (summoner.isEmpty() || !SummonerFuel.fits(SummonerFuel.amount(summoner), value)) return;
+		var binding = EchoBindingSystem.binding(player.level(), this.summonerId);
+		if (binding == null || !binding.claimFuelConversion(player.level().getGameTime())) return;
+		boolean soulSand = SummonerFuel.soulParticles(input);
 		input.shrink(1);
 		SummonerFuel.setAmount(summoner, SummonerFuel.amount(summoner) + value);
 		this.summonerContainer.setChanged();
@@ -642,8 +641,7 @@ public final class SummonerMenu extends AbstractContainerMenu {
 				return ItemStack.EMPTY;
 			}
 		} else if (isFuel(stack)) {
-			if (!this.moveItemStackTo(stack, FUEL_SLOT, FUEL_SLOT + 1, false)
-					&& !this.moveItemStackTo(stack, 0, MODULE_SLOT_COUNT, false)) {
+			if (!this.moveItemStackTo(stack, FUEL_SLOT, FUEL_SLOT + 1, false)) {
 				return ItemStack.EMPTY;
 			}
 		} else if (isRelic(stack)) {

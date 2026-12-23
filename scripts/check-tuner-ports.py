@@ -56,9 +56,20 @@ def audit_classes(archive, version, loader):
     check("config/TunerServer", "commit", "TunerPackets", "TunerConfig")
     check("config/TunerStore", ".echo_warrior-tuner.pending", "verifyOriginal", "recover")
     check("client/tuner/EchoTunerScreen", "TunerDialog", "TunerEffects", "TunerAudio", "lateRead")
-    check("client/tuner/TunerPreviewTest", "checkLateSync", "checkConcurrentEdit")
+    check("client/tuner/TunerPreviewTest", "checkLateSync", "checkConcurrentEdit", "ECHO TUNER FUELS PASSED")
+    check("config/TunerSchema", "customFuels", "weaponWear", "armorWear", "validFuelTable")
+    check("entity/EchoGearWear", "scale", "mend")
+    prefix = "compat/" if legacy else ""
+    check(prefix + "item/SummonerFuel" + number, "inputTooltip", "fuels", "fits")
+    mixin_file = f"echo_warrior_{number}.mixins.json" if legacy else "echo_warrior.mixins.json"
+    mixins = json.loads(archive.read(mixin_file))["mixins"]
+    for base in (["EchoGearDurabilityMixin"] if version == "1.20.1" else
+                 ["EchoGearDurabilityMixin", "EchoGearEnchantmentMixin"]):
+        require(base + number in mixins, f"Missing wear hook in {mixin_file}: {base}{number}")
+        check(prefix + "mixin/" + base + number, "EchoGearWear")
     check(("compat/" if legacy else "") + "entity/SkillUpdateSelfTest" + number,
-          "TUNER CREDIT SELFTEST PASSED", "testReplacedSummonCredit")
+          "TUNER CREDIT SELFTEST PASSED", "testReplacedSummonCredit", "ECHO WEAR SELFTEST PASSED", "testFuelTable")
+    check("client/tuner/TunerFuelEditor", "customFuels")
     check("client/tuner/TunerDialog", "TunerPresetFile", "TunerPresets")
     check("ModSounds$Tuner", *(cue.upper() for cue in CUES))
     check(("compat/" if legacy else "") + "item/EchoTunerItem" + number)
@@ -125,7 +136,7 @@ def audit_art(archive, version):
         match(gui + png.name)
     for index in range(6):
         match(gui + f"category_{index}.png")
-    match(gui + "fields.png", dimensions=(128, 96))
+    match(gui + "fields.png", dimensions=(144, 96))
     for item in ITEMS:
         match(f"textures/item/{item}.png", dimensions=(16, 16))
         match(f"models/item/{item}.json", LEGACY if legacy and item == "echo_tuner" else COMMON)
@@ -155,7 +166,7 @@ def audit_languages(archive, fields):
     packaged = {Path(n).name for n in archive.namelist() if n.startswith(ASSETS + "lang/") and n.endswith(".json")}
     require(sources == packaged and {"en_us.json", "zh_cn.json"} <= sources, "Missing or unexpected locale")
     keys = {k for k in json.loads((folder / "en_us.json").read_bytes())
-            if k.startswith((GUI, "message.echo_warrior.tuner.", "gui.echo_warrior.gear."))}
+            if k.startswith((GUI, "message.echo_warrior.tuner.", "gui.echo_warrior.gear.", "gui.echo_warrior.summoner.fuel_input."))}
     keys.update("item.echo_warrior." + key for key in ("echo_tuner", "echo_tuner.hint", "debug_tool_a", "debug_tool_b"))
     for field in fields:
         require({GUI + "field." + field, GUI + "hint." + field} <= keys, f"Missing field text for {field}")
@@ -190,8 +201,8 @@ def probe(java, cache, classes, version, jar):
         defaults = json.loads((root / "defaults.json").read_bytes())
         preset = json.loads((root / "preset.json").read_bytes())
         for obj in (defaults, preset):
-            require(obj["format"] == "echo-warrior.tuner" and obj["version"] == 1
-                    and len(obj["settings"]) == 89, "Preset format")
+            require(obj["format"] == "echo-warrior.tuner" and obj["version"] == 2
+                    and len(obj["settings"]) == 90, "Preset format")
         return defaults, preset, configs, (root / "fields.txt").read_bytes()
 
 
@@ -223,13 +234,13 @@ def main():
                         reference = contract
                     require(contract == reference, f"Preset, limits or defaults differ from {jars[0][2].name}")
                     fields = {key for key in contract[0]["settings"] if "." not in key}
-                    require(len(fields) == 41 and all(pinyin.get("field." + key) for key in fields)
+                    require(len(fields) == 42 and all(pinyin.get("field." + key) for key in fields)
                             and pinyin.get("field.attack") == "gongjili", "Incomplete pinyin search")
                     locales, keys = audit_languages(archive, fields)
             except (OSError, KeyError, ValueError, zipfile.BadZipFile) as error:
                 raise SystemExit(f"FAIL {jar.name}: {error}") from error
             print(f"PASS {jar.name} locales={locales} keys={keys} sha256={hashlib.sha256(jar.read_bytes()).hexdigest()}")
-    print(f"PASS {len(jars)} production JARs, 89 settings, 5 files, 14 sounds, tablet artwork and glass effects.")
+    print(f"PASS {len(jars)} production JARs, 89 scalars + fuel table, 5 files, 14 sounds, tablet artwork and glass effects.")
 
 
 if __name__ == "__main__":

@@ -100,7 +100,7 @@ class TunerRegression:
                    for line in log.splitlines() if "Experience Orb has the following entity data" in line)
 
     def notice(self, label, x, y):
-        self.click(395, 76)
+        self.click(395, 101)
         self.ready(1)
         undo = self.click(228, 214)
         probe = self.click(x, y)
@@ -117,7 +117,7 @@ class TunerRegression:
         self.open_tablet()
         self.notice("undo over maximum health", 249, 183)
         self.click(62, 186)
-        self.notice("undo over nearby loot", 205, 183)
+        self.notice("undo over battlefield duration", 205, 183)
         self.click(62, 66)
         self.click(270, 126)
         self.save("reach", .5)

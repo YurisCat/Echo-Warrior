@@ -119,7 +119,7 @@ public final class TestEchoSummonerItem extends Item {
 		if (!(entity instanceof ServerPlayer player)) {
 			return;
 		}
-		EchoBindingSystem.registerOrSynchronize(level, stack);
+		var binding = EchoBindingSystem.registerOrSynchronize(level, stack);
 		if (player.containerMenu instanceof SummonerMenu menu && menu.matchesSummoner(getSummonerId(stack).orElse(null))) return;
 		if (player.tickCount % 5 != 0) {
 			return;
@@ -128,7 +128,8 @@ public final class TestEchoSummonerItem extends Item {
 		stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(contents.getItems());
 		ItemStack input = contents.getItem(SummonerMenu.FUEL_SLOT);
 		int value = SummonerFuel.value(input);
-		if (value <= 0 || SummonerFuel.amount(stack) + value > SummonerFuel.capacity()) {
+		if (!SummonerFuel.fits(SummonerFuel.amount(stack), value)
+				|| !binding.claimFuelConversion(level.getGameTime())) {
 			return;
 		}
 		input.shrink(1);
@@ -187,7 +188,7 @@ public final class TestEchoSummonerItem extends Item {
 		}
 		boolean insertedFuel = SummonerFuel.isFuel(other);
 		ItemStack fuelForFeedback = insertedFuel ? other.copyWithCount(1) : ItemStack.EMPTY;
-		boolean insertedAccessory = EchoSummonerAccessory.isAccessory(other) || EchoGear.slot(other) >= 0;
+		boolean insertedAccessory = !insertedFuel && (EchoSummonerAccessory.isAccessory(other) || EchoGear.slot(other) >= 0);
 		boolean insertedRelic = other.getItem() instanceof EchoRelicItem;
 		boolean inserted = openMenu == null
 				? insertIntoInternalSlot(self, other)

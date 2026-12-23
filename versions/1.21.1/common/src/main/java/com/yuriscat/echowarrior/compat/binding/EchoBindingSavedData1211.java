@@ -136,9 +136,17 @@ public final class EchoBindingSavedData1211 extends SavedData {
         private long shieldChargeTime;
         private long legionCooldownEnd;
         private long stateRevision;
+        private long lastFuelTick = Long.MIN_VALUE;
 
         private Binding(UUID summonerId) {
             this.summonerId = summonerId;
+        }
+
+        // Menu broadcasts may repeat within the same server tick, including when the menu closes.
+        public boolean claimFuelConversion(long gameTick) {
+            if (this.lastFuelTick == gameTick) return false;
+            this.lastFuelTick = gameTick;
+            return true;
         }
 
         public UUID summonerId() { return this.summonerId; }

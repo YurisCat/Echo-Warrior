@@ -11,6 +11,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import com.yuriscat.echowarrior.config.TunerConfig;
+import com.yuriscat.echowarrior.config.TunerSchema;
+import java.util.Map;
 import java.util.UUID;
 
 /** Calls vanilla click dispatch, not a hand-written simulation of slot transfer. */
@@ -110,6 +113,36 @@ public final class SummonerMenuSelfTest1201 {
             menu = new SummonerMenu1201(8, player.getInventory(), 40);
             menu.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT, 40, ClickType.SWAP, player);
             check(menu.stillValid(player) && player.getInventory().getItem(40) == summoner, "offhand source locked against swap");
+            var offhand = menu;
+            player.containerMenu = offhand;
+            TunerConfig.withTestValues(TunerSchema.withFuels(Map.of(), Map.of("minecraft:paper", 17,
+                    "minecraft:iron_sword", 37)), () -> {
+                var paper = new ItemStack(Items.PAPER, 3);
+                paper.setHoverName(net.minecraft.network.chat.Component.literal("named fuel"));
+                offhand.setCarried(paper);
+                offhand.clicked(6, 0, ClickType.PICKUP, player);
+                check(binding.convertOneFuel(120120) && !binding.convertOneFuel(120120) && binding.fuel() == 997
+                        && binding.contents().get(6).getCount() == 2, "named custom fuel converts once");
+                offhand.broadcastChanges();
+                player.getInventory().setItem(9, new ItemStack(Items.IRON_SWORD));
+                offhand.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT, 0, ClickType.QUICK_MOVE, player);
+                check(player.getInventory().getItem(9).is(Items.IRON_SWORD) && !offhand.getSlot(12).hasItem(),
+                        "shift fuel cannot fall back to equipment");
+            });
+            TunerConfig.withTestValues(TunerSchema.withFuels(Map.of(), Map.of()), () -> {
+                check(!binding.convertOneFuel(120125) && !offhand.getSlot(6).mayPlace(new ItemStack(Items.PAPER)),
+                        "disabled fuel cannot be converted or restocked");
+                offhand.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT, 0, ClickType.QUICK_MOVE, player);
+                check(binding.contents().get(12).is(Items.IRON_SWORD) && binding.contents().get(6).getCount() == 2,
+                        "disabled fuel does not block equipment");
+                offhand.clicked(6, 1, ClickType.PICKUP, player);
+                check(offhand.getCarried().getCount() == 1 && binding.contents().get(6).getCount() == 1,
+                        "disabled fuel permits a partial withdrawal");
+                offhand.clicked(SummonerMenu1201.CUSTOM_SLOT_COUNT, 0, ClickType.PICKUP, player);
+                offhand.clicked(6, 0, ClickType.PICKUP, player);
+                check(offhand.getCarried().is(Items.PAPER) && binding.contents().get(6).isEmpty()
+                        && binding.fuel() == 997, "withdraw disabled fuel without changing balance");
+            });
         } finally {
             player.containerMenu = player.inventoryMenu;
             EchoBindingSavedData1201.get(server).remove(binding.summonerId());

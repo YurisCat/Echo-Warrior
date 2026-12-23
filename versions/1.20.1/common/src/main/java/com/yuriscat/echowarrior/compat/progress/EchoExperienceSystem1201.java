@@ -178,12 +178,14 @@ public final class EchoExperienceSystem1201 {
         ItemStack relic = EchoBindingSystem1201.relic(level, participation.summonerUuid());
         if (!(relic.getItem() instanceof EchoRelicItem1201 relicItem)) return;
         amount = EchoRelicState1201.addWiseGrowthExperience(relic, amount);
+        EchoWarriorEntity1201 echo = EchoBindingSystem1201.findLoaded(
+                level.getServer(), participation.echoUuid());
+        if (echo != null && echo.getBindingGeneration() == participation.generation() && echo.livingEntity().isAlive())
+            amount = echo.gearState().mendGear(amount);
         EchoRelicProgress1201.ProgressResult result = EchoRelicProgress1201.addExperience(relic, amount);
         EchoBindingSystem1201.persistRelic(level, participation.summonerUuid(), relic);
         if (result.levelsGained() <= 0) return;
 
-        EchoWarriorEntity1201 echo = EchoBindingSystem1201.findLoaded(
-                level.getServer(), participation.echoUuid());
         if (echo != null && echo.getBindingGeneration() == participation.generation()) {
             LivingEntity entity = echo.livingEntity();
             double oldBase = entity.getAttributeBaseValue(Attributes.MAX_HEALTH);

@@ -54,5 +54,8 @@
   "field.preserveEnchantWithMobBooks": "baoliushengwufumo",
   "field.battlefieldTime": "zhanchangfuyonglengque",
   "field.nearbyLoot": "duorenewaidiaoluo",
-  "field.skillReach": "jinengfanwei"
+  "field.skillReach": "jinengfanwei",
+  "field.weaponWear": "wuqinaijiuxiaohao",
+  "field.armorWear": "kuijianaijiuxiaohao",
+  "field.customFuels": "zidingyiranliao"
 }
