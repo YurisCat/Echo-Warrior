@@ -1,5 +1,9 @@
 package com.yuriscat.echowarrior.compat.world;
 
+import com.yuriscat.echowarrior.world.BattlefieldBiomePolicy;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.core.Holder;
 import com.yuriscat.echowarrior.compat.EchoWarrior1201;
 import com.yuriscat.echowarrior.compat.ModContent1201;
 import com.yuriscat.echowarrior.compat.ModTags1201;
@@ -463,16 +467,23 @@ public final class BattlefieldSystem1201 {
             }
         }
         // Check readiness before any Level read: hasChunk only promises a holder, not a ready FULL chunk.
-        if (!level.getBiome(center).is(ModTags1201.HAS_BATTLEFIELD_RUIN)
+        if (!eligibleBiome(level.getBiome(center))
                 || !data.isFarEnoughFromKnownSites(center, 512.0)) return false;
         return true;
+    }
+
+    static boolean eligibleBiome(Holder<Biome> biome) {
+        if (biome.is(ModTags1201.HAS_BATTLEFIELD_RUIN)) return true;
+        // Keep the vanilla allowlist, but let tagged modded Overworld land use the same terrain checks.
+        return biome.unwrapKey().map(key -> BattlefieldBiomePolicy.additionalLand(key.location().getNamespace(),
+                biome.is(BiomeTags.IS_OVERWORLD), biome.is(BiomeTags.IS_OCEAN), biome.is(BiomeTags.IS_RIVER))).orElse(false);
     }
 
     private static boolean validAnchor(ServerLevel level, BattlefieldSavedData1201 data, BlockPos center, BlockPos anchor) {
         int size = BattlefieldSavedData1201.REGION_CHUNKS * 16;
         return Math.floorDiv(center.getX(), size) == Math.floorDiv(anchor.getX(), size)
                 && Math.floorDiv(center.getZ(), size) == Math.floorDiv(anchor.getZ(), size)
-                && level.getBiome(anchor).is(ModTags1201.HAS_BATTLEFIELD_RUIN)
+                && eligibleBiome(level.getBiome(anchor))
                 && (horizontalDistanceSqr(center, anchor) == 0 || data.isFarEnoughFromKnownSites(anchor, 512.0));
     }
 

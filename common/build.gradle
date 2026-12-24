@@ -25,3 +25,5 @@ dependencies {
 }
 
 sourceSets.main.java.srcDir 'src/ai/java'
+sourceSets.main.java.srcDir 'src/mobEnchant/java'
+sourceSets.main.java.srcDir 'src/mobEnchant/modern'

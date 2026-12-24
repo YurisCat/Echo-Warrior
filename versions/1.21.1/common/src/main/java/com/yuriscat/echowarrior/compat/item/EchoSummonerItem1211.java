@@ -49,9 +49,9 @@ public final class EchoSummonerItem1211 extends Item {
     @Override
     public Component getName(ItemStack stack) {
         ItemStack relic = relicStack(stack);
-        return relic.getItem() instanceof EchoRelicItem1211 relicItem
+        return relic.getItem() instanceof EchoRelicItem1211
                 ? Component.translatable("item.echo_warrior.test_echo_summoner.bound",
-                    Component.translatable(relicItem.heroType().translationKey()))
+                    EchoRelicState1211.title(relic))
                 : super.getName(stack);
     }
 
@@ -75,8 +75,8 @@ public final class EchoSummonerItem1211 extends Item {
         ).withStyle(style -> style.withColor(CONTROL_HINT_COLOR));
         Component inventory = plainTerm("item.echo_warrior.test_echo_summoner.tooltip.term.inventory");
         ItemStack loadedRelic = relicStack(stack);
-        if (loadedRelic.getItem() instanceof EchoRelicItem1211 relicItem) {
-            Component hero = Component.translatable(relicItem.heroType().translationKey())
+        if (loadedRelic.getItem() instanceof EchoRelicItem1211) {
+            Component hero = EchoRelicState1211.title(loadedRelic).copy()
                     .withStyle(ChatFormatting.GOLD);
             tooltip.add(detailLine("item.echo_warrior.test_echo_summoner.tooltip.detail.current_echo", hero));
         } else {
@@ -244,10 +244,7 @@ public final class EchoSummonerItem1211 extends Item {
         boolean accessory = !fuel && EchoSummonerAccessory1211.isAccessory(other);
         boolean relic = !fuel && other.getItem() instanceof EchoRelicItem1211;
         boolean gear = !fuel && EchoGear1211.slot(other) >= 0;
-        if (!fuel && !accessory && !relic && !gear) {
-            player.playSound(SoundEvents.DISPENSER_FAIL, 0.7F, 1.0F);
-            return true;
-        }
+        if (!fuel && !accessory && !relic && !gear) return false;
         ItemStack fuelForFeedback = fuel ? other.copyWithCount(1) : ItemStack.EMPTY;
         SummonerMenu1211 openMenu = player.containerMenu instanceof SummonerMenu1211 menu
                 && menu.allowsDirectInsertionIntoSource(slot, player) ? menu : null;

@@ -1,5 +1,8 @@
 package com.yuriscat.echowarrior.compat.integration;
 
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
 import com.yuriscat.echowarrior.compat.ModContent1211;
 import com.yuriscat.echowarrior.compat.binding.*;
 import com.yuriscat.echowarrior.compat.entity.EchoWarriorEntity1211;
@@ -35,10 +38,22 @@ public final class TbfBridge1211 {
     private static Method trackedPetCheck, combatOwnerLookup;
 
     private TbfBridge1211() {}
+    private static boolean canOpenEntry;
+
+    private static boolean supportsOpenCommand() {
+        try {
+            Class<?> packet = Class.forName(ROOT + "network.AreaRecallPacket", false, TbfBridge1211.class.getClassLoader());
+            return packet.getDeclaredMethod("openCommand", UUID.class).getReturnType() == String.class;
+        } catch (ReflectiveOperationException | LinkageError unavailable) {
+            return false;
+        }
+    }
+
     public static void initialize(String version) {
         var api = TbfMixinPlugin1211.api();
         boolean eligible = TbfCompatibility1211.versionSupported(version, false);
         enabled = eligible && api.compatible();
+        canOpenEntry = enabled && supportsOpenCommand();
         if (enabled) {
             try {
                 var mod = Class.forName(ROOT + "trulybestfriends", false, TbfBridge1211.class.getClassLoader());
@@ -140,15 +155,25 @@ public final class TbfBridge1211 {
                 }
                 if (kind.equals("AreaRecallPacket")) {
                     int range = Math.max(1, Math.min(16, (Integer)field(packet, "range")));
+                    MutableComponent recalled = Component.translatable("gui.echo_warrior.summoner.feedback.dismissed");
+                    int count = 0;
                     for (var binding : EchoBindingSavedData1211.get(player.server).bindings()) {
                         if (!player.getUUID().equals(binding.controllerId()) || !binding.active()) continue;
                         var echo = EchoBindingSystem1211.findLoaded(player.server, binding.spiritId());
                         UUID id = EchoExternalCompanion1211.entryId(binding);
-                        if (echo != null && echo.livingEntity().level() == player.level()
-                                && echo.livingEntity().distanceTo(player) <= range && !TbfTrackingData1211.get(player.server).muted(player.getUUID(), id))
-                            EchoExternalCompanion1211.dismiss(player, id);
+                        if (echo == null || echo.livingEntity().level() != player.level()
+                                || echo.livingEntity().distanceTo(player) > range
+                                || TbfTrackingData1211.get(player.server).muted(player.getUUID(), id)) continue;
+                        var label = echo.livingEntity().getName().copy();
+                        if (!EchoExternalCompanion1211.dismiss(player, id)) continue;
+                        if (canOpenEntry) {
+                            label.withStyle(style -> style.withColor(ChatFormatting.AQUA).withUnderlined(true)
+                                    .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tbf open " + id)));
+                        }
+                        recalled.append(count++ == 0 ? " " : ", ").append(label);
                     }
                     refresh(player, true);
+                    if (count > 0) player.sendSystemMessage(recalled);
                     passthrough(packet, context);
                     return;
                 }

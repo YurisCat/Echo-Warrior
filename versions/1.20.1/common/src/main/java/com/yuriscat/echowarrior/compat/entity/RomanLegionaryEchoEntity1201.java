@@ -398,6 +398,7 @@ public final class RomanLegionaryEchoEntity1201 extends TamableAnimal
         this.alertMode = binding.alertMode();
         this.enabledSkills = binding.enabledSkills();
         this.formationActive = skillEnabled(SKILL_FORMATION);
+        EchoRelicState1201.applyName(livingEntity(), binding.relic());
         applyRelicState(binding.relic(), false);
         EchoAccessorySystem1201.apply(this, binding.accessories());
         if (resetAnchor || previousActivity != this.activityMode || this.activityAnchor == Vec3.ZERO) {

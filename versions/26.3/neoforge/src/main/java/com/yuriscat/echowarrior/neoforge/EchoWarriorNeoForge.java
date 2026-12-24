@@ -53,6 +53,7 @@ public final class EchoWarriorNeoForge {
 			.build();
 
 	public EchoWarriorNeoForge(IEventBus modBus) {
+		com.yuriscat.echowarrior.integration.mobenchants.MobEnchantPlugin.initialize();
 		PlatformServices.install(new NeoForgePlatformServices());
 		modBus.addListener(this::registerContent);
 		modBus.addListener(this::registerAttributes);

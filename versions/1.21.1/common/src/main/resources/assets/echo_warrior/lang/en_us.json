@@ -921,7 +921,7 @@
   "gui.echo_warrior.tuner.field.sharePlunderHistory": "Shared plunder history",
   "gui.echo_warrior.tuner.hint.sharePlunderHistory": "*After a successful plunder, all Berserkers have a lower chance against that target.\n*When off, each relic keeps its own record.",
   "gui.echo_warrior.tuner.field.preserveEnchantWithMobBooks": "Keep mob enchantments",
-  "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "*Only for Enchant With Mob on Forge 1.20.1.\n*The original relic keeps mob enchantments applied by regular books, even through defeat and resummoning.",
+  "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "*For supported versions of Enchant With Mob on Forge and NeoForge.\n*The original relic keeps enchantments from regular mob enchantment books after dismissal or defeat. Cleansing erases them.",
   "gui.echo_warrior.tuner.field.battlefieldTime": "Site cooldown",
   "gui.echo_warrior.tuner.hint.battlefieldTime": "*Time before a region can host another battlefield after its guaranteed relic block disappears.\n*Terrain and loading conditions still apply.",
   "gui.echo_warrior.tuner.field.nearbyLoot": "Extra co-op loot",

@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.compat.fabric;
 
+import com.yuriscat.echowarrior.compat.network.CreativeSummonerInsertionPayload1211;
 import com.yuriscat.echowarrior.compat.ModContent1211;
 import com.yuriscat.echowarrior.client.tuner.EchoTunerScreen;
 import com.yuriscat.echowarrior.client.tuner.TunerSession;
@@ -13,7 +14,6 @@ import com.yuriscat.echowarrior.compat.client.CompatColorProviders1211;
 import com.yuriscat.echowarrior.compat.client.CreativeSummonerDestructionSender1211;
 import com.yuriscat.echowarrior.compat.client.CreativeSummonerInsertionSender1211;
 import com.yuriscat.echowarrior.compat.network.CreativeSummonerDestructionPayload1211;
-import com.yuriscat.echowarrior.compat.network.CreativeSummonerInsertionPayload1211;
 import com.yuriscat.echowarrior.compat.client.KnowledgeReaderScreen1211;
 import com.yuriscat.echowarrior.compat.client.RomanLegionaryRenderer1211;
 import com.yuriscat.echowarrior.compat.client.RecyclerChestRenderer1211;
@@ -51,6 +51,7 @@ public final class EchoWarrior1211FabricClient implements ClientModInitializer {
         var session = new TunerSession<ClientPacketListener>(() -> TunerConfig.disconnect());
         ClientPlayConnectionEvents.INIT.register((handler, client) -> session.begin(handler));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> session.end(handler));
+        SummonerScreen1211.installNameSender(payload -> ClientPlayNetworking.send(payload));
         PlatformServices.installClient(request -> {
             if (!ClientPlayNetworking.canSend(TunerPayload1211.Request.TYPE)) return false;
             ClientPlayNetworking.send(new TunerPayload1211.Request(request));
@@ -63,8 +64,9 @@ public final class EchoWarrior1211FabricClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(com.yuriscat.echowarrior.compat.network.EchoProgressionPayload1211.TYPE, (packet, context) -> {
             receive(session, context, packet::apply);
         });
-        CreativeSummonerInsertionSender1211.setSender((slot, carried) ->
-                ClientPlayNetworking.send(new CreativeSummonerInsertionPayload1211(slot, carried)));
+        ClientPlayNetworking.registerGlobalReceiver(CreativeSummonerInsertionPayload1211.Reply.TYPE,
+                (packet, context) -> CreativeSummonerInsertionPayload1211.Reply.receiver.accept(packet));
+        CreativeSummonerInsertionSender1211.setSender(payload -> ClientPlayNetworking.send(payload));
         CreativeSummonerDestructionSender1211.setSender(summonerIds ->
                 ClientPlayNetworking.send(new CreativeSummonerDestructionPayload1211(summonerIds)));
         EchoCompassClientProperties1211.register();

@@ -5,11 +5,8 @@ import com.yuriscat.echowarrior.compat.client.CreativeSummonerDestructionSender1
 import com.yuriscat.echowarrior.compat.client.CreativeSummonerInsertionSender1211;
 import com.yuriscat.echowarrior.compat.item.EchoSummonerItem1211;
 import com.yuriscat.echowarrior.compat.item.SummonerStackContents1211;
-import com.yuriscat.echowarrior.compat.item.SummonerFuel1211;
-import com.yuriscat.echowarrior.compat.item.SummonerFuelInsertFeedback1211;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -47,6 +44,10 @@ public abstract class CreativeModeInventoryScreenMixin1211 {
             Slot slot, int slotId, int button, ClickType clickType, CallbackInfo callback) {
         this.echoWarrior$visibleSummonersBefore = Set.of();
         this.echoWarrior$explicitDestructionCandidates = Set.of();
+        if (CreativeSummonerInsertionSender1211.busy((CreativeModeInventoryScreen)(Object)this)) {
+            callback.cancel();
+            return;
+        }
         if (slot != null && clickType != ClickType.THROW) {
             this.echoWarrior$visibleSummonersBefore = echoWarrior$visibleClientSummoners();
         }
@@ -97,34 +98,7 @@ public abstract class CreativeModeInventoryScreenMixin1211 {
         }
         if (inventorySlot < 0 || inventorySlot > 45) return;
 
-        ItemStack summonerAfter = summoner.copy();
-        ItemStack carriedAfter = carried.copy();
-        boolean fuel = SummonerFuel1211.isFuel(carried);
-        ItemStack fuelForFeedback = fuel ? carried.copyWithCount(1) : ItemStack.EMPTY;
-        Minecraft minecraft = Minecraft.getInstance();
-        if (!EchoSummonerItem1211.insertIntoInternalSlotForCreative(summonerAfter, carriedAfter)) {
-            if (minecraft.player != null) {
-                minecraft.player.playSound(SoundEvents.DISPENSER_FAIL, 0.7F, 1.0F);
-            }
-            callback.cancel();
-            return;
-        }
-
-        CreativeSummonerInsertionSender1211.send(inventorySlot, carried);
-        screen.getMenu().setCarried(carriedAfter);
-        slot.setByPlayer(summonerAfter);
-        slot.setChanged();
-        screen.getMenu().broadcastChanges();
-        if (Boolean.getBoolean("echo_warrior.auto_pause_after_quick_play")) {
-            EchoWarrior1211.LOGGER.info(
-                    "Automated creative click committed summoner: packetSlot={} summoner={} remaining={}",
-                    inventorySlot, summonerAfter, carriedAfter);
-        }
-        if (minecraft.player != null) {
-            minecraft.player.playSound(SoundEvents.BUNDLE_INSERT, 0.8F, 1.0F);
-            if (fuel) SummonerFuelInsertFeedback1211.playFuel(slot, fuelForFeedback);
-            else SummonerFuelInsertFeedback1211.playPolish(slot);
-        }
+        CreativeSummonerInsertionSender1211.send(screen, slot, inventorySlot, carried);
         callback.cancel();
     }
 

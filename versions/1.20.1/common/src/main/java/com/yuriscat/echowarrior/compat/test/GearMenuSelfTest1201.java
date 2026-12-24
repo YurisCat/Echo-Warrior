@@ -1,13 +1,19 @@
 package com.yuriscat.echowarrior.compat.test;
 
+import io.netty.buffer.Unpooled;
+import net.minecraft.network.FriendlyByteBuf;
+import com.yuriscat.echowarrior.compat.network.RenameEchoPayload1201;
+import com.yuriscat.echowarrior.compat.item.EchoRelicState1201;
 import com.mojang.authlib.GameProfile;
 import com.yuriscat.echowarrior.compat.EchoWarrior1201;
 import com.yuriscat.echowarrior.compat.ModContent1201;
+import com.yuriscat.echowarrior.compat.item.SummonerData1201;
 import com.yuriscat.echowarrior.compat.binding.EchoBindingSavedData1201;
 import com.yuriscat.echowarrior.compat.binding.EchoBindingSystem1201;
 import com.yuriscat.echowarrior.compat.item.EchoGear1201;
 import com.yuriscat.echowarrior.compat.menu.SummonerMenu1201;
 import com.yuriscat.echowarrior.item.EchoGearConfig;
+import com.yuriscat.echowarrior.item.SummonerClickSelfTest;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,12 +43,69 @@ public final class GearMenuSelfTest1201 {
         player.getInventory().setItem(0, summoner);
         var binding = EchoBindingSystem1201.synchronize(level, summoner);
         var data = EchoBindingSavedData1201.get(server);
+        var target = new ItemStack(ModContent1201.ECHO_SUMMONER);
+        var clickId = SummonerData1201.getOrCreateSummonerId(target);
         try {
+            SummonerClickSelfTest.run(player, target, ModContent1201.relic(com.yuriscat.echowarrior.compat.EchoHeroType1201.ROMAN_LEGIONARY),
+                    ModContent1201.HEART_SPROUT_AMBER_ACCESSORY,
+                    () -> player.inventoryMenu.clicked(36, 0, ClickType.PICKUP, player), SummonerData1201::contents);
             var menu = new SummonerMenu1201(6, player.getInventory(), 0);
             player.containerMenu = menu;
             menu.broadcastChanges();
+            int source = SummonerMenu1201.CUSTOM_SLOT_COUNT + 27;
+            SummonerClickSelfTest.lockedSource(player, menu, source, () -> menu.clicked(source, 0, ClickType.PICKUP, player));
+            EchoWarrior1201.LOGGER.info("SUMMONER CLICK SELFTEST PASSED swap=both partial=1 conflicts=blocked source=locked");
             check(menu.slots.size() == 49 && menu.getSlot(6).getItem().getCount() == 3
                     && !binding.relic().isEmpty() && binding.gear().stream().allMatch(ItemStack::isEmpty), "legacy 8-slot upgrade");
+            String relicId = EchoRelicState1201.relicId(binding.relic());
+            check(!relicId.isEmpty(), "old relic receives an identity on open");
+            check(EchoRelicState1201.customName(binding.relic()).isEmpty()
+                    && !EchoRelicState1201.nameVisible(binding.relic()), "legacy nameplate is initially hidden");
+            var oldName = net.minecraft.network.chat.Component.literal("Existing pet name");
+            player.setCustomName(oldName);
+            player.setCustomNameVisible(true);
+            EchoRelicState1201.applyName(player, binding.relic());
+            check(oldName.equals(player.getCustomName()) && player.isCustomNameVisible(),
+                    "unnamed legacy relic preserves an external name and its visibility");
+            var wire = new FriendlyByteBuf(Unpooled.buffer());
+            try {
+                var request = new RenameEchoPayload1201(6, relicId, false, "🌙".repeat(32));
+                request.encode(wire);
+                var decoded = RenameEchoPayload1201.decode(wire);
+                check(decoded.equals(request) && !wire.isReadable(), "32 supplementary characters fit the wire format");
+                decoded.handle(player);
+                check(EchoRelicState1201.customName(binding.relic()).equals(request.name())
+                        && EchoRelicState1201.nameVisible(binding.relic()), "32 code points enable first nameplate");
+            } finally {
+                wire.release();
+            }
+            new RenameEchoPayload1201(6, relicId, false, " 小猫 🌙 ").handle(player);
+            check(EchoRelicState1201.customName(menu.relicStackForProgress()).equals("小猫 🌙")
+                    && EchoRelicState1201.nameVisible(binding.relic()), "first rename updates relic and enables name");
+            new RenameEchoPayload1201(6, relicId, true, "").handle(player);
+            new RenameEchoPayload1201(6, relicId, false, "界".repeat(32)).handle(player);
+            long namedRevision = binding.stateRevision();
+            for (String invalid : new String[]{"\n", "\t猫", "猫\r", "\u2028", "\u2029", "§cRed",
+                    "a\u202eb", "a\u2066b", "a\u0000b", "\ud800", "\udcff", "🌙".repeat(31) + "ab"}) {
+                new RenameEchoPayload1201(6, relicId, false, invalid).handle(player);
+            }
+            new RenameEchoPayload1201(6, "", false, "missing identity").handle(player);
+            player.getInventory().setItem(0, new ItemStack(ModContent1201.ECHO_SUMMONER));
+            new RenameEchoPayload1201(6, relicId, false, "slot was replaced").handle(player);
+            player.getInventory().setItem(0, summoner);
+            check(binding.stateRevision() == namedRevision, "invalid input and replaced source do not change binding");
+            new RenameEchoPayload1201(6, relicId, false, "x".repeat(33)).handle(player);
+            new RenameEchoPayload1201(6, relicId, false, "bad\nname").handle(player);
+            new RenameEchoPayload1201(6, UUID.randomUUID().toString(), false, "stale relic").handle(player);
+            new RenameEchoPayload1201(7, relicId, true, "").handle(player);
+            check(EchoRelicState1201.customName(binding.relic()).equals("界".repeat(32))
+                    && !EchoRelicState1201.nameVisible(binding.relic()), "reject stale ids, controls and oversized names");
+            new RenameEchoPayload1201(6, relicId, false, " 　").handle(player);
+            check(EchoRelicState1201.customName(binding.relic()).isEmpty()
+                    && !EchoRelicState1201.nameVisible(binding.relic()), "clearing remembers explicit hidden preference");
+            EchoRelicState1201.applyName(player, binding.relic());
+            check(player.getCustomName() == null && !player.isCustomNameVisible(), "hidden cleared name removes custom label");
+            new RenameEchoPayload1201(6, relicId, false, "小猫 🌙").handle(player);
             check(menu.gearLook() == 0 && menu.gearPercent(0) == (float) EchoGearConfig.get().armorInheritance
                     && menu.gearPercent(1) == (float) EchoGearConfig.get().weaponDamageInheritance
                     && menu.gearPercent(2) == (float) EchoGearConfig.get().weaponSpeedInheritance, "server inheritance values");
@@ -94,6 +157,8 @@ public final class GearMenuSelfTest1201 {
             check(menu.getCarried().isEmpty() && menu.getSlot(EchoGear1201.WEAPON).getItem().getDamageValue() == 17,
                     "stale click rejected and weapon wear synchronized");
             var disk = EchoBindingSavedData1201.load(data.save(new net.minecraft.nbt.CompoundTag())).get(binding.summonerId());
+            check(EchoRelicState1201.customName(disk.relic()).equals("小猫 🌙")
+                    && !EchoRelicState1201.nameVisible(disk.relic()), "hidden name survives saving with gear");
             check(disk.gearLook() == 1 && disk.gear().get(4).getDamageValue() == 17
                     && disk.gear().stream().noneMatch(ItemStack::isEmpty), "saved gear and look");
             verifyRestart(data, binding);
@@ -113,6 +178,11 @@ public final class GearMenuSelfTest1201 {
             var reopened = new SummonerMenu1201(7, player.getInventory(), 0);
             player.containerMenu = reopened;
             reopened.broadcastChanges();
+            new RenameEchoPayload1201(6, relicId, false, "late packet").handle(player);
+            check(EchoRelicState1201.customName(reopened.relicStackForProgress()).equals("小猫 🌙")
+                    && EchoRelicState1201.customName(binding.relic()).equals("小猫 🌙")
+                    && !EchoRelicState1201.nameVisible(binding.relic()), "reopening rejects previous menu's delayed rename");
+            EchoWarrior1201.LOGGER.info("NAME EDGE SELFTEST PASSED unicode=32 invalid=rejected legacy=preserved stale=blocked");
             check(reopened.gearLook() == 1 && !reopened.getSlot(EchoGear1201.WEAPON).hasItem()
                     && reopened.getSlot(8).getItem().is(items[0]) && reopened.getSlot(6).getItem().getCount() == 3,
                     "old physical copy cannot resurrect an extracted weapon");
@@ -120,6 +190,7 @@ public final class GearMenuSelfTest1201 {
         } finally {
             player.containerMenu = player.inventoryMenu;
             data.remove(binding.summonerId());
+            data.remove(clickId);
         }
     }
 
@@ -138,6 +209,8 @@ public final class GearMenuSelfTest1201 {
         } else {
             var previous = data.get(id);
             check(boot == 2 && previous != null && previous.gearLook() == 1, "restore look from disk");
+            check(EchoRelicState1201.customName(previous.relic()).equals("小猫 🌙")
+                    && !EchoRelicState1201.nameVisible(previous.relic()), "restore hidden name from disk");
             var saved = previous.gear();
             var expected = binding.gear();
             for (int i = 0; i < expected.size(); i++) {

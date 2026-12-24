@@ -306,6 +306,12 @@ public final class SummonerMenu1211 extends AbstractContainerMenu {
         if (!source.is(ModContent1211.ECHO_SUMMONER)) return;
         EchoBindingSavedData1211.Binding binding = EchoBindingSystem1211.synchronize(
                 (net.minecraft.server.level.ServerLevel)player.level(), source);
+        ItemStack loaded = binding.relic();
+        if (loaded.getItem() instanceof EchoRelicItem1211 && EchoRelicState1211.relicId(loaded).isEmpty()) {
+            EchoRelicState1211.ensureInitialized(loaded, player.getRandom(), player.level().getGameTime());
+            EchoBindingSystem1211.persistRelic(player.serverLevel(), summonerId, loaded);
+            EchoSummonerItem1211.setRelicStack(source, loaded);
+        }
         this.observedStateRevision = binding.stateRevision();
         syncAuthoritativeRelic(binding);
         this.fuelAmount.set(SummonerFuel1211.amount(source));
@@ -413,6 +419,26 @@ public final class SummonerMenu1211 extends AbstractContainerMenu {
                 : Math.round((double)spirit.livingEntity().getHealth());
         if (spirit == null && currentHealth <= 0 && !relic.isEmpty()) currentHealth = maximumHealth;
         this.spiritHealth.set(Math.min(maximumHealth, Math.max(0L, currentHealth)));
+    }
+
+    public void editName(ServerPlayer player, String expectedId, boolean toggle, String name) {
+        if (player.containerMenu != this || !stillValid(player)) return;
+        if (!reloadAuthoritativeStateIfChanged(player, true)) {
+            broadcastChanges();
+            return;
+        }
+        var binding = EchoBindingSavedData1211.get(player.server).get(summonerId);
+        if (binding == null) return;
+        ItemStack relic = binding.relic();
+        if (!EchoRelicState1211.editName(relic, expectedId, toggle, name)) return;
+        EchoBindingSystem1211.persistRelic(player.serverLevel(), summonerId, relic);
+        EchoSummonerItem1211.setRelicStack(sourceStack(), binding.relic());
+        if (binding.active()) {
+            var loaded = EchoBindingSystem1211.findLoaded(player.server, binding.spiritId());
+            if (loaded != null) EchoRelicState1211.applyName(loaded.livingEntity(), binding.relic());
+        }
+        player.getInventory().setChanged();
+        broadcastChanges();
     }
 
     @Override

@@ -20,7 +20,7 @@ import java.util.UUID;
 
 public final class BattlefieldSavedData extends SavedData {
 	public static final int REGION_CHUNKS = 48;
-	private static final Codec<BattlefieldSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+	static final Codec<BattlefieldSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			RegionState.CODEC.listOf().optionalFieldOf("regions", List.of())
 					.forGetter(data -> List.copyOf(data.regions.values())),
 			CompletedSite.CODEC.listOf().optionalFieldOf("completed_sites", List.of())
@@ -156,7 +156,10 @@ public final class BattlefieldSavedData extends SavedData {
 			boolean relicCompleted = state.relicPos == packed;
 			if (relicCompleted) {
 				this.completedSites.add(new CompletedSite(state.centerPos, now, remaining));
-				while (this.completedSites.size() > 96) this.completedSites.removeFirst();
+				while (this.completedSites.size() > 96) {
+					CompletedSite expired = this.completedSites.removeFirst();
+					clearSalvageTrackersAt(BlockPos.of(expired.centerPos));
+				}
 				entry.setValue(state.cooldown(now + 1200L * TunerConfig.integer("battlefieldTime")));
 				if (!relayedSites.remove(state.centerPos)) requestRelay(BlockPos.of(state.centerPos), now);
 			} else {

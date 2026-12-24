@@ -21,6 +21,7 @@ dependencies {
 sourceSets.main.java.srcDirs += 'src/client/java'
 
 sourceSets.main.java.srcDir rootProject.file('../../common/src/ai/java')
+sourceSets.main.java.srcDir rootProject.file('../../common/src/mobEnchant/java')
 sourceSets.main.java.srcDir rootProject.file('../../common/src/legacyAi/java')
 apply from: rootProject.file('../../common/src/legacyTuner/tuner.gradle')
 

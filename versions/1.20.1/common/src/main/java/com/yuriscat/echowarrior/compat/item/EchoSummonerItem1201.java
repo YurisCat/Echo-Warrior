@@ -8,6 +8,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import com.yuriscat.echowarrior.compat.menu.SummonerMenu1201;
+import com.yuriscat.echowarrior.compat.menu.SummonerTransfer1201;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -22,9 +23,9 @@ public final class EchoSummonerItem1201 extends Item {
     @Override
     public Component getName(ItemStack stack) {
         ItemStack relic = SummonerData1201.contents(stack).get(7);
-        return relic.getItem() instanceof EchoRelicItem1201 relicItem
+        return relic.getItem() instanceof EchoRelicItem1201
                 ? Component.translatable("item.echo_warrior.test_echo_summoner.bound",
-                    Component.translatable(relicItem.heroType().translationKey()))
+                    EchoRelicState1201.title(relic))
                 : super.getName(stack);
     }
 
@@ -48,8 +49,8 @@ public final class EchoSummonerItem1201 extends Item {
         ).withStyle(style -> style.withColor(CONTROL_HINT_COLOR));
         Component inventory = plainTerm("item.echo_warrior.test_echo_summoner.tooltip.term.inventory");
         ItemStack loadedRelic = SummonerData1201.contents(stack).get(7);
-        if (loadedRelic.getItem() instanceof EchoRelicItem1201 relicItem) {
-            Component hero = Component.translatable(relicItem.heroType().translationKey())
+        if (loadedRelic.getItem() instanceof EchoRelicItem1201) {
+            Component hero = EchoRelicState1201.title(loadedRelic).copy()
                     .withStyle(ChatFormatting.GOLD);
             tooltip.add(detailLine("item.echo_warrior.test_echo_summoner.tooltip.detail.current_echo", hero));
         } else {
@@ -93,10 +94,10 @@ public final class EchoSummonerItem1201 extends Item {
 
     @Override public boolean overrideOtherStackedOnMe(ItemStack self, ItemStack other, net.minecraft.world.inventory.Slot slot,
             net.minecraft.world.inventory.ClickAction action, Player player, net.minecraft.world.entity.SlotAccess cursor) {
-        if (action != net.minecraft.world.inventory.ClickAction.PRIMARY || other.isEmpty()) return false;
+        if (action != net.minecraft.world.inventory.ClickAction.PRIMARY || !SummonerTransfer1201.candidate(other)) return false;
         if (player instanceof ServerPlayer serverPlayer && slot.allowModification(player)) {
             ItemStack feedback = other.copyWithCount(1);
-            int inserted = com.yuriscat.echowarrior.compat.menu.SummonerTransfer1201.commit(serverPlayer, self, other, -1);
+            int inserted = SummonerTransfer1201.commit(serverPlayer, self, other, -1);
             if (inserted > 0) {
                 cursor.set(other.isEmpty() ? ItemStack.EMPTY : other.copy());
                 slot.setChanged();

@@ -24,6 +24,12 @@ public final class EchoRelicItem1201 extends Item {
     }
 
     @Override
+    public Component getName(ItemStack stack) {
+        String name = EchoRelicState1201.customName(stack);
+        return name.isEmpty() ? super.getName(stack) : Component.translatable("item.echo_warrior.relic.named", name);
+    }
+
+    @Override
     public void inventoryTick(ItemStack stack, net.minecraft.world.level.Level level, Entity entity,
                               int slot, boolean selected) {
         if (level instanceof ServerLevel serverLevel) {
@@ -33,6 +39,9 @@ public final class EchoRelicItem1201 extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
+        if (!EchoRelicState1201.customName(stack).isEmpty()) {
+            tooltip.add(Component.translatable(heroType.translationKey()).withStyle(ChatFormatting.GRAY));
+        }
         com.yuriscat.echowarrior.compat.integration.PetCollarCompat1201.appendTooltip(stack, tooltip::add);
         int level = EchoRelicProgress1201.level(stack);
         tooltip.add(Component.translatable("tooltip.echo_warrior.relic.level",

@@ -1,5 +1,16 @@
 package com.yuriscat.echowarrior.entity;
 
+import com.yuriscat.echowarrior.item.DiscountedTradeSelfTest;
+import com.yuriscat.echowarrior.item.SummonerClickSelfTest;
+import com.yuriscat.echowarrior.ModItems;
+import com.yuriscat.echowarrior.ai.EchoMeleeSectorSelfTest;
+import com.yuriscat.echowarrior.item.EchoAccessorySystem;
+import net.minecraft.world.item.trading.ItemCost;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.trading.Merchant;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.inventory.MerchantMenu;
+import com.yuriscat.echowarrior.item.DiscountedMerchant;
 import com.yuriscat.echowarrior.progress.EchoExperienceSystem;
 
 import com.yuriscat.echowarrior.EchoWarrior;
@@ -58,14 +69,62 @@ import java.util.UUID;
 public final class SkillUpdateSelfTest {
     private SkillUpdateSelfTest() { }
 
+    public static ServerPlayer testPlayer(ServerLevel level, String name) {
+        var player = new ServerPlayer(level.getServer(), level,
+                new com.mojang.authlib.GameProfile(UUID.randomUUID(), name),
+                net.minecraft.server.level.ClientInformation.createDefault());
+        player.connection = new TestConnection(level, player);
+        return player;
+    }
+
+    private static class TestConnection extends ServerGamePacketListenerImpl {
+        TestConnection(ServerLevel level, ServerPlayer player) {
+            super(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player,
+                    CommonListenerCookie.createInitial(player.getGameProfile(), false));
+        }
+
+        @Override public void send(Packet<?> packet) { }
+
+        // NeoForge adds this method at runtime. Fixture players have no negotiated attachment channels.
+        public boolean hasChannel(net.minecraft.resources.Identifier channel) { return false; }
+    }
+
+    private static void testDiscountedTrade(ServerLevel level, ServerPlayer player, Merchant villager) {
+        var original = new MerchantOffer(new ItemCost(Items.EMERALD, 10), new ItemStack(Items.DIAMOND), 8, 1, 0.0F);
+        var offers = villager.getOffers();
+        offers.clear();
+        offers.add(original);
+        villager.setTradingPlayer(player);
+        try {
+            var session = new DiscountedMerchant(villager);
+            var menu = new MerchantMenu(43, player.getInventory(), session);
+            int before = player.getInventory().countItem(Items.DIAMOND);
+            menu.getSlot(0).set(new ItemStack(Items.EMERALD, 24));
+            menu.clicked(2, 0, ContainerInput.QUICK_MOVE, player);
+            check(menu.getSlot(0).getItem().isEmpty() && original.getUses() == 3
+                    && session.getOffers().get(0).getUses() == 3 && original.getCostA().getCount() == 10,
+                    "Shift trade consumes three discounted payments and updates original stock");
+            menu.removed(player);
+            check(player.getInventory().countItem(Items.DIAMOND) == before + 3,
+                    "all three discounted purchases remain after closing");
+            DiscountedTradeSelfTest.run(player, villager,
+                    new MerchantOffer(new ItemCost(Items.EMERALD, 12), java.util.Optional.of(new ItemCost(Items.GOLD_INGOT, 6)),
+                            new ItemStack(Items.DIAMOND), 3, 1, 0.0F),
+                    new MerchantOffer(new ItemCost(Items.EMERALD, 1), new ItemStack(Items.DIAMOND), 5, 1, 0.0F),
+                    DiscountedMerchant::new, trade -> trade.clicked(2, 0, ContainerInput.QUICK_MOVE, player));
+        } finally {
+            villager.setTradingPlayer(null);
+            player.getInventory().clearContent();
+        }
+    }
+
     public static void run(ServerLevel level) {
         List<LivingEntity> fixtures = new ArrayList<>();
         try {
             long now = level.getGameTime();
-            var owner = new ServerPlayer(level.getServer(), level,
-                    new com.mojang.authlib.GameProfile(UUID.randomUUID(), "SkillUpdateTest"),
-                    net.minecraft.server.level.ClientInformation.createDefault());
+            var owner = testPlayer(level, "SkillUpdateTest");
             LivingEntity villager = create(level, "minecraft:villager", fixtures);
+            testDiscountedTrade(level, owner, (Merchant)villager);
             LivingEntity golem = create(level, "minecraft:iron_golem", fixtures);
             LivingEntity cow = create(level, "minecraft:cow", fixtures);
             LivingEntity wolf = create(level, "minecraft:wolf", fixtures);
@@ -73,6 +132,33 @@ public final class SkillUpdateSelfTest {
             LivingEntity horse = create(level, "minecraft:horse", fixtures);
             ((net.minecraft.world.entity.animal.equine.AbstractHorse)horse).setTamed(true);
             LivingEntity zombie = create(level, "minecraft:zombie", fixtures);
+            LivingEntity warden = create(level, "minecraft:warden", fixtures);
+            var guandao = (Mob)create(level, "echo_warrior:guandao_warrior_echo", fixtures);
+            EchoMeleeSectorSelfTest.checkCombo(level, guandao, warden, () -> warden.damageCooldownTime = 0);
+            var reflectionData = com.yuriscat.echowarrior.binding.EchoBindingSavedData.get(level.getServer());
+            var mirror = new ItemStack(com.yuriscat.echowarrior.ModItems.TEST_ECHO_SUMMONER);
+            var slots = EchoGear.contents(mirror);
+            slots.setItem(0, new ItemStack(com.yuriscat.echowarrior.ModItems.SPIKED_ARMOR_ACCESSORY));
+            mirror.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(slots.getItems()));
+            var mirrorId = com.yuriscat.echowarrior.item.TestEchoSummonerItem.getOrCreateSummonerId(mirror);
+            var records = reflectionData.getClass().getDeclaredField("bindings");
+            records.setAccessible(true);
+            var reflectionBindings = (java.util.Map<?, ?>)records.get(reflectionData);
+            reflectionData.getOrCreate(mirrorId, mirror);
+            try {
+                var defender = (EchoWarriorEntity)guandao;
+                defender.bindTo(owner, mirrorId);
+                LivingEntity enemy = create(level, "minecraft:husk", fixtures);
+                EchoMeleeSectorSelfTest.checkReflection(level, guandao, owner, wolf, enemy,
+                        (source, previous) -> EchoAccessorySystem.reflectMeleeDamage(defender, level, source, previous),
+                        ModDamageTypes.source(level, net.minecraft.world.damagesource.DamageTypes.ARROW, enemy),
+                        ModDamageTypes.source(level, net.minecraft.world.damagesource.DamageTypes.EXPLOSION, enemy),
+                        ModDamageTypes.source(level, ModDamageTypes.SPIKED_ARMOR_REFLECTION, enemy));
+            } finally {
+                reflectionBindings.remove(mirrorId);
+            }
+            EchoMeleeSectorSelfTest.checkApproach((Mob)create(level, "echo_warrior:aztec_warrior_echo", fixtures),
+                    create(level, "minecraft:husk", fixtures), create(level, "minecraft:husk", fixtures), false);
             check(EchoAssistPolicy.isProtected(wolf) && EchoAssistPolicy.isProtected(horse), "offline-owned pet and tamed mount");
             check(!EchoAssistPolicy.isProtected(cow), "farm animal remains a valid target");
             check(!EchoAssistPolicy.allowsStoredTarget(level, wolf, null, owner.getUUID(), 2),
@@ -88,6 +174,11 @@ public final class SkillUpdateSelfTest {
                 echo.bindTo(owner, UUID.randomUUID());
                 echo.applyRelicState(relic, false);
                 Mob mob = (Mob)echo.livingEntity();
+                check(!EchoAccessorySystem.canReflectTo(echo, level.damageSources().playerAttack(owner), owner)
+                        && !EchoAccessorySystem.canReflectTo(echo, level.damageSources().thorns(zombie), zombie)
+                        && !EchoAccessorySystem.canReflectTo(echo, level.damageSources().mobAttack(mob), mob)
+                        && EchoAccessorySystem.canReflectTo(echo, level.damageSources().mobAttack(zombie), zombie),
+                        hero + " reflection blocks owner, thorns and self but allows a hostile melee attacker");
                 for (EchoRelicState.AssistMode mode : EchoRelicState.AssistMode.values()) {
                     EchoRelicState.setAssistMode(relic, mode);
                     check(EchoRelicState.assistMode(relic.copy()) == mode, "relic copy retains Assist");
@@ -165,13 +256,31 @@ public final class SkillUpdateSelfTest {
         entries.setAccessible(true);
         var bindings = (java.util.Map<?, ?>)entries.get(data);
         try {
+            testSummonerClicks(owner, bindings);
             var hero = (RomanLegionaryEchoEntity)create(level, "echo_warrior:roman_legionary_echo", fixtures);
             ItemStack relic = new ItemStack(BuiltInRegistries.ITEM.getValue(EchoWarrior.id("roman_legionary_relic")));
             EchoRelicState.ensureInitialized(relic, level.getRandom(), level.getGameTime());
+            var externalName = net.minecraft.network.chat.Component.literal("Existing pet name");
+            hero.setCustomName(externalName);
+            hero.setCustomNameVisible(true);
+            EchoIdentity.apply(hero, relic);
+            check(externalName.equals(hero.getCustomName()) && hero.isCustomNameVisible(), "preserve legacy entity name");
             check(!EchoIdentity.visible(relic) && EchoIdentity.rename(relic, "小猫 ABC") && EchoIdentity.visible(relic), "first rename");
             EchoIdentity.toggle(relic);
             check(EchoIdentity.rename(relic, "貓 🌙") && !EchoIdentity.visible(relic)
                     && !EchoIdentity.rename(relic, "a\nb"), "remember hidden across rename, reject newlines");
+            for (String invalid : new String[]{"\n", "\t猫", "猫\r", "\u2028", "\u2029", "§cRed",
+                    "a\u202eb", "a\u2066b", "a\u0000b", "\ud800", "\udcff", "🌙".repeat(31) + "ab"}) {
+                check(!EchoIdentity.rename(relic, invalid), "reject invalid name submission");
+            }
+            check(EchoIdentity.name(relic).equals("貓 🌙") && !EchoIdentity.visible(relic), "rejected names leave state intact");
+            var copyForClear = relic.copy();
+            check(EchoIdentity.rename(copyForClear, "🌙".repeat(32)) && EchoIdentity.name(copyForClear).equals("🌙".repeat(32)),
+                    "32 supplementary code points fit");
+            check(EchoIdentity.rename(copyForClear, " 　") && EchoIdentity.name(copyForClear).isEmpty()
+                    && !EchoIdentity.visible(copyForClear), "spaces clear the name and keep hidden preference");
+            EchoIdentity.apply(hero, copyForClear);
+            check(hero.getCustomName() == null && !hero.isCustomNameVisible(), "explicit clear removes old name");
             var old = new net.minecraft.world.SimpleContainer(8);
             old.setItem(6, new ItemStack(Items.SOUL_SAND, 2));
             old.setItem(7, relic);
@@ -272,6 +381,18 @@ public final class SkillUpdateSelfTest {
         }
     }
 
+    private static void testSummonerClicks(ServerPlayer owner, Map<?, ?> bindings) {
+        var target = new ItemStack(ModItems.TEST_ECHO_SUMMONER);
+        var id = TestEchoSummonerItem.getOrCreateSummonerId(target);
+        try {
+            SummonerClickSelfTest.run(owner, target, ModItems.ROMAN_LEGIONARY_RELIC, ModItems.HEART_SPROUT_AMBER_ACCESSORY,
+                    () -> owner.inventoryMenu.clicked(36, 0, ContainerInput.PICKUP, owner),
+                    stack -> EchoGear.contents(stack).getItems());
+        } finally {
+            bindings.remove(id);
+        }
+    }
+
     private static void testGearMenu(ServerLevel level, ServerPlayer owner, RomanLegionaryEchoEntity hero, UUID id,
                                      List<LivingEntity> fixtures) {
         var inventory = owner.getInventory();
@@ -280,6 +401,9 @@ public final class SkillUpdateSelfTest {
         inventory.setItem(9, new ItemStack(Items.DIAMOND_SWORD));
         try {
             var menu = new SummonerMenu(92, inventory, 0, physical);
+            int source = SummonerMenu.CUSTOM_SLOT_COUNT + 27;
+            SummonerClickSelfTest.lockedSource(owner, menu, source, () -> menu.clicked(source, 0, ContainerInput.PICKUP, owner));
+            EchoWarrior.LOGGER.info("SUMMONER CLICK SELFTEST PASSED swap=both partial=1 conflicts=blocked source=locked");
             check(!menu.quickMoveStack(owner, SummonerMenu.CUSTOM_SLOT_COUNT).isEmpty()
                     && inventory.getItem(9).isEmpty() && menu.getSlot(12).getItem().is(Items.DIAMOND_SWORD), "shift equip sword");
             check(menu.clickMenuButton(owner, SummonerMenu.BUTTON_LOOK) && menu.gearLook() == 2, "B to hidden");
@@ -490,9 +614,7 @@ public final class SkillUpdateSelfTest {
         check(close(before - viking.getHealth(), 6), "rear protection HP " + (before - viking.getHealth()));
         EchoWarrior.LOGGER.info("ECHO PROTECTION SELFTEST PASSED arrow=3.4 front=4 rear=6");
 
-        var controller = new ServerPlayer(level.getServer(), level,
-                new com.mojang.authlib.GameProfile(UUID.randomUUID(), "ShieldOwner"),
-                net.minecraft.server.level.ClientInformation.createDefault());
+        var controller = testPlayer(level, "ShieldOwner");
         controller.setPos(roman.position());
         roman.bindTo(controller, UUID.randomUUID());
         controller.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
@@ -771,8 +893,7 @@ public final class SkillUpdateSelfTest {
         List<ClientboundLevelParticlesPacket> angerBursts = new ArrayList<>();
         var oldConnection = observer.connection;
         var oldPosition = observer.position();
-        observer.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), observer,
-                CommonListenerCookie.createInitial(observer.getGameProfile(), false)) {
+        observer.connection = new TestConnection(level, observer) {
             @Override public void send(Packet<?> packet) {
                 if (packet instanceof ClientboundLevelParticlesPacket fx && (fx.particle() == ModParticles.VIKING_ANGER
                         || fx.particle() == ModParticles.VIKING_HURT_ANGER))
@@ -1118,9 +1239,7 @@ public final class SkillUpdateSelfTest {
             throws ReflectiveOperationException {
         var roman = (RomanLegionaryEchoEntity)create(level, "echo_warrior:roman_legionary_echo", fixtures);
         var monster = create(level, "minecraft:husk", fixtures);
-        var attacker = new ServerPlayer(level.getServer(), level,
-                    new com.mojang.authlib.GameProfile(UUID.randomUUID(), "LegionAttacker"),
-                    net.minecraft.server.level.ClientInformation.createDefault());
+        var attacker = testPlayer(level, "LegionAttacker");
         var charge = roman.getClass().getDeclaredField("legionEnduresUntil");
         charge.setAccessible(true);
         var cancel = roman.getClass().getDeclaredMethod("cancelLegionEndures");

@@ -10,6 +10,8 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import com.yuriscat.echowarrior.ModDamageTypes;
 import com.yuriscat.echowarrior.binding.EchoBindingSystem;
+import com.yuriscat.echowarrior.entity.SkillUpdateSelfTest;
+import com.yuriscat.echowarrior.integration.mobenchants.MobEnchantSelfTest;
 import com.yuriscat.echowarrior.entity.EchoWarriorEntity;
 import com.yuriscat.echowarrior.menu.SummonerMenu;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -253,12 +255,14 @@ public final class AccessoryGrowthSelfTest {
         var previousFloor = level.getBlockState(floor);
         try {
             level.setBlockAndUpdate(floor, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            MobEnchantSelfTest.verify(mob, player);
             check(TestEchoSummonerItem.dismissBoundSpirit(player, summoner) && mob.isRemoved(), "dismiss during active hammer cooldown");
             check(TestEchoSummonerItem.summonFromMenu(player, summoner) == TestEchoSummonerItem.SummonResult.SUMMONED,
                     "resummon through the normal fuel and spawn checks");
             var next = (net.minecraft.world.entity.Mob)EchoBindingSystem.findLoadedSpirit(level.getServer(), binding.summonerId());
             check(next != null && !next.getUUID().equals(mob.getUUID()) && binding.hammerReady() == now + 60,
                     "new Viking retains original hammer deadline");
+            MobEnchantSelfTest.verifyResummoned(next);
             next.setPos(1, y, 1);
             next.setTarget(primary);
             primary.damageCooldownTime = 0;
@@ -379,9 +383,7 @@ public final class AccessoryGrowthSelfTest {
     }
 
     private static ServerPlayer player(ServerLevel level) {
-        return new ServerPlayer(level.getServer(), level,
-                new com.mojang.authlib.GameProfile(UUID.randomUUID(), "AccessoryTest"),
-                net.minecraft.server.level.ClientInformation.createDefault());
+        return SkillUpdateSelfTest.testPlayer(level, "AccessoryTest");
     }
     private static ItemStack summoner(List<ItemStack> accessories, ItemStack relic) {
         ItemStack result = item("test_echo_summoner");

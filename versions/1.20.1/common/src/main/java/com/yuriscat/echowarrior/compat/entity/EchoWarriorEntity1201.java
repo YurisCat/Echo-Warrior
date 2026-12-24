@@ -64,6 +64,7 @@ public interface EchoWarriorEntity1201 extends OwnableEntity {
         setBindingGeneration(generation);
     }
     default void applyBindingState(EchoBindingSavedData1201.Binding binding, boolean resetAnchor) {
+        EchoRelicState1201.applyName(livingEntity(), binding.relic());
         applyRelicState(binding.relic(), resetAnchor);
         EchoAccessorySystem1201.apply(this, binding.accessories());
     }

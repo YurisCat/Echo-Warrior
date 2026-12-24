@@ -2,13 +2,16 @@ package com.yuriscat.echowarrior.world;
 
 import com.yuriscat.echowarrior.EchoWarrior;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.BrushableBlock;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /** Explicit test-server-only acceptance across real ticks and vanilla chunk generation/unloading. */
 public final class BattlefieldGenerationSelfTest {
@@ -40,6 +43,7 @@ public final class BattlefieldGenerationSelfTest {
                 fixture = new BattlefieldSavedData();
                 setData(fixture);
                 verifyReuse(level.getGameTime());
+                EchoWarrior.LOGGER.info("BATTLEFIELD HISTORY SELFTEST PASSED legacy=origin salvage=both-orders eviction=97 relay=reload biomes=registry+fallback");
                 queue(ORIGIN, level.getGameTime(), true);
                 started = level.getGameTime();
                 stage = 0;
@@ -133,7 +137,104 @@ public final class BattlefieldGenerationSelfTest {
         verifiedPlacement = center;
     }
 
+    private static BattlefieldSavedData roundTrip(BattlefieldSavedData data) {
+        var nbt = net.minecraft.nbt.NbtOps.INSTANCE;
+        var saved = BattlefieldSavedData.CODEC.encodeStart(nbt, data).getOrThrow();
+        return BattlefieldSavedData.CODEC.parse(nbt, saved).getOrThrow();
+    }
+
+    private static void verifyLegacySite(long now) {
+        var data = new BattlefieldSavedData();
+        var region = data.prepareForcedRegion(level, new ChunkPos(0, 0));
+        data.activate(region.key(), BlockPos.ZERO, BlockPos.ZERO, "roman", List.of());
+        data = roundTrip(data);
+        var removed = data.removeBrushableAt(BlockPos.ZERO, now);
+        require(removed != null && removed.relicCompleted() && data.hasPendingRelay(0L),
+                "legacy relic-only site at packed zero completes after reload");
+        data.retryReplacement(0L, now + 20);
+        data = roundTrip(data);
+        var retry = data.nextReadyReplacement(now + 20);
+        require(data.nextReadyReplacement(now + 19) == null && retry != null && retry.attempts() == 1
+                && retry.originCenter() == 0L, "relay retry deadline and attempt survive reload");
+    }
+
+    private static void verifyCompletedSite(long now, boolean relicFirst) {
+        var data = new BattlefieldSavedData();
+        var region = data.prepareForcedRegion(level, new ChunkPos(0, 0));
+        BlockPos relic = new BlockPos(-1, 0, -1);
+        BlockPos other = BlockPos.ZERO.west();
+        data.activate(region.key(), BlockPos.ZERO, relic, "roman", List.of(relic, other));
+        BlockPos first = relicFirst ? relic : other;
+        var removed = data.removeBrushableAt(first, now);
+        require(removed != null && removed.relicCompleted() == relicFirst && removed.remaining().size() == 1,
+                "removal across negative region boundary");
+        data = roundTrip(data);
+        require((data.findSalvageByCenter(0L) != null) == relicFirst && data.removeBrushableAt(first, now) == null,
+                "only relic removal starts salvage, duplicate removal ignored");
+        var last = data.removeBrushableAt(relicFirst ? other : relic, now + 1);
+        require(last != null && last.relicCompleted() != relicFirst && last.remaining().isEmpty(),
+                "last block completes exactly once");
+        data = roundTrip(data);
+        require(data.replacementJobCount() == 1 && data.findSalvageByCenter(0L) == null
+                && data.findActiveByCenter(0L) == null, "cleared site preserves one relay and no compass target");
+        require(!data.isFarEnoughFromKnownSites(new BlockPos(-511, 200, 0), 512)
+                && data.isFarEnoughFromKnownSites(BlockPos.ZERO.east(512), 512)
+                && !data.isFarEnoughFromKnownSites(new BlockPos(362, 0, -362), 512)
+                && data.isFarEnoughFromKnownSites(new BlockPos(363, 0, -362), 512),
+                "horizontal completed site spacing survives reload, relic first=" + relicFirst);
+    }
+
+    private static void verifyHistoryLimit(long now) {
+        var data = new BattlefieldSavedData();
+        UUID first = new UUID(0, 1);
+        UUID second = new UUID(0, 2);
+        int stride = BattlefieldSavedData.REGION_CHUNKS * 16;
+        for (int index = 0; index <= 96; index++) {
+            BlockPos center = BlockPos.ZERO.east(index * stride);
+            var region = data.prepareForcedRegion(level, new ChunkPos(index * BattlefieldSavedData.REGION_CHUNKS, 0));
+            data.activate(region.key(), center, center, "roman", List.of(center, center.east()));
+            data.removeBrushableAt(center, now + index);
+            data.completeReplacement(center.asLong());
+            if (index == 0) data.setSalvageTracker(first, center);
+            if (index == 1) data.setSalvageTracker(second, center);
+            if (index == 95) {
+                data = roundTrip(data);
+                require(data.salvageCenter(first).orElseThrow() == 0L && data.findSalvageByCenter(0L) != null
+                        && !data.isFarEnoughFromKnownSites(BlockPos.ZERO, 512), "96 sites retain oldest salvage");
+            }
+        }
+        data = roundTrip(data);
+        BlockPos retained = BlockPos.ZERO.east(stride);
+        require(data.salvageCenter(first).isEmpty() && data.findSalvageByCenter(0L) == null
+                && data.isFarEnoughFromKnownSites(BlockPos.ZERO, 512), "97th site expires oldest salvage and tracker");
+        require(data.salvageCenter(second).orElseThrow() == retained.asLong()
+                && data.findSalvageByCenter(retained.asLong()) != null
+                && !data.isFarEnoughFromKnownSites(retained, 512), "eviction preserves next site and tracker");
+    }
+
+    private static void verifyBiomes() {
+        var biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
+        require(BattlefieldSystem.eligibleBiome(biomes.getOrThrow(Biomes.PLAINS))
+                && BattlefieldSystem.eligibleBiome(biomes.getOrThrow(Biomes.BADLANDS)), "vanilla battlefield tag loaded");
+        for (var key : List.of(Biomes.OCEAN, Biomes.RIVER, Biomes.DEEP_DARK, Biomes.NETHER_WASTES, Biomes.THE_END)) {
+            require(!BattlefieldSystem.eligibleBiome(biomes.getOrThrow(key)), "excluded vanilla biome " + key);
+        }
+        require(BattlefieldBiomePolicy.additionalLand("terralith", true, false, false)
+                && BattlefieldBiomePolicy.additionalLand("regions_unexplored", true, false, false)
+                && !BattlefieldBiomePolicy.additionalLand("minecraft", true, false, false)
+                && !BattlefieldBiomePolicy.additionalLand("example", false, false, false)
+                && !BattlefieldBiomePolicy.additionalLand("example", true, true, false)
+                && !BattlefieldBiomePolicy.additionalLand("example", true, false, true), "modded Overworld land fallback");
+        require(!BattlefieldBiomePolicy.additionalLand("example", true, true, true),
+                "conflicting river and ocean tags cannot opt in through the land fallback");
+    }
+
     private static void verifyReuse(long now) {
+        verifyBiomes();
+        verifyLegacySite(now);
+        verifyCompletedSite(now, true);
+        verifyCompletedSite(now, false);
+        verifyHistoryLimit(now);
         for (int distance : new int[]{896, 897}) {
             var data = new BattlefieldSavedData();
             for (BlockPos center : List.of(ORIGIN, ORIGIN.offset(distance, 0, 0))) {
@@ -143,6 +244,7 @@ public final class BattlefieldGenerationSelfTest {
             data.enterSite(ORIGIN, now);
             require(data.replacementJobCount() == (distance == 896 ? 0 : 1), "reuse radius includes 896 only");
             data.completeReplacement(ORIGIN.asLong());
+            data = roundTrip(data);
             data.enterSite(ORIGIN, now + 1);
             data.removeBrushableAt(ORIGIN, now + 2);
             require(data.replacementJobCount() == 0, "later arrivals and completion reuse the recorded handoff");

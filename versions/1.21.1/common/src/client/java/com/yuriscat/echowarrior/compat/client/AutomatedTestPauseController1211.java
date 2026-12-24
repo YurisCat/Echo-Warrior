@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.compat.client;
 
+import com.yuriscat.echowarrior.compat.network.CreativeSummonerInsertionPayload1211;
 import com.yuriscat.echowarrior.compat.EchoWarrior1211;
 import com.yuriscat.echowarrior.compat.ModContent1211;
 import com.yuriscat.echowarrior.compat.binding.EchoBindingSavedData1211;
@@ -58,8 +59,12 @@ public final class AutomatedTestPauseController1211 {
                 }
                 case WAIT_CREATIVE -> {
                     checkServerFailure();
+                    if (stageTicks >= 200) throw new IllegalStateException("server did not initialize both summoner identities");
+                    // Opening the creative screen installs a vanilla listener that echoes slot contents back.
+                    // Wait for the initial server inventory tick, so the empty template cannot replace its UUID.
                     if (serverStepComplete && client.gameMode != null && client.gameMode.hasInfiniteItems()
-                            && client.player.getInventory().getItem(0).is(ModContent1211.ECHO_SUMMONER)) {
+                            && EchoSummonerItem1211.getSummonerId(client.player.getInventory().getItem(0)) != null
+                            && EchoSummonerItem1211.getSummonerId(client.player.getInventory().getItem(1)) != null) {
                         openCreativeTestScreen(client);
                     }
                 }
@@ -67,13 +72,43 @@ public final class AutomatedTestPauseController1211 {
                     if (client.screen == creativeScreen && stageTicks >= 2) insertCategoryRelicThroughScreen();
                 }
                 case INSERT_CATEGORY_ACCESSORY -> {
-                    if (stageTicks >= 2) insertCategoryAccessoryThroughScreen();
+                    if (insertionSynced(45, true)) {
+                        creativeScreen.getMenu().setCarried(new ItemStack(ModContent1211.ROMAN_LEGIONARY_RELIC));
+                        clickSlot(45, 45);
+                        if (!CreativeSummonerInsertionSender1211.busy(creativeScreen)) {
+                            throw new IllegalStateException("duplicate relic request skipped");
+                        }
+                        setStage(Stage.WAIT_DUPLICATE_REJECTION);
+                    }
+                }
+                case WAIT_DUPLICATE_REJECTION -> {
+                    if (stageTicks >= 100) throw new IllegalStateException("duplicate relic reply timed out");
+                    if (CreativeSummonerInsertionSender1211.busy(creativeScreen)) return;
+                    ItemStack carried = creativeScreen.getMenu().getCarried();
+                    if (!carried.is(ModContent1211.ROMAN_LEGIONARY_RELIC) || carried.getCount() != 1) {
+                        throw new IllegalStateException("rejected relic click consumed the creative cursor");
+                    }
+                    EchoWarrior1211.LOGGER.info("Creative duplicate relic rejected, cursor preserved");
+                    insertCategoryAccessoryThroughScreen();
                 }
                 case WAIT_INVENTORY_TAB -> {
                     if (creativeScreen.isInventoryOpen() && stageTicks >= 2) insertInventoryRelicThroughScreen();
                 }
                 case INSERT_INVENTORY_ACCESSORY -> {
-                    if (stageTicks >= 2) insertInventoryAccessoryThroughScreen();
+                    if (insertionSynced(37, true)) insertInventoryAccessoryThroughScreen();
+                }
+                case WAIT_CATEGORY_ACCESSORY -> {
+                    if (insertionSynced(45, false)) {
+                        CreativeModeTab inventoryTab = BuiltInRegistries.CREATIVE_MODE_TAB.getOrThrow(CreativeModeTabs.INVENTORY);
+                        ((CreativeModeInventoryScreenInvoker1211)creativeScreen).echoWarrior$invokeSelectTab(inventoryTab);
+                        setStage(Stage.WAIT_INVENTORY_TAB);
+                    }
+                }
+                case WAIT_INVENTORY_ACCESSORY -> {
+                    if (insertionSynced(37, false)) {
+                        selectTab(CreativeModeTabs.BUILDING_BLOCKS);
+                        setStage(Stage.WAIT_DELETE_CATEGORY_TAB);
+                    }
                 }
                 case WAIT_DELETE_CATEGORY_TAB -> {
                     if (!creativeScreen.isInventoryOpen() && stageTicks >= 2) deleteActiveSummonerThroughScreen();
@@ -181,28 +216,31 @@ public final class AutomatedTestPauseController1211 {
         }
         creativeScreen.getMenu().setCarried(new ItemStack(ModContent1211.ROMAN_LEGIONARY_RELIC));
         clickSlot(45, 45);
-        ItemStack result = creativeScreen.getMenu().getSlot(45).getItem();
-        if (!creativeScreen.getMenu().getCarried().isEmpty()
-                || !EchoSummonerItem1211.relicStack(result).is(ModContent1211.ROMAN_LEGIONARY_RELIC)) {
-            throw new IllegalStateException("relic click did not update both the summoner and cursor: result="
-                    + result + " carried=" + creativeScreen.getMenu().getCarried()
-                    + " storedRelic=" + EchoSummonerItem1211.relicStack(result));
-        }
         setStage(Stage.INSERT_CATEGORY_ACCESSORY);
+        // A mismatched reply must not consume the cursor or release the pending transaction.
+        CreativeSummonerInsertionPayload1211.Reply.receiver.accept(new CreativeSummonerInsertionPayload1211.Reply(-1, 1));
+        clickSlot(45, 45);
+        if (!CreativeSummonerInsertionSender1211.busy(creativeScreen)
+                || !creativeScreen.getMenu().getCarried().is(ModContent1211.ROMAN_LEGIONARY_RELIC)) {
+            throw new IllegalStateException("out-of-order reply or double click consumed pending cursor");
+        }
+    }
+
+    // A successful click is acknowledged by the server's inventory update, possibly on a later tick.
+    private static boolean insertionSynced(int slot, boolean relic) {
+        ItemStack result = creativeScreen.getMenu().getSlot(slot).getItem();
+        boolean present = relic ? EchoSummonerItem1211.relicStack(result).is(ModContent1211.ROMAN_LEGIONARY_RELIC)
+                : EchoSummonerItem1211.accessoryStacks(result).stream()
+                        .anyMatch(stack -> stack.is(ModContent1211.PLATE_ARMOR_ACCESSORY));
+        if (present && creativeScreen.getMenu().getCarried().isEmpty()) return true;
+        if (stageTicks >= 100) throw new IllegalStateException("creative insertion did not sync slot " + slot + " in " + stage);
+        return false;
     }
 
     private static void insertCategoryAccessoryThroughScreen() {
         creativeScreen.getMenu().setCarried(new ItemStack(ModContent1211.PLATE_ARMOR_ACCESSORY));
         clickSlot(45, 45);
-        ItemStack result = creativeScreen.getMenu().getSlot(45).getItem();
-        boolean accessoryPresent = EchoSummonerItem1211.accessoryStacks(result).stream()
-                .anyMatch(stack -> stack.is(ModContent1211.PLATE_ARMOR_ACCESSORY));
-        if (!creativeScreen.getMenu().getCarried().isEmpty() || !accessoryPresent) {
-            throw new IllegalStateException("category-tab accessory click did not update both the summoner and cursor");
-        }
-        CreativeModeTab inventoryTab = BuiltInRegistries.CREATIVE_MODE_TAB.getOrThrow(CreativeModeTabs.INVENTORY);
-        ((CreativeModeInventoryScreenInvoker1211)creativeScreen).echoWarrior$invokeSelectTab(inventoryTab);
-        setStage(Stage.WAIT_INVENTORY_TAB);
+        setStage(Stage.WAIT_CATEGORY_ACCESSORY);
     }
 
     private static void insertInventoryRelicThroughScreen() {
@@ -212,25 +250,13 @@ public final class AutomatedTestPauseController1211 {
         }
         creativeScreen.getMenu().setCarried(new ItemStack(ModContent1211.ROMAN_LEGIONARY_RELIC));
         clickSlot(37, creativeScreen.getMenu().getSlot(37).index);
-        ItemStack result = creativeScreen.getMenu().getSlot(37).getItem();
-        if (!creativeScreen.getMenu().getCarried().isEmpty()
-                || !EchoSummonerItem1211.relicStack(result).is(ModContent1211.ROMAN_LEGIONARY_RELIC)) {
-            throw new IllegalStateException("inventory-tab relic click did not update both the summoner and cursor");
-        }
         setStage(Stage.INSERT_INVENTORY_ACCESSORY);
     }
 
     private static void insertInventoryAccessoryThroughScreen() {
         creativeScreen.getMenu().setCarried(new ItemStack(ModContent1211.PLATE_ARMOR_ACCESSORY));
         clickSlot(37, creativeScreen.getMenu().getSlot(37).index);
-        ItemStack result = creativeScreen.getMenu().getSlot(37).getItem();
-        boolean accessoryPresent = EchoSummonerItem1211.accessoryStacks(result).stream()
-                .anyMatch(stack -> stack.is(ModContent1211.PLATE_ARMOR_ACCESSORY));
-        if (!creativeScreen.getMenu().getCarried().isEmpty() || !accessoryPresent) {
-            throw new IllegalStateException("inventory-tab accessory click did not update both the summoner and cursor");
-        }
-        selectTab(CreativeModeTabs.BUILDING_BLOCKS);
-        setStage(Stage.WAIT_DELETE_CATEGORY_TAB);
+        setStage(Stage.WAIT_INVENTORY_ACCESSORY);
     }
 
     private static void deleteActiveSummonerThroughScreen() {
@@ -460,8 +486,11 @@ public final class AutomatedTestPauseController1211 {
         WAIT_CREATIVE,
         WAIT_SCREEN,
         INSERT_CATEGORY_ACCESSORY,
+        WAIT_DUPLICATE_REJECTION,
         WAIT_INVENTORY_TAB,
         INSERT_INVENTORY_ACCESSORY,
+        WAIT_CATEGORY_ACCESSORY,
+        WAIT_INVENTORY_ACCESSORY,
         WAIT_DELETE_CATEGORY_TAB,
         PICKUP_CATALOG_DELETE_SUMMONER,
         DISCARD_SUMMONER_IN_CATALOG,

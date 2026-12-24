@@ -11,7 +11,7 @@ public final class EchoIdentity {
     private static final String NAME = "EchoHeroName";
     private static final String VISIBLE = "EchoNameVisible";
     private static final String LOOK = "EchoGearLook";
-    public static final int MAX_CHARS = 32;
+    public static final int MAX_CHARS = EchoNameRules.MAX_CHARS;
     private EchoIdentity() {}
 
     public static String name(ItemStack relic) {
@@ -33,10 +33,8 @@ public final class EchoIdentity {
     }
 
     public static boolean rename(ItemStack relic, String text) {
-        String value = text.strip();
-        if (!(relic.getItem() instanceof EchoRelicItem) || value.codePointCount(0, value.length()) > MAX_CHARS
-                || value.codePoints().anyMatch(c -> c == 167 || Character.isISOControl(c)
-                || c >= 0xd800 && c <= 0xdfff || c >= 0x2028 && c <= 0x202e || c >= 0x2066 && c <= 0x2069)) return false;
+        String value = EchoNameRules.normalizeSubmission(text);
+        if (!(relic.getItem() instanceof EchoRelicItem) || value == null) return false;
         CustomData.update(DataComponents.CUSTOM_DATA, relic, tag -> {
             tag.putString(NAME, value);
             if (!value.isEmpty() && !tag.contains(VISIBLE)) tag.putBoolean(VISIBLE, true);

@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.compat.neoforge;
 
+import com.yuriscat.echowarrior.compat.network.RenameEchoPayload1211;
 import com.yuriscat.echowarrior.compat.EchoWarrior1211;
 import com.yuriscat.echowarrior.compat.ModContent1211;
 import com.yuriscat.echowarrior.compat.ModCreativeTabs1211;
@@ -54,6 +55,7 @@ import net.minecraft.server.level.ServerLevel;
 @Mod(EchoWarrior1211.MOD_ID)
 public final class EchoWarrior1211NeoForge {
     public EchoWarrior1211NeoForge(IEventBus modBus) {
+        com.yuriscat.echowarrior.integration.mobenchants.MobEnchantPlugin.initialize();
         EchoBindingConfig1211.load(FMLPaths.CONFIGDIR.get());
         PlatformServices.installServer((player, reply) -> net.neoforged.neoforge.network.PacketDistributor
                 .sendToPlayer(player, new TunerPayload1211.Reply(reply)));
@@ -95,6 +97,10 @@ public final class EchoWarrior1211NeoForge {
                 (packet, context) -> context.enqueueWork(() -> {
                     if (context.connection().isConnected()) PlatformServices.receive(packet.message());
                 }));
+        registrar.playToServer(RenameEchoPayload1211.TYPE, RenameEchoPayload1211.STREAM_CODEC,
+                (packet, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer player) packet.handle(player);
+                }));
         registrar.playToServer(TunerPayload1211.Request.TYPE, TunerPayload1211.Request.CODEC,
                 (packet, context) -> context.enqueueWork(() -> {
                     if (context.player() instanceof net.minecraft.server.level.ServerPlayer player)
@@ -105,12 +111,14 @@ public final class EchoWarrior1211NeoForge {
                 (packet, context) -> context.enqueueWork(() -> {
                     if (context.connection().isConnected()) packet.apply();
                 }));
+        registrar.playToClient(CreativeSummonerInsertionPayload1211.Reply.TYPE, CreativeSummonerInsertionPayload1211.Reply.CODEC,
+                (packet, context) -> context.enqueueWork(() -> CreativeSummonerInsertionPayload1211.Reply.receiver.accept(packet)));
         registrar.playToServer(
                 CreativeSummonerInsertionPayload1211.TYPE,
                 CreativeSummonerInsertionPayload1211.STREAM_CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof net.minecraft.server.level.ServerPlayer player) {
-                        CreativeSummonerInsertionPayload1211.handle(player, payload);
+                        context.reply(CreativeSummonerInsertionPayload1211.handle(player, payload));
                     }
                 });
         registrar.playToServer(

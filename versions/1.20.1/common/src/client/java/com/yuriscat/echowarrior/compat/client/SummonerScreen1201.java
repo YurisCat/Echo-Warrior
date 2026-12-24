@@ -1,5 +1,7 @@
 package com.yuriscat.echowarrior.compat.client;
 
+import java.util.function.Consumer;
+import com.yuriscat.echowarrior.compat.network.RenameEchoPayload1201;
 import com.yuriscat.echowarrior.compat.EchoHeroType1201;
 import com.yuriscat.echowarrior.compat.ModContent1201;
 import com.yuriscat.echowarrior.compat.item.EchoBiomeAffinity1201;
@@ -107,6 +109,16 @@ public final class SummonerScreen1201 extends AbstractContainerScreen<SummonerMe
     };
 
     private final LegacyGearPanel gear;
+    private static Consumer<RenameEchoPayload1201> nameSender;
+    private LegacyNameEditor nameEditor;
+
+    public static void installNameSender(Consumer<RenameEchoPayload1201> sender) {
+        nameSender = sender;
+    }
+
+    private String editingTarget() {
+        return menu.relicLevel() > 0 ? EchoRelicState1201.relicId(menu.relicStackForProgress()) : "";
+    }
     private LivingEntity previewEntity;
     private int previewHero = -1;
     private int lastFuel = -1;
@@ -139,6 +151,9 @@ public final class SummonerScreen1201 extends AbstractContainerScreen<SummonerMe
     @Override
     protected void init() {
         super.init();
+        nameEditor = new LegacyNameEditor(font, (id, toggle, text) -> {
+            if (id.equals(editingTarget())) nameSender.accept(new RenameEchoPayload1201(menu.containerId, id, toggle, text));
+        });
         refreshPreviewEntity();
     }
 
@@ -197,6 +212,13 @@ public final class SummonerScreen1201 extends AbstractContainerScreen<SummonerMe
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
+        String target = editingTarget();
+        nameEditor.layout(contentLeft(), topPos, menu.traitMask(), target);
+        if (!target.isEmpty()) {
+            var relic = menu.relicStackForProgress();
+            nameEditor.draw(graphics, mouseX, mouseY, partialTick, EchoRelicState1201.title(relic),
+                    EchoRelicState1201.nameVisible(relic));
+        }
         gear.drawWarning(graphics, leftPos, topPos);
         renderFeedbackToast(graphics);
         var hint = gear.tooltip(mouseX - leftPos, mouseY - topPos, menu.relicLevel() > 0, archer(), menu.gearLook());
@@ -510,9 +532,11 @@ public final class SummonerScreen1201 extends AbstractContainerScreen<SummonerMe
         graphics.pose().pushPose();
         graphics.pose().translate(LegacyGearPanel.WIDTH, 0, 0);
         boolean active = this.menu.relicLevel() > 0;
-        Component heroName = active ? Component.translatable(heroType().translationKey())
-                : Component.translatable("gui.echo_warrior.summoner.hero.none");
-        drawFittedText(graphics, heroName, 8, 7, 115, 0xFFFFFF, true);
+        if (editingTarget().isEmpty()) {
+            Component heroName = active ? Component.translatable(heroType().translationKey())
+                    : Component.translatable("gui.echo_warrior.summoner.hero.none");
+            drawFittedText(graphics, heroName, 8, 7, 115, 0xFFFFFF, true);
+        }
         if (active) {
             // Compare the same rounded units as the server. Legacy health is whole points, damage and armor are tenths.
             ItemStack relic = menu.relicStackForProgress();
@@ -800,7 +824,24 @@ public final class SummonerScreen1201 extends AbstractContainerScreen<SummonerMe
     }
 
     @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        return nameEditor.keyPressed(key, scanCode, modifiers) || super.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(char character, int modifiers) {
+        return nameEditor.charTyped(character, modifiers) || super.charTyped(character, modifiers);
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        String target = editingTarget();
+        nameEditor.layout(contentLeft(), topPos, menu.traitMask(), target);
+        if (!target.isEmpty() && menu.getCarried().isEmpty()) {
+            var relic = menu.relicStackForProgress();
+            if (nameEditor.click(mouseX, mouseY, button, target, EchoRelicState1201.customName(relic),
+                    EchoRelicState1201.title(relic))) return true;
+        }
         if (button == 0 && menu.relicLevel() > 0 && LegacyGearPanel.overLook(mouseX - leftPos, mouseY - topPos)) {
             sendButton(SummonerMenu1201.BUTTON_LOOK);
             return true;

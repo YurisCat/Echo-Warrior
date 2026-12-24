@@ -1,5 +1,8 @@
 package com.yuriscat.echowarrior.compat.integration;
 
+import com.yuriscat.echowarrior.integration.mobenchants.MobEnchantSelfTest;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import com.yuriscat.echowarrior.compat.binding.*;
 import com.yuriscat.echowarrior.compat.item.*;
 import net.minecraft.server.MinecraftServer;
@@ -51,6 +54,7 @@ public final class TbfJointSelfTest1211 {
                 packet("SummonPetPacket", context, id);
                 check(binding.active() && binding.fuel()==300-cost, "packet summon charged once, cycle " + i);
                 var echo = EchoBindingSystem1211.findLoaded(server,binding.spiritId());
+                MobEnchantSelfTest.verifyResummoned(echo.livingEntity());
                 echo.livingEntity().setHealth(7);
                 packet("TeleportPetToPlayerPacket", context, id);
                 check(binding.fuel()==300-cost && echo.livingEntity().getHealth()==7, "packet recall preserves life/fuel");
@@ -76,8 +80,28 @@ public final class TbfJointSelfTest1211 {
             packet("SummonTeamPacket", context, 0);
             check(binding.active() && binding.fuel()==300-cost, "team summon reaches core");
             verifyPresenceProbe(server, player, binding, id, context, directory, color);
+            var recallEntity = EchoBindingSystem1211.findLoaded(server, binding.spiritId()).livingEntity();
+            recallEntity.setPos(player.getX() + 16.25, player.getY(), player.getZ());
+            int outside = outgoing.size();
+            packet("AreaRecallPacket", context, 16);
+            check(binding.active() && recallNotices(outgoing, outside).isEmpty(), "outside recall radius stays active and silent");
+            recallEntity.setPos(player.getX() + 16.0, player.getY(), player.getZ());
+            int recallStart = outgoing.size();
             packet("AreaRecallPacket", context, 16);
             check(!binding.active(), "area recall reaches authoritative Echo transaction");
+            var notices = recallNotices(outgoing, recallStart);
+            check(notices.size() == 1, "one Echo area recall notice");
+            var name = notices.get(0).content().getSiblings().get(1);
+            var click = name.getStyle().getClickEvent();
+            boolean openSupported = java.util.Arrays.stream(Class.forName("com.whidte.trulybestfriends.network.AreaRecallPacket")
+                    .getDeclaredMethods()).anyMatch(method -> method.getName().equals("openCommand"));
+            check(!name.getString().isBlank() && (openSupported ? click != null && click.getValue().equals("/tbf open " + id)
+                    : click == null), "area recall uses the stable companion entry when supported");
+            int repeat = outgoing.size();
+            int remainingFuel = binding.fuel();
+            packet("AreaRecallPacket", context, 16);
+            check(!binding.active() && remainingFuel == binding.fuel() && recallNotices(outgoing, repeat).isEmpty(),
+                    "repeated recall does not charge or notify twice");
             binding.setFuel(300);
             packet("SummonTeamPacket", context, 0);
             check(binding.active(), "team survives area recall");
@@ -88,6 +112,9 @@ public final class TbfJointSelfTest1211 {
             check(TbfBridge1211.call("trulybestfriends", "getCompatOwnerUUID", echo.livingEntity())==null, "physical UUID excluded from automatic tracking/death capture");
             packet("DeletePetDataPacket", context, id);
             check(!Files.exists(file) && binding.active(), "untracking keeps current Echo, no restored duplicate");
+            int muted = outgoing.size();
+            packet("AreaRecallPacket", context, 16);
+            check(binding.active() && recallNotices(outgoing, muted).isEmpty(), "untracked Echo ignores area recall");
             TbfBridge1211.refresh(player,true);
             check(!Files.exists(file), "untracking persists across refresh");
             check(TbfBridge1211.call("trulybestfriends", "tryForceLoadPet", echo.livingEntity(), player, player.serverLevel()).toString().equals("OK"), "force-track restores stable entry");
@@ -112,7 +139,7 @@ public final class TbfJointSelfTest1211 {
                 check(read(ordinaryFile).getInt("Priority")==5, "ordinary pet packet passes through");
             } finally { Files.deleteIfExists(ordinaryFile); }
             check(!outgoing.isEmpty(), "real TBF client update packets emitted");
-            org.slf4j.LoggerFactory.getLogger("echo_warrior").info("[TbfJointSelfTest] PASS installed handlers, 100 cycles, one entry, team persistence, all snapshot overloads, area recall, untracking, ordinary pets");
+            org.slf4j.LoggerFactory.getLogger("echo_warrior").info("[TbfJointSelfTest] PASS installed handlers, 100 cycles, one entry, team persistence, all snapshot overloads, area recall, untracking, ordinary pets, radius boundary and repeat");
         } catch (ReflectiveOperationException | java.io.IOException e) {
             throw new IllegalStateException("TBF joint fixture failed",e);
         } finally {
@@ -274,6 +301,13 @@ public final class TbfJointSelfTest1211 {
             }
         }
         throw new NoSuchFieldException("isolated player UUID lookup");
+    }
+
+    private static List<ClientboundSystemChatPacket> recallNotices(List<Packet<?>> outgoing, int recallStart) {
+        return outgoing.subList(recallStart, outgoing.size()).stream()
+                .filter(ClientboundSystemChatPacket.class::isInstance).map(ClientboundSystemChatPacket.class::cast)
+                .filter(chat -> !chat.overlay() && chat.content().getContents() instanceof TranslatableContents text
+                        && text.getKey().equals("gui.echo_warrior.summoner.feedback.dismissed")).toList();
     }
 
     private static void verifyPresenceProbe(MinecraftServer server, ServerPlayer player,

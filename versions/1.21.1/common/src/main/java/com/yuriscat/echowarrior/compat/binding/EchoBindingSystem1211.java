@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.compat.binding;
 
+import com.yuriscat.echowarrior.integration.mobenchants.MobEnchantBooks;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
 
@@ -561,6 +562,7 @@ public final class EchoBindingSystem1211 {
         EchoAccessorySystem1211.apply(replacement, binding.accessories());
         replacement.refreshGear();
         if (!PetCollarCompat1211.restore(living, binding.relic())) return false;
+        MobEnchantBooks.restore(living, binding.relic());
         living.setHealth(binding.health() > 0 ? Math.min(binding.health(), living.getMaxHealth()) : living.getMaxHealth());
         living.setAbsorptionAmount(binding.absorption());
         living.setRemainingFireTicks(binding.remainingFireTicks());
@@ -672,6 +674,7 @@ public final class EchoBindingSystem1211 {
         spirit.applyBindingState(binding, false);
         if (!PetCollarCompat1211.restore(living, binding.relic()))
             return SpawnAttempt.failed(SpawnFailure.CREATE_FAILED);
+        MobEnchantBooks.restore(living, binding.relic());
         float health = Float.isFinite(restoredHealth) && restoredHealth > 0.0F
                 ? Math.min(restoredHealth, living.getMaxHealth())
                 : living.getMaxHealth();

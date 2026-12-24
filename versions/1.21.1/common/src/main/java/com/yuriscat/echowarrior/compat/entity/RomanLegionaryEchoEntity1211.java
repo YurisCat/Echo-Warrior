@@ -368,6 +368,7 @@ public final class RomanLegionaryEchoEntity1211 extends EquippedEchoAnimal1211
         this.alertMode = binding.alertMode();
         this.enabledSkills = binding.enabledSkills();
         this.formationActive = skillEnabled(SKILL_FORMATION);
+        EchoRelicState1211.applyName(livingEntity(), binding.relic());
         applyRelicState(binding.relic(), false);
         EchoAccessorySystem1211.apply(this, binding.accessories());
         refreshGear();

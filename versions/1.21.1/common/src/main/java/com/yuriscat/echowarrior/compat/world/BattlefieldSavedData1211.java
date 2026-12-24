@@ -129,7 +129,10 @@ public final class BattlefieldSavedData1211 extends SavedData {
                 boolean relicCompleted = state.relicPos == packed;
                 if (relicCompleted) {
                     this.completedSites.add(new CompletedSite(state.centerPos, now, remaining));
-                    while (this.completedSites.size() > 96) this.completedSites.remove(0);
+                    while (this.completedSites.size() > 96) {
+                        CompletedSite expired = this.completedSites.remove(0);
+                        clearSalvageTrackersAt(BlockPos.of(expired.centerPos));
+                    }
                     this.regions.put(key, state.cooldown(now + 1200L * TunerConfig.integer("battlefieldTime")));
                     if (!relayedSites.remove(state.centerPos)) requestRelay(BlockPos.of(state.centerPos), now);
                 } else {
@@ -144,12 +147,9 @@ public final class BattlefieldSavedData1211 extends SavedData {
             CompletedSite completed = this.completedSites.get(index);
             if (!completed.remainingBrushables.contains(packed)) continue;
             List<Long> remaining = without(completed.remainingBrushables, packed);
-            if (remaining.isEmpty()) {
-                this.completedSites.remove(index);
-                clearSalvageTrackersAt(BlockPos.of(completed.centerPos));
-            } else {
-                this.completedSites.set(index, new CompletedSite(completed.centerPos, completed.completedAt, remaining));
-            }
+            // Finishing salvage ends compass tracking, not the 512-block exclusion around this site.
+            this.completedSites.set(index, new CompletedSite(completed.centerPos, completed.completedAt, remaining));
+            if (remaining.isEmpty()) clearSalvageTrackersAt(BlockPos.of(completed.centerPos));
             setDirty();
             return new RemovalResult(BlockPos.of(completed.centerPos), pos, false,
                     remaining.stream().map(BlockPos::of).toList());
@@ -348,7 +348,7 @@ public final class BattlefieldSavedData1211 extends SavedData {
         return output;
     }
 
-    private static BattlefieldSavedData1211 load(CompoundTag input, HolderLookup.Provider provider) {
+    static BattlefieldSavedData1211 load(CompoundTag input, HolderLookup.Provider provider) {
         BattlefieldSavedData1211 data = new BattlefieldSavedData1211();
         ListTag regions = input.getList("Regions", Tag.TAG_COMPOUND);
         for (Tag tag : regions) {
@@ -505,10 +505,15 @@ public final class BattlefieldSavedData1211 extends SavedData {
             Status status;
             try { status = Status.valueOf(tag.getString("Status")); }
             catch (IllegalArgumentException ignored) { status = Status.WAITING; }
+            long[] brushables = tag.getLongArray("Brushables");
+            // Legacy active sites may only record the relic. Zero is a valid packed position.
+            if (status == Status.ACTIVE && brushables.length == 0 && tag.contains("Relic", Tag.TAG_LONG)) {
+                brushables = new long[]{tag.getLong("Relic")};
+            }
             return new RegionState(tag.getInt("RegionX"), tag.getInt("RegionZ"), status,
                     tag.getLong("Center"), tag.getLong("Relic"), tag.getLong("ReadyAt"),
                     tag.getLong("CandidateChunk"), tag.getLong("Seed"), tag.getString("Culture"),
-                    java.util.Arrays.stream(tag.getLongArray("Brushables")).boxed().toList());
+                    java.util.Arrays.stream(brushables).boxed().toList());
         }
     }
 }

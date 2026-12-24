@@ -20,6 +20,7 @@
     "LivingEntityMixin",
     "LivingEntityAccessoryMixin",
     "MerchantMixin",
+    "MerchantSoundMixin",
     "PlayerMixin",
     "ServerGamePacketListenerMixin",
     "ShulkerBulletAccessor",

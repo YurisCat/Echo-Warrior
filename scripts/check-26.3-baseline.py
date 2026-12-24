@@ -60,11 +60,13 @@ def audit_jar(jar, loader, values):
         expected.update({p.relative_to(directory).as_posix(): p for p in directory.rglob("*") if p.is_file()})
     with zipfile.ZipFile(jar) as archive:
         names = set(archive.namelist())
-        shared_ai = ROOT / "common/src/ai/java"
-        for source in shared_ai.rglob("*.java"):
-            compiled = source.relative_to(shared_ai).with_suffix(".class").as_posix()
-            if compiled not in names:
-                raise ValueError(f"{loader}: missing shared AI class {compiled}")
+        for directory in ("ai/java", "mobEnchant/java", "mobEnchant/modern", "mobEnchant/neoforge/java"):
+            shared = ROOT / "common/src" / directory
+            required = directory != "mobEnchant/neoforge/java" or loader == "neoforge"
+            for source in shared.rglob("*.java"):
+                compiled = source.relative_to(shared).with_suffix(".class").as_posix()
+                if (compiled in names) != required:
+                    raise ValueError(f"{loader}: wrong inclusion of shared class {compiled}")
         for name, source in expected.items():
             # NeoForge consumes this rule while constructing its transformed game;
             # keeping the source rule in both JARs is harmless and auditable.
@@ -134,6 +136,9 @@ def audit_jar(jar, loader, values):
                 raise ValueError("NeoForge dependency pins differ")
         if "echo_warrior_tuner.mixins.json" not in mixins:
             raise ValueError(f"{loader}: tuner gameplay injections not loaded")
+        books = "echo_warrior_mob_enchant.mixins.json"
+        if (books in mixins) != (loader == "neoforge") or (books in names) != (loader == "neoforge"):
+            raise ValueError(f"{loader}: Enchant With Mob mixin configuration on wrong loader")
     return {"loader": loader, "resources": len(expected), "jar": str(jar)}
 
 
@@ -144,7 +149,7 @@ def main():
     values = properties()
     for module in ("common", "fabric", "neoforge"):
         source_root = ROOT / module / "src"
-        shared_or_legacy = {"ai", "legacyAi", "legacyTuner", "legacyGearClient"} if module == "common" else set()
+        shared_or_legacy = {"ai", "legacyAi", "legacyTuner", "legacyGearClient", "mobEnchant"} if module == "common" else set()
         upstream = {p.relative_to(source_root).as_posix() for p in source_root.rglob("*.java")
                     if p.relative_to(source_root).parts[0] not in shared_or_legacy}
         target = {p.relative_to(LINE / module / "src").as_posix()

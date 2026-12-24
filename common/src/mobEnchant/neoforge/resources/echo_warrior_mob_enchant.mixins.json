@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "com.yuriscat.echowarrior.integration.mobenchants.mixin",
+  "plugin": "com.yuriscat.echowarrior.integration.mobenchants.MobEnchantPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "MobEnchantBookMixin",
+    "MobEnchantRemovalMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

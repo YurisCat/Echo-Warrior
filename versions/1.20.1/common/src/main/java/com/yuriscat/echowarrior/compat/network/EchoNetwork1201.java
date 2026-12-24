@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 public final class EchoNetwork1201 {
     public static final ResourceLocation INSERT = new ResourceLocation(EchoWarrior1201.MOD_ID, "summoner_insert_v1");
     public static final ResourceLocation RESULT = new ResourceLocation(EchoWarrior1201.MOD_ID, "summoner_insert_result_v1");
+    public static final ResourceLocation RENAME = new ResourceLocation(EchoWarrior1201.MOD_ID, "rename_echo");
     public static final ResourceLocation TUNER_REQUEST = new ResourceLocation(EchoWarrior1201.MOD_ID, "tuner_request");
     public static final ResourceLocation TUNER_REPLY = new ResourceLocation(EchoWarrior1201.MOD_ID, "tuner_reply");
     private static Consumer<SummonerInsertRequest1201> sender;

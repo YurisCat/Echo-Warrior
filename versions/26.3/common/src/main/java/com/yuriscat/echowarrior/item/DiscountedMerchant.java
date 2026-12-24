@@ -30,6 +30,8 @@ public final class DiscountedMerchant implements Merchant {
 		}
 	}
 
+	public Merchant soundSource() { return delegate; }
+
 	private static MerchantOffer discountedCopy(MerchantOffer original) {
 		ItemCost costA = discountedCost(original.getItemCostA(), original.getCostA().getCount());
 		Optional<ItemCost> costB = original.getItemCostB()

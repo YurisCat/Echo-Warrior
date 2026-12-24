@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.compat.fabric;
 
+import com.yuriscat.echowarrior.compat.network.RenameEchoPayload1211;
 import com.yuriscat.echowarrior.compat.EchoWarrior1211;
 import com.yuriscat.echowarrior.compat.ModContent1211;
 import com.yuriscat.echowarrior.compat.ModCreativeTabs1211;
@@ -45,7 +46,12 @@ public final class EchoWarrior1211Fabric implements ModInitializer {
     @Override
     public void onInitialize() {
         EchoBindingConfig1211.load(FabricLoader.getInstance().getConfigDir());
+        PayloadTypeRegistry.playS2C().register(CreativeSummonerInsertionPayload1211.Reply.TYPE,
+                CreativeSummonerInsertionPayload1211.Reply.CODEC);
         PayloadTypeRegistry.playS2C().register(TunerPayload1211.Reply.TYPE, TunerPayload1211.Reply.CODEC);
+        PayloadTypeRegistry.playC2S().register(RenameEchoPayload1211.TYPE, RenameEchoPayload1211.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(RenameEchoPayload1211.TYPE, (packet, context) ->
+                context.server().execute(() -> packet.handle(context.player())));
         PayloadTypeRegistry.playC2S().register(TunerPayload1211.Request.TYPE, TunerPayload1211.Request.CODEC);
         PlatformServices.installServer((player, reply) -> ServerPlayNetworking.send(player, new TunerPayload1211.Reply(reply)));
         ServerPlayNetworking.registerGlobalReceiver(TunerPayload1211.Request.TYPE, (packet, context) ->
@@ -62,7 +68,8 @@ public final class EchoWarrior1211Fabric implements ModInitializer {
                 CreativeSummonerDestructionPayload1211.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(
                 CreativeSummonerInsertionPayload1211.TYPE,
-                (payload, context) -> CreativeSummonerInsertionPayload1211.handle(context.player(), payload));
+                (payload, context) -> ServerPlayNetworking.send(context.player(),
+                        CreativeSummonerInsertionPayload1211.handle(context.player(), payload)));
         ServerPlayNetworking.registerGlobalReceiver(
                 CreativeSummonerDestructionPayload1211.TYPE,
                 (payload, context) -> CreativeSummonerDestructionPayload1211.handle(context.player(), payload));

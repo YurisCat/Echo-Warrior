@@ -51,14 +51,20 @@ public final class EchoPursuitGoal extends Goal {
         return true;
     }
 
+    public boolean needsPrecisePath(LivingEntity target) {
+        // Keep normal long-distance navigation cheap. Only the final approach needs zero tolerance.
+        return mob.distanceToSqr(target) < 36.0 && needsCloserApproach.test(target);
+    }
+
     @Override
     public void tick() {
         LivingEntity target = mob.getTarget();
         if (target == null || !canMove.getAsBoolean()) return;
-        boolean closeIn = needsCloserApproach.test(target);
+        boolean closeIn = needsPrecisePath(target);
         boolean visible = mob.getSensing().hasLineOfSight(target);
         if (!closeIn && visible && BehaviorUtils.isWithinAttackRange(mob, target, 1)) {
             releasePath();
+            lastTarget = null;
             return;
         }
         // Navigation ends at a block's centre. Finish the last fraction towards the actual

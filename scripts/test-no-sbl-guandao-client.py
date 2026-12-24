@@ -31,7 +31,11 @@ def prepare_client(folder, loader, server_folder):
     shutil.copytree(server_folder / "mods", folder / "mods")
     shutil.copy2(template / "options.txt", folder / "options.txt")
     props = (server_folder / "server.properties").read_text()
-    address = "127.0.0.1:" + re.search(r"server-port=(\d+)", props)[1]
+    # After the first save 26.x may list management-server-port=0 before the game port.
+    port = re.search(r"^server-port=(\d+)$", props, re.MULTILINE)
+    if not port or not 1 <= int(port[1]) <= 65535:
+        raise ValueError("Expected a valid game server-port in the prepared server.properties")
+    address = "127.0.0.1:" + port[1]
     lines = args.read_text(encoding="utf-8").splitlines()
     i = lines.index('"--quickPlaySingleplayer"')
     e.expect(lines[i + 1], '"CATTEST"', "isolated launch template")

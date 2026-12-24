@@ -29,6 +29,7 @@
     "LivingEntityAccessoryMixin1201",
     "LivingCombatEventsMixin1201",
     "MerchantTalentMixin1201",
+    "MerchantSoundMixin1201",
     "PlayerTalentMixin1201",
     "ShulkerBulletAccessor1201",
     "ItemEntityLifetimeMixin1201",

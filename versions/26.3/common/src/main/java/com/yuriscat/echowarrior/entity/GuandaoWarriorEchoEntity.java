@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.entity;
 
+import com.yuriscat.echowarrior.ai.EchoMeleeSector;
 import com.yuriscat.echowarrior.ai.EchoPursuitGoal;
 import com.yuriscat.echowarrior.ai.EchoMeleeGoal;
 import com.geckolib.animatable.GeoEntity;
@@ -196,6 +197,8 @@ public final class GuandaoWarriorEchoEntity extends EquippedEchoMob
 	private boolean comboPhaseAwardedValor;
 	private double comboPhaseValorMultiplier = 1.0;
 	private float comboYaw;
+	private float comboGapStartYaw;
+	private UUID comboGapTarget;
 	private @Nullable LivingEntity comboOpeningTarget;
 	private double comboOpeningCorrectionUsed;
 	private boolean comboOpeningCorrectionBlockedLogged;
@@ -248,7 +251,7 @@ public final class GuandaoWarriorEchoEntity extends EquippedEchoMob
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.0, 2, () -> !isFollowMovementSuppressed(),
-				target -> reducedMeleeReach() && !inNormalAttackRange(target)));
+				target -> !inNormalAttackRange(target)));
 		this.goalSelector.addGoal(3, new EchoFollowOwner<>(this));
 		this.goalSelector.addGoal(1, new EchoMeleeGoal(this, 9, this::meleeAttackInterval,
 				this::canPerformMeleeHit, this::canPerformMeleeHit,
@@ -279,6 +282,9 @@ public final class GuandaoWarriorEchoEntity extends EquippedEchoMob
 	}
 
 	private boolean inNormalAttackRange(LivingEntity target) {
+		AABB body = this.getBoundingBox();
+		AABB victim = target.getBoundingBox();
+		if (victim.maxY <= body.minY || victim.minY >= body.maxY) return false;
 		double reach = heroType().attackReach(NORMAL_RADIUS) + target.getBbWidth() * 0.5;
 		return horizontalDistanceSqr(this.position(), target.position()) <= reach * reach || inMeleeContact(target);
 	}
@@ -361,12 +367,14 @@ public final class GuandaoWarriorEchoEntity extends EquippedEchoMob
 	public void tick() {
 		super.tick();
 		if (!this.level().isClientSide()) {
-			if (this.normalAttackTargetUuid != null && this.level().getGameTime() < this.attackAnimationUntil) {
+			// Keep the rendered facing and the server's damage sector on the same yaw.
+			if (isComboActive()) {
+				lockComboFacing();
+			} else if (this.normalAttackTargetUuid != null && this.level().getGameTime() < this.attackAnimationUntil) {
 				lockNormalAttackFacing();
+			} else {
+				this.visualBehavior.tickBodyFacing(this.level().getGameTime());
 			}
-			// Body-facing is applied after the normal mob tick so vanilla rotation
-			// control cannot overwrite mutual-gaze or presentation-owned turns.
-			this.visualBehavior.tickBodyFacing(this.level().getGameTime());
 		}
 	}
 
@@ -426,6 +434,9 @@ public final class GuandaoWarriorEchoEntity extends EquippedEchoMob
 		this.getNavigation().stop();
 		this.setDeltaMovement(0.0, this.getDeltaMovement().y, 0.0);
 		if (elapsed == 30 || elapsed == 48 || elapsed == 65) retargetBetweenComboStrikes();
+		if (elapsed >= 30 && elapsed < 36 || elapsed >= 48 && elapsed < 51 || elapsed >= 65 && elapsed < 68) {
+			trackBetweenComboStrikes();
+		}
 		trackOpeningTarget(elapsed);
 		lockComboFacing();
 		moveComboForward(level, elapsed);
@@ -585,10 +596,17 @@ public final class GuandaoWarriorEchoEntity extends EquippedEchoMob
 						&& this.creeperTargeting.canTarget(this, candidate, now, false)
 						&& this.hasLineOfSight(candidate)
 		).stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
-		if (best == null) return;
-		this.setTarget(best);
-		float desired = yawToward(this.getX(), this.getZ(), best.getX(), best.getZ());
-		this.comboYaw += Mth.clamp(Mth.wrapDegrees(desired - this.comboYaw), -40.0F, 40.0F);
+		this.comboGapStartYaw = this.comboYaw;
+		this.comboGapTarget = best == null ? null : best.getUUID();
+		if (best != null) this.setTarget(best);
+	}
+
+	private void trackBetweenComboStrikes() {
+		LivingEntity target = getTarget();
+		if (target == null || !target.getUUID().equals(this.comboGapTarget)
+				|| !isValidCombatEnemy(target) || !this.hasLineOfSight(target)) return;
+		float desired = yawToward(this.getX(), this.getZ(), target.getX(), target.getZ());
+		this.comboYaw = EchoMeleeSector.gapYaw(this.comboGapStartYaw, desired);
 	}
 
 	private void lockComboFacing() {
@@ -817,9 +835,13 @@ public final class GuandaoWarriorEchoEntity extends EquippedEchoMob
 			if (this.isDeadOrDying()) break;
 			if (alreadyHit.contains(target.getUUID()) || !this.hasLineOfSight(target)) continue;
 			Vec3 toward = target.getBoundingBox().getCenter().subtract(origin).multiply(1.0, 0.0, 1.0);
-			double permittedRadius = radius + target.getBbWidth() * 0.5;
-			if (toward.lengthSqr() > permittedRadius * permittedRadius && !(normalAttack && inMeleeContact(target))) continue;
-			if (toward.lengthSqr() > 1.0E-5 && attackFacing.dot(toward.normalize()) < cosine) continue;
+			if (normalAttack) {
+				double reach = radius + target.getBbWidth() * 0.5;
+				if (toward.lengthSqr() > reach * reach && !inMeleeContact(target)) continue;
+				if (toward.lengthSqr() > 1.0E-5 && attackFacing.dot(toward.normalize()) < cosine) continue;
+			} else if (!EchoMeleeSector.intersects(attackFacing, toward, radius, cosine, target.getBbWidth() * 0.5)) {
+				continue;
+			}
 			Vec3 movementBeforeHit = target.getDeltaMovement();
 			if (!strike(level, target, level.damageSources().mobAttack(this), damage)) continue;
 			alreadyHit.add(target.getUUID());

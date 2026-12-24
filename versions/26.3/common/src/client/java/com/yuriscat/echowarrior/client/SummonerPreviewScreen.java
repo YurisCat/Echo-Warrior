@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.client;
 
+import com.yuriscat.echowarrior.item.EchoNameRules;
 import net.minecraft.ChatFormatting;
 import net.minecraft.world.inventory.Slot;
 import com.yuriscat.echowarrior.entity.EquippedEchoMob;
@@ -1340,8 +1341,8 @@ public final class SummonerPreviewScreen extends AbstractContainerScreen<Summone
 	}
 
 	private void finishName(boolean commit) {
-		String text = nameEditor.getValue().strip();
-		if (commit && text.codePointCount(0, text.length()) > EchoIdentity.MAX_CHARS) return;
+		String text = EchoNameRules.normalizeSubmission(nameEditor.getValue());
+		if (commit && text == null) return;
 		if (commit && minecraft.getConnection() != null && editingId.equals(EchoRelicState.relicId(menu.relicStackForProgress()))) {
 			minecraft.getConnection().send(new ServerboundCustomPayloadPacket(new RenameEchoPayload(menu.containerId, editingId, text)));
 		}

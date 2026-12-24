@@ -209,6 +209,12 @@ public final class EchoAccessorySystem1201 {
         return probe;
     }
 
+    public static boolean canReflectTo(EchoWarriorEntity1201 echo, DamageSource source, LivingEntity attacker) {
+        return source.getDirectEntity() == attacker && source.getEntity() == attacker
+                && !source.is(DamageTypes.THORNS) && attacker.isAlive() && attacker != echo.livingEntity()
+                && !attacker.getUUID().equals(echo.getOwnerUuid()) && echo.livingEntity().canAttack(attacker);
+    }
+
     public static void reflectMeleeDamage(EchoWarriorEntity1201 echo, ServerLevel level,
                                           DamageSource source, float previousHealth) {
         float actualHealthDamage = previousHealth - echo.livingEntity().getHealth();
@@ -216,7 +222,7 @@ public final class EchoAccessorySystem1201 {
                 || source.is(DamageTypeTags.IS_PROJECTILE) || source.is(DamageTypeTags.IS_EXPLOSION)
                 || source.is(DamageTypes.MAGIC) || source.is(DamageTypeTags.BYPASSES_ARMOR)) return;
         Entity attacker = source.getEntity();
-        if (!(attacker instanceof LivingEntity livingAttacker) || source.getDirectEntity() != attacker
+        if (!(attacker instanceof LivingEntity livingAttacker) || !canReflectTo(echo, source, livingAttacker)
                 || !has(echo, ModContent1201.SPIKED_ARMOR_ACCESSORY)) return;
         LivingEntity direct = echo.livingEntity();
         LivingEntity owner = echo.ownerEntity();

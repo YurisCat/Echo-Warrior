@@ -356,6 +356,12 @@ public final class SummonerMenu1201 extends AbstractContainerMenu {
         var binding = binding();
         if (binding == null || !stillValid(owner)) return;
         var authoritative = binding.contents();
+        ItemStack loaded = authoritative.get(RELIC_SLOT);
+        if (loaded.getItem() instanceof EchoRelicItem1201 && EchoRelicState1201.relicId(loaded).isEmpty()) {
+            // Initialize old eight-slot saves without treating the same relic as a replacement.
+            EchoRelicState1201.ensureInitialized(loaded, owner.getRandom(), owner.level().getGameTime());
+            binding.commitContents(binding.stateRevision(), authoritative);
+        }
         for (int index = 0; index < CUSTOM_SLOT_COUNT; index++) contents.setItem(index, authoritative.get(index));
         observedRevision = binding.stateRevision();
         fuel.set(binding.fuel());
@@ -367,6 +373,24 @@ public final class SummonerMenu1201 extends AbstractContainerMenu {
         if (binding != null && binding.stateRevision() != observedRevision) reloadAuthority();
         refreshData();
         super.broadcastChanges();
+    }
+
+    public void editName(ServerPlayer player, String expectedId, boolean toggle, String name) {
+        if (player.containerMenu != this || !stillValid(player)) return;
+        var binding = binding();
+        if (binding == null || binding.stateRevision() != observedRevision) {
+            broadcastChanges();
+            return;
+        }
+        ItemStack relic = binding.relic();
+        if (!EchoRelicState1201.editName(relic, expectedId, toggle, name)) return;
+        EchoBindingSystem1201.persistRelic(player.serverLevel(), summonerId, relic);
+        if (binding.active()) {
+            var loaded = EchoBindingSystem1201.findLoaded(player.server, binding.spiritId());
+            if (loaded != null) EchoRelicState1201.applyName(loaded.livingEntity(), binding.relic());
+        }
+        player.getInventory().setChanged();
+        broadcastChanges();
     }
 
     @Override public boolean clickMenuButton(Player player, int id) {

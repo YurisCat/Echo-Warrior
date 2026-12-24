@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.compat.forge;
 
+import com.yuriscat.echowarrior.compat.network.RenameEchoPayload1201;
 import com.yuriscat.echowarrior.compat.menu.SummonerInsertion1201;
 import com.yuriscat.echowarrior.compat.network.EchoNetwork1201;
 import com.yuriscat.echowarrior.compat.network.SummonerInsertRequest1201;
@@ -23,6 +24,12 @@ public final class EchoNetworking1201Forge {
 
     public static void initialize() {
         PlatformServices.installServer((player, reply) -> CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), reply));
+        CHANNEL.messageBuilder(RenameEchoPayload1201.class, 9, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(RenameEchoPayload1201::encode).decoder(RenameEchoPayload1201::decode)
+                .consumerMainThread((request, context) -> {
+                    var player = context.get().getSender();
+                    if (player != null) request.handle(player);
+                }).add();
         CHANNEL.messageBuilder(TunerPackets.Request.class, 7, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(TunerPackets.Request::encode).decoder(TunerPackets.Request::decode)
                 .consumerMainThread((request, context) -> {

@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.compat.integration;
 
+import com.yuriscat.echowarrior.integration.mobenchants.MobEnchantSelfTest;
 import com.mojang.authlib.GameProfile;
 import com.yuriscat.echowarrior.compat.*;
 import com.yuriscat.echowarrior.compat.binding.*;
@@ -34,6 +35,7 @@ public final class EchoExternalCompanionSelfTest1211 {
             binding.setFuel(300);
             var initial = EchoBindingSystem1211.summonNew(level, player, summoner);
             check(initial.succeeded(), "initial ordinary summon");
+            MobEnchantSelfTest.verify(EchoBindingSystem1211.findLoaded(server, binding.spiritId()).livingEntity(), player);
             verifyFollowTransfer(server, player, summoner, binding);
             PetCollarJointSelfTest1211.run(server, player, binding, summoner);
             UUID id = EchoExternalCompanion1211.entryId(binding);
@@ -89,6 +91,7 @@ public final class EchoExternalCompanionSelfTest1211 {
             check(!missingUuid.equals(binding.spiritId()) && binding.fuel()==recallFuel
                     && EchoBindingSystem1211.findLoaded(server,binding.spiritId()).livingEntity().getHealth()==7,
                     "reconstruction changes incarnation, preserves fuel and life");
+            MobEnchantSelfTest.verifyResummoned(EchoBindingSystem1211.findLoaded(server, binding.spiritId()).livingEntity());
             TbfJointSelfTest1211.run(server,player,binding,id);
             ServerPlayer intruder = new ServerPlayer(server, level, new GameProfile(UUID.randomUUID(), "EchoBridgeTest"), net.minecraft.server.level.ClientInformation.createDefault());
             check(!EchoExternalCompanion1211.summon(intruder,id).succeeded(), "foreign controller denied");
@@ -139,6 +142,8 @@ public final class EchoExternalCompanionSelfTest1211 {
                 && replacement.livingEntity().getMaxHealth() == maximum
                 && previous.livingEntity().isRemoved() && !EchoBindingSystem1211.validateAndTrack(previous),
                 "FOLLOW commits one generation with no fuel or health reset and rejects the old entity");
+        com.yuriscat.echowarrior.integration.mobenchants.MobEnchantBooks.clear(previous.livingEntity());
+        MobEnchantSelfTest.verifyResummoned(replacement.livingEntity());
         recipient.getInventory().setItem(0, ItemStack.EMPTY);
         original.getInventory().setItem(0, summoner);
         check(EchoBindingSystem1211.transferToFollowing(original, summoner, binding), "FOLLOW transfer back");

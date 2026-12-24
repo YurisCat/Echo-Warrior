@@ -921,7 +921,7 @@
   "gui.echo_warrior.tuner.field.sharePlunderHistory": "Historial de saqueos compartido",
   "gui.echo_warrior.tuner.hint.sharePlunderHistory": "*Si un berserker consigue saquear a un enemigo, baja la probabilidad de que cualquier berserker vuelva a saquearlo.\n*Si se desactiva, cada reliquia lleva su propio registro.",
   "gui.echo_warrior.tuner.field.preserveEnchantWithMobBooks": "Conservar encantamientos de criaturas",
-  "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "*Solo para Enchant With Mob en Forge 1.20.1.\n*La reliquia original conserva los encantamientos de criatura aplicados con libros normales, incluso al volver a invocar tras una derrota.",
+  "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "*Para versiones compatibles de Enchant With Mob en Forge y NeoForge.\n*La reliquia original conserva los encantamientos de libros normales para criaturas aunque retires al Eco o este caiga en combate. Al quitarlos se borra el registro.",
   "gui.echo_warrior.tuner.field.battlefieldTime": "Espera para reutilizar la zona",
   "gui.echo_warrior.tuner.hint.battlefieldTime": "*Tiempo que debe pasar desde que desaparece el bloque con la reliquia garantizada hasta que pueda aparecer otro campo de batalla en la región.\n*El terreno y la carga de la zona deben seguir siendo adecuados.",
   "gui.echo_warrior.tuner.field.nearbyLoot": "Botín extra en grupo",

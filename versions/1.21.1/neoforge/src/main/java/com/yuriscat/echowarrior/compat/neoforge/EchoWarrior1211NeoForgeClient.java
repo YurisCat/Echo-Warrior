@@ -11,7 +11,6 @@ import com.yuriscat.echowarrior.compat.client.CompatColorProviders1211;
 import com.yuriscat.echowarrior.compat.client.CreativeSummonerDestructionSender1211;
 import com.yuriscat.echowarrior.compat.client.CreativeSummonerInsertionSender1211;
 import com.yuriscat.echowarrior.compat.network.CreativeSummonerDestructionPayload1211;
-import com.yuriscat.echowarrior.compat.network.CreativeSummonerInsertionPayload1211;
 import com.yuriscat.echowarrior.compat.client.KnowledgeReaderScreen1211;
 import com.yuriscat.echowarrior.compat.client.RomanLegionaryRenderer1211;
 import com.yuriscat.echowarrior.compat.client.RecyclerChestRenderer1211;
@@ -69,14 +68,14 @@ final class EchoWarrior1211NeoForgeClient {
 
     private static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            SummonerScreen1211.installNameSender(payload -> PacketDistributor.sendToServer(payload));
             PlatformServices.installClient(request -> {
                 if (Minecraft.getInstance().getConnection() == null) return false;
                 PacketDistributor.sendToServer(new TunerPayload1211.Request(request));
                 return true;
             }, EchoTunerScreen::receive);
             TunerClient.initialize();
-            CreativeSummonerInsertionSender1211.setSender((slot, carried) ->
-                    PacketDistributor.sendToServer(new CreativeSummonerInsertionPayload1211(slot, carried)));
+            CreativeSummonerInsertionSender1211.setSender(payload -> PacketDistributor.sendToServer(payload));
             CreativeSummonerDestructionSender1211.setSender(summonerIds ->
                     PacketDistributor.sendToServer(new CreativeSummonerDestructionPayload1211(summonerIds)));
             EchoCompassClientProperties1211.register();

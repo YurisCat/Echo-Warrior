@@ -74,3 +74,5 @@ dependencies {
 }
 
 sourceSets.main.java.srcDir rootProject.file('../../common/src/ai/java')
+sourceSets.main.java.srcDir rootProject.file('../../common/src/mobEnchant/java')
+sourceSets.main.java.srcDir rootProject.file('../../common/src/mobEnchant/modern')

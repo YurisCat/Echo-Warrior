@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.compat.forge;
 
+import com.yuriscat.echowarrior.compat.client.SummonerScreen1201;
 import com.yuriscat.echowarrior.compat.EchoWarrior1201;
 import com.yuriscat.echowarrior.compat.network.EchoNetwork1201;
 import com.yuriscat.echowarrior.client.tuner.EchoTunerScreen;
@@ -37,7 +38,8 @@ public final class EchoClient1201Forge {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(EchoClient1201Forge::renderHud);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(PetFeedbackOverlay1201Forge::render);
         event.enqueueWork(() -> {
-            PlatformServices.installClient(request -> {
+            SummonerScreen1201.installNameSender(EchoNetworking1201Forge.CHANNEL::sendToServer);
+        PlatformServices.installClient(request -> {
                 if (net.minecraft.client.Minecraft.getInstance().getConnection() == null) return false;
                 EchoNetworking1201Forge.CHANNEL.sendToServer(request);
                 return true;

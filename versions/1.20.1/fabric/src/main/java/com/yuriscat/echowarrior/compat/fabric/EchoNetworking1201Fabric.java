@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.compat.fabric;
 
+import com.yuriscat.echowarrior.compat.network.RenameEchoPayload1201;
 import com.yuriscat.echowarrior.compat.menu.SummonerInsertion1201;
 import com.yuriscat.echowarrior.compat.network.EchoNetwork1201;
 import com.yuriscat.echowarrior.compat.network.SummonerInsertRequest1201;
@@ -19,6 +20,10 @@ public final class EchoNetworking1201Fabric {
             var buffer = PacketByteBufs.create();
             reply.encode(buffer);
             ServerPlayNetworking.send(player, EchoNetwork1201.TUNER_REPLY, buffer);
+        });
+        ServerPlayNetworking.registerGlobalReceiver(EchoNetwork1201.RENAME, (server, player, handler, buffer, sender) -> {
+            var request = RenameEchoPayload1201.decode(buffer);
+            server.execute(() -> request.handle(player));
         });
         ServerPlayNetworking.registerGlobalReceiver(EchoNetwork1201.TUNER_REQUEST, (server, player, handler, buffer, sender) -> {
             var request = TunerPackets.Request.decode(buffer);

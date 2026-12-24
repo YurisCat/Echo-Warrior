@@ -921,7 +921,7 @@
   "gui.echo_warrior.tuner.field.sharePlunderHistory": "共享掠夺记录",
   "gui.echo_warrior.tuner.hint.sharePlunderHistory": "*一名狂战士成功掠夺后，所有狂战士再掠夺该目标的概率都会降低。\n*关闭后按遗物分别记录。",
   "gui.echo_warrior.tuner.field.preserveEnchantWithMobBooks": "保留生物附魔",
-  "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "*仅适用于 1.20.1 Forge 的 Enchant With Mob。\n*普通附魔书词条随原遗物保留，阵亡重召也能恢复。",
+  "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "*适用于受支持的 Forge 和 NeoForge 版 Enchant With Mob。\n*普通生物附魔书的词条随原遗物保留，阵亡重召也能恢复。主动洗除会清除记录。",
   "gui.echo_warrior.tuner.field.battlefieldTime": "战场复用冷却",
   "gui.echo_warrior.tuner.hint.battlefieldTime": "*保底方块消失后，该区域再次允许生成战场前要等多久。\n*仍然需要满足地形和加载条件。",
   "gui.echo_warrior.tuner.field.nearbyLoot": "多人额外掉落",

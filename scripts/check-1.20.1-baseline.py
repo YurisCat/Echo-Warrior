@@ -284,7 +284,7 @@ def audit(loader: str, config: dict[str, str], jar_path: Path | None = None) -> 
                                     "ServerGamePacketListenerMixin1201", "BlockTalentMixin1201", "VikingLootContextInvoker1201", "CreeperMixin1201",
                                     "ExperienceOrbTalentMixin1201", "FishingHookTalentMixin1201", "BrushableLootMixin1201", "LivingEntityMixin1201",
                                     "EchoGearAttributeMixin1201", "EchoGearDurabilityMixin1201", "EchoGearInvoker1201",
-                                    "LivingEntityAccessoryMixin1201", "LivingCombatEventsMixin1201", "MerchantTalentMixin1201",
+                                    "LivingEntityAccessoryMixin1201", "LivingCombatEventsMixin1201", "MerchantTalentMixin1201", "MerchantSoundMixin1201",
                                     "PlayerTalentMixin1201", "ShulkerBulletAccessor1201", "ItemEntityLifetimeMixin1201",
                                     "RecyclerBreakMixin1201", "RecyclerExplosionMixin1201", "BrushableTypeMixin1201", "PlacedBlockTrackerMixin1201",
                                     "GeneratedChunkMixin1201", "EchoCombatStateMixin1201",
@@ -372,7 +372,9 @@ def audit(loader: str, config: dict[str, str], jar_path: Path | None = None) -> 
         for mixin_name, method in (("LivingEntityMixin1201", "die"), ("LivingEntityMixin1201", "tickDeath"),
                                    ("LivingEntityMixin1201", "dropAllDeathLoot"), ("LivingEntityMixin1201", "dropExperience"),
                                    ("PlayerListAccessor1201", "players"), ("LivingCombatEventsMixin1201", "actuallyHurt"),
-                                   ("MerchantTalentMixin1201", "startTrading"), ("PlayerTalentMixin1201", "addAdditionalSaveData"),
+                                   ("MerchantTalentMixin1201", "startTrading"), ("MerchantSoundMixin1201", "playTradeSound"),
+                                   ("MerchantSoundMixin1201", "Lnet/minecraft/world/inventory/MerchantMenu;trader:Lnet/minecraft/world/item/trading/Merchant;"),
+                                   ("PlayerTalentMixin1201", "addAdditionalSaveData"),
                                    ("ItemEntityLifetimeMixin1201", "tick"), ("BlockTalentMixin1201", "playerDestroy")):
             target = f"com/yuriscat/echowarrior/compat/mixin/{mixin_name}"
             require(bool(refmap["mappings"].get(target, {}).get(method)), f"Missing hero runtime mapping: {mixin_name}/{method}")

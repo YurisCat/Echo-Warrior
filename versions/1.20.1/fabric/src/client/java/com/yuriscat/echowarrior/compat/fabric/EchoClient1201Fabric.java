@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.compat.fabric;
 
+import com.yuriscat.echowarrior.compat.client.SummonerScreen1201;
 import com.yuriscat.echowarrior.compat.network.EchoNetwork1201;
 import com.yuriscat.echowarrior.compat.network.SummonerInsertResult1201;
 import com.yuriscat.echowarrior.compat.network.InventoryNetwork1201;
@@ -22,6 +23,12 @@ public final class EchoClient1201Fabric implements ClientModInitializer {
         var session = new TunerSession<ClientPacketListener>(() -> TunerConfig.disconnect());
         ClientPlayConnectionEvents.INIT.register((handler, client) -> session.begin(handler));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> session.end(handler));
+        SummonerScreen1201.installNameSender(request -> {
+            if (!ClientPlayNetworking.canSend(EchoNetwork1201.RENAME)) return;
+            var buffer = PacketByteBufs.create();
+            request.encode(buffer);
+            ClientPlayNetworking.send(EchoNetwork1201.RENAME, buffer);
+        });
         PlatformServices.installClient(request -> {
             if (!ClientPlayNetworking.canSend(EchoNetwork1201.TUNER_REQUEST)) return false;
             var buffer = PacketByteBufs.create();

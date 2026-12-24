@@ -276,7 +276,7 @@ public final class AztecWarriorEchoEntity extends EquippedEchoMob
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.05, 1, () -> !isFollowMovementSuppressed() && !isPursuing(),
-				target -> reducedMeleeReach() && !isWithinMeleeAttackHorizontalRange(target)));
+				target -> !isWithinMeleeAttackHorizontalRange(target)));
 		this.goalSelector.addGoal(3, new EchoFollowOwner<>(this));
 		this.goalSelector.addGoal(1, new EchoMeleeGoal(this, 14, this::meleeAttackInterval,
 				target -> canPerformMeleeHit(target, false), target -> canPerformMeleeHit(target, true),

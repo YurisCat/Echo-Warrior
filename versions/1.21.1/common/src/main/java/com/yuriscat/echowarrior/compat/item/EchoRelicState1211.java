@@ -1,5 +1,8 @@
 package com.yuriscat.echowarrior.compat.item;
 
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.network.chat.Component;
+import com.yuriscat.echowarrior.item.EchoNameRules;
 import com.yuriscat.echowarrior.config.TunerConfig;
 
 import com.yuriscat.echowarrior.compat.EchoHeroType1211;
@@ -16,6 +19,8 @@ import java.util.UUID;
 /** Persistent per-relic state shared by all five 1.21.1 heroes. */
 public final class EchoRelicState1211 {
     private static final String INITIALIZED_KEY = "EchoWarriorTraitsInitialized";
+    private static final String HERO_NAME = "EchoHeroName";
+    private static final String NAME_VISIBLE = "EchoNameVisible";
     private static final String RELIC_ID_KEY = "EchoWarriorRelicId";
     private static final String TRAIT_MASK_KEY = "EchoWarriorTraitMask";
     private static final String BIOME_AFFINITY_KEY = "EchoWarriorBiomeAffinity";
@@ -161,6 +166,41 @@ public final class EchoRelicState1211 {
     }
 
     public static boolean initialized(ItemStack relic) { return tag(relic).getBoolean(INITIALIZED_KEY); }
+    public static String customName(ItemStack relic) { return tag(relic).getString(HERO_NAME); }
+    public static boolean nameVisible(ItemStack relic) { return tag(relic).getBoolean(NAME_VISIBLE); }
+
+    public static Component title(ItemStack relic) {
+        String name = customName(relic);
+        return name.isEmpty() ? Component.translatable(EchoHeroType1211.fromRelic(relic).translationKey())
+                : Component.literal(name);
+    }
+
+    public static boolean editName(ItemStack relic, String expectedId, boolean toggle, String text) {
+        String name = EchoNameRules.normalizeSubmission(text);
+        if (!(relic.getItem() instanceof EchoRelicItem1211) || expectedId.isEmpty()
+                || !expectedId.equals(relicId(relic)) || name == null) return false;
+        CustomData.update(DataComponents.CUSTOM_DATA, relic, data -> {
+            if (toggle) {
+                data.putBoolean(NAME_VISIBLE, !data.getBoolean(NAME_VISIBLE));
+            } else {
+                data.putString(HERO_NAME, name);
+                if (!name.isEmpty() && !data.contains(NAME_VISIBLE)) data.putBoolean(NAME_VISIBLE, true);
+            }
+        });
+        return true;
+    }
+
+    public static void applyName(LivingEntity entity, ItemStack relic) {
+        var data = tag(relic);
+        if (!data.contains(HERO_NAME) && !data.contains(NAME_VISIBLE)) return;
+        boolean show = data.getBoolean(NAME_VISIBLE);
+        String custom = data.getString(HERO_NAME);
+        Component title = show ? entity.getType().getDescription() : null;
+        if (!custom.isEmpty()) title = Component.literal(custom);
+        entity.setCustomName(title);
+        entity.setCustomNameVisible(show);
+    }
+
     public static String relicId(ItemStack relic) { return tag(relic).getString(RELIC_ID_KEY); }
     public static int traitMask(ItemStack relic) { return tag(relic).getInt(TRAIT_MASK_KEY); }
     public static boolean hasTrait(ItemStack relic, EchoTrait1211 trait) { return (traitMask(relic) & trait.mask()) != 0; }

@@ -109,6 +109,8 @@ $tutorialScreenSource = Get-Content -LiteralPath (Join-Path $compatibilityRoot `
     'common\src\client\java\com\yuriscat\echowarrior\compat\client\TutorialManualScreen1211.java') -Raw
 $creativeInventoryMixinSource = Get-Content -LiteralPath (Join-Path $compatibilityRoot `
     'common\src\client\java\com\yuriscat\echowarrior\compat\mixin\CreativeModeInventoryScreenMixin1211.java') -Raw
+$creativeInsertionSenderSource = Get-Content -LiteralPath (Join-Path $compatibilityRoot `
+    'common\src\client\java\com\yuriscat\echowarrior\compat\client\CreativeSummonerInsertionSender1211.java') -Raw
 $creativeInsertionPayloadSource = Get-Content -LiteralPath (Join-Path $compatibilityRoot `
     'common\src\main\java\com\yuriscat\echowarrior\compat\network\CreativeSummonerInsertionPayload1211.java') -Raw
 $creativeDestructionPayloadSource = Get-Content -LiteralPath (Join-Path $compatibilityRoot `
@@ -208,7 +210,12 @@ Assert-Condition ($summonerMenuSource -match 'owner\.level\(\)\.isClientSide' `
     'Summoner equipment removal must commit relic and accessories atomically without a client-side stale mirror write.'
 Assert-Condition ($summonerItemSource -match 'allowsDirectInsertionIntoSource') `
     'The summoner item must route direct insertion through an open locked menu slot.'
-Assert-Condition ($creativeInventoryMixinSource -match 'insertIntoInternalSlotForCreative' `
+Assert-Condition ($creativeInventoryMixinSource -notmatch 'insertIntoInternalSlotForCreative|slot\.setByPlayer' `
+    -and $creativeInsertionSenderSource -match 'getSummonerId\(slot\.getItem\(\)\)' `
+    -and $creativeInsertionSenderSource -match 'current\.id != reply\.requestId\(\)' `
+    -and $creativeInsertionSenderSource -match 'remaining\.shrink\(reply\.inserted\(\)\)' `
+    -and $creativeInsertionPayloadSource -match 'summonerId\.equals\(EchoSummonerItem1211\.getSummonerId\(current\)\)' `
+    -and $creativeInsertionPayloadSource -match '!payload\.matchesTarget\(current\)' `
     -and $creativeInventoryMixinSource -match 'CreativeSummonerInsertionSender1211\.send' `
     -and $creativeInventoryMixinSource -notmatch 'handleCreativeModeItemAdd' `
     -and $creativeInventoryMixinSource -match 'slotId < firstHotbarSlotId' `
@@ -703,6 +710,9 @@ function Assert-Archive {
             'com/yuriscat/echowarrior/compat/item/SummonerFuelInsertFeedback1211.class',
             'com/yuriscat/echowarrior/compat/menu/SummonerMenu1211.class',
             'com/yuriscat/echowarrior/compat/network/CreativeSummonerInsertionPayload1211.class',
+            'com/yuriscat/echowarrior/compat/network/CreativeSummonerInsertionPayload1211$Reply.class',
+            'com/yuriscat/echowarrior/compat/network/RenameEchoPayload1211.class',
+            'com/yuriscat/echowarrior/compat/mixin/MerchantSoundMixin1211.class',
             'com/yuriscat/echowarrior/compat/network/CreativeSummonerDestructionPayload1211.class',
             'com/yuriscat/echowarrior/compat/binding/CreativeSummonerDestroyTracker1211.class',
             'com/yuriscat/echowarrior/compat/client/SummonerScreen1211.class',

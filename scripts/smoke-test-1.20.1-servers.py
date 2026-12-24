@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+import gzip
 import hashlib
 import json
 import os
@@ -399,6 +400,27 @@ def run_once(java: str, arguments: list[str], run_dir: Path, attempt: int, timeo
                 process.stdin.close()
 
 
+def flat_battlefield_fixture(run_dir: Path, biome: str) -> dict:
+    settings = {
+        "biome": biome,
+        "layers": [{"block": "minecraft:bedrock", "height": 1},
+                   {"block": "minecraft:dirt", "height": 2},
+                   {"block": "minecraft:grass_block", "height": 1}],
+        "lakes": False, "features": False, "structure_overrides": [],
+    }
+    if biome == "terralith:steppe":
+        # Terralith supplies a dimension definition which otherwise replaces the flat preset.
+        # Override just the fixture's terrain, keeping the installed biome and its real tags.
+        pack = run_dir / "bootstrap-test-world/datapacks/echo-flat-test"
+        dimension = pack / "data/minecraft/dimension/overworld.json"
+        dimension.parent.mkdir(parents=True, exist_ok=True)
+        metadata = {"pack": {"pack_format": 15, "description": "Echo Warrior flat biome test"}}
+        (pack / "pack.mcmeta").write_text(json.dumps(metadata), encoding="utf-8")
+        world = {"type": "minecraft:overworld", "generator": {"type": "minecraft:flat", "settings": settings}}
+        dimension.write_text(json.dumps(world), encoding="utf-8")
+    return settings
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--loader", choices=("both", "fabric", "forge"), default="both")
@@ -422,23 +444,35 @@ def main() -> int:
             run_dir = run_root / loader
             run_dir.mkdir()
             (run_dir / "eula.txt").write_text("eula=true\n", encoding="utf-8")
+            results[loader] = {"passed": False, "artifacts": stage_mods(loader, run_dir, values)}
+            # Vanilla plains would pass even if every biome added by the extra mod were rejected.
+            installed = installed_mod_ids(run_dir)
+            biome = "minecraft:plains"
+            if "terralith" in installed:
+                biome = "terralith:steppe"
+            elif "regions_unexplored" in installed:
+                biome = "regions_unexplored:grassland"
+            results[loader]["battlefield_biome"] = biome
             (run_dir / "server.properties").write_text(
                 f"server-ip=127.0.0.1\nserver-port={free_port()}\nonline-mode=false\n"
                 "level-name=bootstrap-test-world\nview-distance=2\nsimulation-distance=2\n"
                 "spawn-protection=0\nmax-players=1\nenable-rcon=false\nenable-query=false\n"
                 "level-type=minecraft:flat\ngenerate-structures=false\nsync-chunk-writes=true\n"
-                'generator-settings={"biome":"minecraft:plains","layers":['
-                '{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},'
-                '{"block":"minecraft:grass_block","height":1}],"lakes":false,"features":false,'
-                '"structure_overrides":[]}\n',
+                f"generator-settings={json.dumps(flat_battlefield_fixture(run_dir, biome))}\n",
                 encoding="utf-8",
             )
-            results[loader] = {"passed": False, "artifacts": stage_mods(loader, run_dir, values)}
             print(f"Preparing production {loader}: {run_dir}", flush=True)
             prepare_ftb_team_fixture(run_dir, "bootstrap-test-world")
             arguments = install(loader, run_dir, values, java)
             for attempt in (1, 2):
                 run_once(java, arguments, run_dir, attempt, args.timeout)
+                if biome != "minecraft:plains":
+                    # Verify the exact TAG_String in saved flat-generator settings on both boots.
+                    level = gzip.decompress((run_dir / "bootstrap-test-world" / "level.dat").read_bytes())
+                    key = b"\x08\x00\x05biome" + len(biome).to_bytes(2, "big") + biome.encode("ascii")
+                    if key not in level or b"\x08\x00\x04type\x00\x0eminecraft:flat" not in level:
+                        raise RuntimeError(f"Flat generation did not use {biome} on boot {attempt}")
+                    print(f"PASS battlefield generation in {biome} on boot {attempt}", flush=True)
             results[loader]["passed"] = True
         return 0
     finally:

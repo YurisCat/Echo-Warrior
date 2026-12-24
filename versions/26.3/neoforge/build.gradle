@@ -3,6 +3,9 @@ plugins {
 	id 'net.neoforged.moddev'
 }
 
+sourceSets.main.java.srcDir rootProject.file('../../common/src/mobEnchant/neoforge/java')
+sourceSets.main.resources.srcDir rootProject.file('../../common/src/mobEnchant/neoforge/resources')
+
 dependencies {
 	implementation("com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}")
 }

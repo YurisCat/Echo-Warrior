@@ -5,6 +5,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PROTECTION_HEROES = ("GuandaoWarriorEchoEntity", "RomanLegionaryEchoEntity", "VikingBerserkerEchoEntity")
 # Old APIs are deliberately replaced, not missing gameplay. Each replacement must still exist.
 ADAPTERS = {
+    # Forge 1.20.1 reads the original capability's NBT directly instead of using data components.
+    "MobEnchantAccess": ("MobEnchantRelic", "MobEnchantBookMixin", "MobEnchantRemovalMixin",
+                         "MobEnchantMixinPlugin", "MobEnchantRecallSelfTest"),
     # 1.20.1 projects NBT views through the six original mobs. Its two loader hooks
     # cover the equipment scan and durability without the 1.21 component API.
     "EchoEquipment": ("EchoGearState", "EchoGearAttributeMixin", "EchoGearDurabilityMixin"),

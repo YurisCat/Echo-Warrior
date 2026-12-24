@@ -29,7 +29,7 @@ final class LegacyGearClientAcceptance {
     private static final Logger LOG = LoggerFactory.getLogger("echo_warrior");
     private static final String[] OPTIONAL = {"fantasy_armor:ornstein_helmet", "fantasy_armor:ornstein_chestplate",
             "fantasy_armor:ornstein_leggings", "fantasy_armor:ornstein_boots", "fantasy_weapons:weapon_golden_halberd"};
-    private enum Step { START, INSTALL, OPEN, INSERT, SUMMON, FIND, A, B, HIDDEN, RESTORE_LOOK, REOPEN, WORLD, RELOADING, CLEANUP, DONE }
+    private enum Step { START, INSTALL, OPEN, INSERT, RENAME, SUMMON, FIND, A, B, HIDDEN, RESTORE_LOOK, REOPEN, WORLD, RELOADING, CLEANUP, DONE }
     private static Step step = Step.START;
     private static int ticks, inserted;
     private static long deadline;
@@ -105,9 +105,24 @@ final class LegacyGearClientAcceptance {
                     next(Step.INSERT);
                 } else if (LegacyGearPlatform.menuLook(menu) == 0) {
                     for (int i = 0; i < 5; i++) require(menu.getSlot(8 + i).getItem().is(items[i]), "gear slot " + i);
-                    click(client, 220, 151);
-                    next(Step.SUMMON);
+                    click(client, LegacyGearPlatform.nameEditorX(menu), 11);
+                    require(client.screen.charTyped('弃', 0), "draft character");
+                    require(client.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0), "cancel draft");
+                    require(LegacyGearPlatform.menuOpen(client), "Esc leaves summoner menu open");
+                    click(client, LegacyGearPlatform.nameEditorX(menu), 11);
+                    for (char c : "小回响".toCharArray()) require(client.screen.charTyped(c, 0), "name input");
+                    require(client.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0), "submit name");
+                    next(Step.RENAME);
                 }
+            }
+            case RENAME -> {
+                if (!"小回响".equals(LegacyGearPlatform.menuName(menu))) return;
+                // The editor selects the previous text. Esc must discard the replacement in a live menu.
+                click(client, LegacyGearPlatform.nameEditorX(menu), 11);
+                require(client.screen.charTyped('错', 0), "replacement character");
+                require(client.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0), "cancel replacement");
+                click(client, 220, 151);
+                next(Step.SUMMON);
             }
             case SUMMON -> {
                 if (LegacyGearPlatform.summoned(menu)) {
@@ -121,7 +136,8 @@ final class LegacyGearClientAcceptance {
                 for (var entity : client.level.entitiesForRendering()) {
                     if (id.equals(entity.getUUID()) && entity instanceof LivingEntity living) warrior = living;
                 }
-                if (warrior == null) return;
+                if (warrior == null || !warrior.isCustomNameVisible() || !"小回响".equals(warrior.getName().getString())) return;
+                LOG.info("GEAR NAME CLIENT SELFTEST PASSED edit=chinese submit=enter summoned=visible");
                 for (int i = 0; i < 5; i++) if (!warrior.getItemBySlot(LegacyGearPlatform.SLOTS[i]).is(items[i])) return;
                 next(Step.A);
             }
@@ -145,6 +161,7 @@ final class LegacyGearClientAcceptance {
             case REOPEN -> {
                 if (ticks == 6) client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
                 if (ticks < 12 || !LegacyGearPlatform.menuOpen(client) || LegacyGearPlatform.menuLook(menu) != 0) return;
+                require("小回响".equals(LegacyGearPlatform.menuName(menu)), "cancelled draft cannot overwrite name on reopen");
                 for (int i = 0; i < 5; i++) require(menu.getSlot(8 + i).getItem().is(items[i]) && !menu.getSlot(14 + i).hasItem(), "reopened gear " + i);
                 client.player.closeContainer();
                 next(Step.WORLD);

@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.item;
 
+import com.yuriscat.echowarrior.integration.mobenchants.MobEnchantBooks;
 import com.yuriscat.echowarrior.ModEntities;
 import com.yuriscat.echowarrior.binding.EchoBindingSavedData;
 import com.yuriscat.echowarrior.binding.EchoBindingSystem;
@@ -172,6 +173,10 @@ public final class TestEchoSummonerItem extends Item {
 			SlotAccess carriedItem
 	) {
 		if (clickAction != ClickAction.PRIMARY || other.isEmpty()) return false;
+		boolean insertedFuel = SummonerFuel.isFuel(other);
+		boolean insertedAccessory = !insertedFuel && (EchoSummonerAccessory.isAccessory(other) || EchoGear.slot(other) >= 0);
+		boolean insertedRelic = other.getItem() instanceof EchoRelicItem;
+		if (!insertedFuel && !insertedAccessory && !insertedRelic) return false;
 		SummonerMenu openMenu = player.containerMenu instanceof SummonerMenu menu
 				&& menu.allowsDirectInsertionIntoSource(slot, player)
 				? menu
@@ -186,10 +191,7 @@ public final class TestEchoSummonerItem extends Item {
 			// Pull authority before applying a direct insertion so it cannot overwrite live state.
 			EchoBindingSystem.registerOrSynchronize(serverLevel, self);
 		}
-		boolean insertedFuel = SummonerFuel.isFuel(other);
 		ItemStack fuelForFeedback = insertedFuel ? other.copyWithCount(1) : ItemStack.EMPTY;
-		boolean insertedAccessory = !insertedFuel && (EchoSummonerAccessory.isAccessory(other) || EchoGear.slot(other) >= 0);
-		boolean insertedRelic = other.getItem() instanceof EchoRelicItem;
 		boolean inserted = openMenu == null
 				? insertIntoInternalSlot(self, other)
 				: openMenu.insertIntoOpenSummoner(other);
@@ -327,6 +329,7 @@ public final class TestEchoSummonerItem extends Item {
 			EchoBindingSystem.dismiss(level.getServer(), summonerId, "unsupported_collar_data");
 			return SummonResult.CREATE_FAILED;
 		}
+		MobEnchantBooks.restore(spiritEntity, relic);
 		spiritEntity.setHealth(spiritEntity.getMaxHealth());
 		if (!level.addFreshEntity(spiritEntity)) {
 			EchoBindingSystem.dismiss(level.getServer(), summonerId, "spawn_failed");
@@ -531,6 +534,7 @@ public final class TestEchoSummonerItem extends Item {
 		spirit.readMigrationState(binding.snapshot().migrationState());
 		spirit.applyRelicState(relic, true);
 		if (!com.yuriscat.echowarrior.integration.PetCollarCompat.restore(entity, relic)) return false;
+		MobEnchantBooks.restore(entity, relic);
 		EchoBindingSavedData.Snapshot snapshot = binding.snapshot();
 		entity.setHealth(snapshot.health() > 0.0F
 				? Math.min(entity.getMaxHealth(), snapshot.health()) : entity.getMaxHealth());

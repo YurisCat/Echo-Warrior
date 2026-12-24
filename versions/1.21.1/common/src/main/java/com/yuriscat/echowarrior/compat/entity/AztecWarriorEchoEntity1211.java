@@ -273,7 +273,7 @@ public final class AztecWarriorEchoEntity1211 extends EquippedEchoMob1211
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(2, new EchoPursuitGoal(this, 1.05, 1, () -> !isFollowMovementSuppressed() && !isPursuing(),
-				target -> reducedMeleeReach() && !isWithinMeleeAttackHorizontalRange(target)));
+				target -> !isWithinMeleeAttackHorizontalRange(target)));
 		this.goalSelector.addGoal(3, new EchoFollowOwner1211<>(this));
 		this.goalSelector.addGoal(1, new EchoMeleeGoal(this, 14, this::meleeAttackInterval,
 				target -> canPerformMeleeHit(target, false), target -> canPerformMeleeHit(target, true),
@@ -288,7 +288,6 @@ public final class AztecWarriorEchoEntity1211 extends EquippedEchoMob1211
 
 	private boolean canPerformMeleeHit(LivingEntity target, boolean impact) {
 		return !isPursuing() && target.isAlive() && this.canAttack(target)
-				&& (isWithinMeleeAttackRange(target) || reducedMeleeReach() && !EchoMeleeReach1211.restricted(this))
 				&& this.hasLineOfSight(target) && (isWithinMeleeAttackHorizontalRange(target)
 				|| impact && withinContactSwing(target, meleeReach(target)));
 	}
@@ -298,6 +297,7 @@ public final class AztecWarriorEchoEntity1211 extends EquippedEchoMob1211
 	}
 
 	private boolean isWithinMeleeAttackHorizontalRange(LivingEntity target) {
+		if (!isWithinMeleeAttackRange(target) && (!reducedMeleeReach() || EchoMeleeReach1211.restricted(this))) return false;
 		AABB ownBox = this.getBoundingBox();
 		AABB targetBox = target.getBoundingBox();
 		if (targetBox.maxY <= ownBox.minY || targetBox.minY >= ownBox.maxY) return false;

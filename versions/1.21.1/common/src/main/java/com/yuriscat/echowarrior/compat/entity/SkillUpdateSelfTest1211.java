@@ -1,5 +1,16 @@
 package com.yuriscat.echowarrior.compat.entity;
 
+import com.yuriscat.echowarrior.item.DiscountedTradeSelfTest;
+import com.yuriscat.echowarrior.ai.EchoMeleeSectorSelfTest;
+import com.yuriscat.echowarrior.compat.item.EchoAccessorySystem1211;
+import net.minecraft.world.item.trading.ItemCost;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.trading.Merchant;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.inventory.MerchantMenu;
+import com.yuriscat.echowarrior.compat.item.DiscountedMerchant1211;
+import com.yuriscat.echowarrior.compat.item.EchoSummonerItem1211;
+import com.yuriscat.echowarrior.compat.network.CreativeSummonerInsertionPayload1211;
 import com.yuriscat.echowarrior.compat.progress.EchoExperienceSystem1211;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.level.GameRules;
@@ -57,6 +68,41 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class SkillUpdateSelfTest1211 {
     private SkillUpdateSelfTest1211() { }
 
+    private static void testDiscountedTrade(ServerLevel level, ServerPlayer player, Merchant villager) {
+        var original = new MerchantOffer(new ItemCost(Items.EMERALD, 10), new ItemStack(Items.DIAMOND), 8, 1, 0.0F);
+        var offers = villager.getOffers();
+        offers.clear();
+        offers.add(original);
+        var oldConnection = player.connection;
+        player.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND),
+                player, CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+            @Override public void send(Packet<?> packet) { }
+        };
+        villager.setTradingPlayer(player);
+        try {
+            var session = new DiscountedMerchant1211(villager);
+            var menu = new MerchantMenu(43, player.getInventory(), session);
+            int before = player.getInventory().countItem(Items.DIAMOND);
+            menu.getSlot(0).set(new ItemStack(Items.EMERALD, 24));
+            menu.clicked(2, 0, ClickType.QUICK_MOVE, player);
+            check(menu.getSlot(0).getItem().isEmpty() && original.getUses() == 3
+                    && session.getOffers().get(0).getUses() == 3 && original.getCostA().getCount() == 10,
+                    "Shift trade consumes three discounted payments and updates original stock");
+            menu.removed(player);
+            check(player.getInventory().countItem(Items.DIAMOND) == before + 3,
+                    "all three discounted purchases remain after closing");
+            DiscountedTradeSelfTest.run(player, villager,
+                    new MerchantOffer(new ItemCost(Items.EMERALD, 12), java.util.Optional.of(new ItemCost(Items.GOLD_INGOT, 6)),
+                            new ItemStack(Items.DIAMOND), 3, 1, 0.0F),
+                    new MerchantOffer(new ItemCost(Items.EMERALD, 1), new ItemStack(Items.DIAMOND), 5, 1, 0.0F),
+                    DiscountedMerchant1211::new, trade -> trade.clicked(2, 0, ClickType.QUICK_MOVE, player));
+        } finally {
+            villager.setTradingPlayer(null);
+            player.getInventory().clearContent();
+            player.connection = oldConnection;
+        }
+    }
+
     public static void run(ServerLevel level) {
         List<LivingEntity> fixtures = new ArrayList<>();
         try {
@@ -65,6 +111,7 @@ public final class SkillUpdateSelfTest1211 {
                     new com.mojang.authlib.GameProfile(UUID.randomUUID(), "SkillUpdateTest"),
                     net.minecraft.server.level.ClientInformation.createDefault());
             LivingEntity villager = create(level, "minecraft:villager", fixtures);
+            testDiscountedTrade(level, owner, (Merchant)villager);
             LivingEntity golem = create(level, "minecraft:iron_golem", fixtures);
             LivingEntity cow = create(level, "minecraft:cow", fixtures);
             LivingEntity wolf = create(level, "minecraft:wolf", fixtures);
@@ -72,6 +119,26 @@ public final class SkillUpdateSelfTest1211 {
             LivingEntity horse = create(level, "minecraft:horse", fixtures);
             ((net.minecraft.world.entity.animal.horse.AbstractHorse)horse).setTamed(true);
             LivingEntity zombie = create(level, "minecraft:zombie", fixtures);
+            LivingEntity warden = create(level, "minecraft:warden", fixtures);
+            var guandao = (Mob)create(level, "echo_warrior:guandao_warrior_echo", fixtures);
+            EchoMeleeSectorSelfTest.checkCombo(level, guandao, warden, () -> warden.invulnerableTime = 0);
+            var reflectionBindings = EchoBindingSavedData1211.get(level.getServer());
+            var mirrorId = UUID.randomUUID();
+            reflectionBindings.getOrCreate(mirrorId).setAccessories(List.of(new ItemStack(ModContent1211.SPIKED_ARMOR_ACCESSORY)));
+            try {
+                var defender = (EchoWarriorEntity1211)guandao;
+                defender.bindTo(owner, mirrorId);
+                LivingEntity enemy = create(level, "minecraft:husk", fixtures);
+                EchoMeleeSectorSelfTest.checkReflection(level, guandao, owner, wolf, enemy,
+                        (source, previous) -> EchoAccessorySystem1211.reflectMeleeDamage(defender, level, source, previous),
+                        ModDamageTypes1211.source(level, net.minecraft.world.damagesource.DamageTypes.ARROW, enemy),
+                        ModDamageTypes1211.source(level, net.minecraft.world.damagesource.DamageTypes.EXPLOSION, enemy),
+                        ModDamageTypes1211.source(level, ModDamageTypes1211.SPIKED_ARMOR_REFLECTION, enemy));
+            } finally {
+                reflectionBindings.remove(mirrorId);
+            }
+            EchoMeleeSectorSelfTest.checkApproach((Mob)create(level, "echo_warrior:aztec_warrior_echo", fixtures),
+                    create(level, "minecraft:husk", fixtures), create(level, "minecraft:husk", fixtures), true);
             check(EchoAssistPolicy1211.isProtected(wolf) && EchoAssistPolicy1211.isProtected(horse), "offline-owned pet and tamed mount");
             check(!EchoAssistPolicy1211.isProtected(cow), "farm animal remains a valid target");
             check(!EchoAssistPolicy1211.allowsStoredTarget(level, wolf, null, owner.getUUID(), 2),
@@ -89,6 +156,11 @@ public final class SkillUpdateSelfTest1211 {
                 echo.bindTo(owner, UUID.randomUUID());
                 echo.applyRelicState(relic, false);
                 Mob mob = (Mob)echo.livingEntity();
+                check(!EchoAccessorySystem1211.canReflectTo(echo, level.damageSources().playerAttack(owner), owner)
+                        && !EchoAccessorySystem1211.canReflectTo(echo, level.damageSources().thorns(zombie), zombie)
+                        && !EchoAccessorySystem1211.canReflectTo(echo, level.damageSources().mobAttack(mob), mob)
+                        && EchoAccessorySystem1211.canReflectTo(echo, level.damageSources().mobAttack(zombie), zombie),
+                        hero + " reflection blocks owner, thorns and self but allows a hostile melee attacker");
                 for (EchoRelicState1211.AssistMode mode : EchoRelicState1211.AssistMode.values()) {
                     EchoRelicState1211.setAssistMode(relic, mode);
                     check(EchoRelicState1211.assistMode(relic.copy()) == mode, "relic copy retains Assist");
@@ -1245,6 +1317,17 @@ public final class SkillUpdateSelfTest1211 {
 
     private static void testTunerRules(ServerLevel level, ServerPlayer owner, List<LivingEntity> fixtures)
             throws ReflectiveOperationException {
+        var target = new ItemStack(ModContent1211.ECHO_SUMMONER);
+        var other = target.copy();
+        var fuel = new ItemStack(Items.SOUL_SAND);
+        var targetId = EchoSummonerItem1211.getOrCreateSummonerId(target);
+        var request = new CreativeSummonerInsertionPayload1211(1, 36, targetId, fuel);
+        check(!request.matchesTarget(other), "unbound creative slot rejects an existing identity");
+        EchoSummonerItem1211.getOrCreateSummonerId(other);
+        check(request.matchesTarget(target.copy())
+                && !request.matchesTarget(other) && !request.matchesTarget(ItemStack.EMPTY),
+                "creative requests cannot follow a slot to a different summoner");
+
         var a = new EchoPvp1211();
         var b = new EchoPvp1211();
         UUID one = owner.getUUID(), two = UUID.randomUUID(), third = UUID.randomUUID();

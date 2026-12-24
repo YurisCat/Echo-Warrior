@@ -4,6 +4,50 @@ All notable development changes to Echo Warrior are recorded here.
 
 ## Unreleased
 
+## 0.6.2 - 2026-12-25
+
+### 修复与兼容性更新
+
+**升级前请退出游戏或停服，备份世界和 `config/`。联机时请将客户端和服务端一起更新到 0.6.2。** 可以沿用原存档。
+
+#### 召唤器与模组联动
+
+- **1.20.1 和 1.21.1 也能给英灵起名字了！** 打开回声召唤器，点击名字旁的编辑按钮，或用眼睛按钮切换头顶名称。最多 32 个字符。名字和显示偏好跟随遗物，更换召唤器也能保留。
+- **附魔师（Enchant With Mob）** 联动扩展到 NeoForge 的 1.21.1、26.1.2 和 26.3。用普通生物附魔书给英灵打上的附魔会保存在原遗物上，收回或阵亡后用它重召即可恢复。主动洗除会清空记录。施法者的临时强化随原实体结束，升级前未记录的旧附魔无法追溯。
+- 已验证的附魔师版本为 1.20.1 Forge **11.17.1**、1.21.1 NeoForge **22.0.0**、26.1.2 NeoForge **34.5.0 / 35.1.0** 和 26.3 NeoForge **37.1.0**。服主可在英灵回响配置器中开关这项功能，默认开启。
+- 在背包里拿着普通物品左击召唤器，可以直接交换位置。燃料、遗物、饰品和装备仍优先尝试装入，放不下的部分留在鼠标上。修复了 1.21.1 创造模式下投入物品时的数量同步问题。
+- 在 1.20.1 和 1.21.1 联装「真正的永恒伙伴」时，范围收回的提示会列出成功收回的英灵。支持跳转的版本可以点击名字打开对应条目。
+
+#### 探索、战斗与交易
+
+- 战场遗迹也能在符合条件的模组主世界陆地群系出现。保底方块先刷或后刷，最近完成的 96 处遗址都会参与 512 格间距检查，减少在原地反复生成的情况。旧存档曾经丢失的遗址坐标无法补回。
+- 改善关刀战士与阿兹特克勇士在近战距离边缘停手的问题。关刀四段斩会在两刀之间调整朝向，判定也会考虑目标身体边缘。目标仍可躲开挥击，最后一刀伤害最高。
+- 黑曜荆棘符的近战反伤会跳过主人、友方和英灵当前无法攻击的目标。
+- 修复「口才」打折时按住 Shift 批量交易，关窗后只买到一份的问题。每笔成交都会扣除对应货款和村民库存。
+
+适用于 Minecraft 1.20.1（Fabric、Forge）和 1.21.1、26.1.2、26.3（Fabric、NeoForge）。感谢每一位提供建议、日志和复现步骤的玩家！
+
+### Bug fixes and compatibility
+
+**Close the game or stop the server and back up your world and `config/` before upgrading. Update both the client and server to 0.6.2.** You can keep your existing world.
+
+#### The Echo Summoner and mod integrations
+
+- **You can now name your Echoes on 1.20.1 and 1.21.1 too!** Click the edit button next to an Echo’s name in the summoner, or use the eye button to toggle its nameplate. Names can be up to 32 characters long. The relic remembers both settings, even if you move it to another summoner.
+- **Enchant With Mob** support now extends to NeoForge on 1.21.1, 26.1.2 and 26.3. Enchantments applied with regular mob enchantment books stay on the original relic. Summon the Echo from that relic after dismissal or defeat to restore them. Cleansing clears the record. Temporary caster buffs expire with the original entity. The update can only restore enchantments the relic has recorded.
+- Tested with Enchant With Mob **11.17.1** on Forge 1.20.1 and **22.0.0** on NeoForge 1.21.1, **34.5.0 / 35.1.0** on NeoForge 26.1.2 and **37.1.0** on NeoForge 26.3. Book preservation is on by default. Server admins can toggle it in the Echo Tuner.
+- Left-click a summoner in your inventory while holding an ordinary item to swap them. The summoner still tries to accept fuel, relics, accessories and gear first. Anything that won’t fit stays on your cursor. Fixed item counts falling out of sync in Creative mode on 1.21.1.
+- With Truly Best Friends on 1.20.1 and 1.21.1, area recall now lists the Echoes you successfully recalled. On supported versions, click a name to open that Echo’s entry.
+
+#### Exploration, combat and trading
+
+- Battlefield ruins can now appear in suitable land biomes added by other mods in the Overworld. The 512-block spacing check remembers the last 96 completed sites, regardless of which block you brushed first. This helps prevent ruins from reappearing in the same spot. Locations already lost from an older save can’t be recovered.
+- Improved pursuit when the Guandao Warrior or Aztec Warrior stops just out of melee range. The Guandao Warrior now adjusts his aim between strikes and can catch the edge of a target’s hitbox. Enemies can still dodge the swings. The final strike hits hardest.
+- The Obsidian Thorn Talisman now skips the Echo’s owner, allies and other targets the Echo can’t attack when reflecting melee damage.
+- Fixed Shift-clicking a discounted **Eloquence** trade and ending up with only one purchase after closing the window. Every completed trade now counts toward payment and villager stock.
+
+Available for Minecraft 1.20.1 (Fabric and Forge) and 1.21.1, 26.1.2 and 26.3 (Fabric and NeoForge). Thank you to everyone who shared suggestions, logs and steps to reproduce these issues!
+
 ## 0.6.1 - 2026-12-24
 
 ### 英灵装备更耐用，召唤器燃料由你来定

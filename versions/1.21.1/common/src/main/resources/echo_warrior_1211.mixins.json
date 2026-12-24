@@ -19,6 +19,7 @@
     "LivingEntityMixin1211",
     "LivingEntityAccessoryMixin1211",
     "MerchantTalentMixin1211",
+    "MerchantSoundMixin1211",
     "PlayerTalentMixin1211",
     "ServerGamePacketListenerMixin1211",
     "ShulkerBulletAccessor1211",

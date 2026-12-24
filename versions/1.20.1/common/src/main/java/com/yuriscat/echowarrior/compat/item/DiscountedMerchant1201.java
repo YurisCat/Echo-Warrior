@@ -27,6 +27,8 @@ public final class DiscountedMerchant1201 implements Merchant {
         }
     }
 
+    public Merchant soundSource() { return delegate; }
+
     private static MerchantOffer discountedCopy(MerchantOffer original) {
         return new MerchantOffer(discountedCost(original.getCostA()), discountedCost(original.getCostB()),
                 original.getResult().copy(), original.getUses(), original.getMaxUses(), original.getXp(), 0.0F);

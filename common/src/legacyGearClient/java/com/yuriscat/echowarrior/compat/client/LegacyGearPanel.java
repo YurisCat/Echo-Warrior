@@ -34,7 +34,7 @@ final class LegacyGearPanel {
         this.gearPercent = gearPercent;
     }
 
-    private static ResourceLocation icon(String name) {
+    static ResourceLocation icon(String name) {
         return LegacyGearPlatform.id("textures/gui/summoner/gear/" + name + ".png");
     }
 
@@ -128,7 +128,7 @@ final class LegacyGearPanel {
         return Component.translatable("gui.echo_warrior.gear." + key, args).withStyle(ChatFormatting.GRAY);
     }
 
-    private static void blit(GuiGraphics graphics, ResourceLocation texture, int x, int y, int w, int h, float alpha) {
+    static void blit(GuiGraphics graphics, ResourceLocation texture, int x, int y, int w, int h, float alpha) {
         if (alpha <= 0) return;
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();

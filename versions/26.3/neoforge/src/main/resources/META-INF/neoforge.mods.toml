@@ -16,6 +16,9 @@ description = '''${mod_description}'''
 config = "echo_warrior.mixins.json"
 
 [[mixins]]
+config = "echo_warrior_mob_enchant.mixins.json"
+
+[[mixins]]
 config = "echo_warrior_tuner.mixins.json"
 
 [[accessTransformers]]

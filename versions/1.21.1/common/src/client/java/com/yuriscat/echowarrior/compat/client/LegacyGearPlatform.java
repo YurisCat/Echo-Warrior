@@ -1,5 +1,6 @@
 package com.yuriscat.echowarrior.compat.client;
 
+import com.yuriscat.echowarrior.compat.item.EchoRelicState1211;
 import com.yuriscat.echowarrior.compat.EchoHeroType1211;
 import com.yuriscat.echowarrior.compat.ModContent1211;
 import com.yuriscat.echowarrior.compat.entity.EchoWarriorEntity1211;
@@ -77,6 +78,14 @@ final class LegacyGearPlatform {
     static void removeFixture(MinecraftServer server, UUID id) {
         EchoBindingSystem1211.dismiss(server, id);
         EchoBindingSavedData1211.get(server).remove(id);
+    }
+
+    static int nameEditorX(AbstractContainerMenu menu) {
+        return LegacyGearPanel.WIDTH + 144 - 11 * Integer.bitCount(((SummonerMenu1211)menu).traitMask()) + 15;
+    }
+
+    static String menuName(AbstractContainerMenu menu) {
+        return EchoRelicState1211.customName(((SummonerMenu1211)menu).relicStackForProgress());
     }
 
     static int menuLook(AbstractContainerMenu menu) {

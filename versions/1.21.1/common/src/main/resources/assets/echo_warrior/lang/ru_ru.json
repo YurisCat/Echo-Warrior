@@ -921,7 +921,7 @@
   "gui.echo_warrior.tuner.field.sharePlunderHistory": "Общий учёт добычи",
   "gui.echo_warrior.tuner.hint.sharePlunderHistory": "*Если берсерк получил добычу, шанс повторно ограбить эту цель снижается для всех берсерков.\n*Если отключить, добыча учитывается отдельно для каждой реликвии.",
   "gui.echo_warrior.tuner.field.preserveEnchantWithMobBooks": "Сохранять чары мобов",
-  "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "*Только для Enchant With Mob на Forge 1.20.1.\n*Исходная реликвия хранит чары мобов из обычных чародейских книг и восстанавливает их при призыве даже после гибели.",
+  "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "*Для поддерживаемых версий Enchant With Mob на Forge и NeoForge.\n*Чары из обычных книг для мобов сохраняются в исходной реликвии после отзыва и гибели. Снятие чар стирает запись.",
   "gui.echo_warrior.tuner.field.battlefieldTime": "Ожидание нового поля боя",
   "gui.echo_warrior.tuner.hint.battlefieldTime": "*Сколько ждать до появления нового поля боя в регионе после исчезновения блока с гарантированной реликвией.\n*Требования к рельефу и загрузке чанков сохраняются.",
   "gui.echo_warrior.tuner.field.nearbyLoot": "Добыча для группы",
