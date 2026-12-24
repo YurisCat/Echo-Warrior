@@ -1,7 +1,7 @@
 {
   "accepted": {
     "es_ar": {
-      "accepted_on": "2026-12-24",
+      "accepted_on": "2026-12-25",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -420,7 +420,7 @@
         "gui.echo_warrior.tuner.hint.modSpecialEffects": "4b29fc8f85d5ddd360c5e6b429eeab8caad9105bcfafe72948869058916d6846",
         "gui.echo_warrior.tuner.hint.move": "6514104b9bbf8f6373644cc05aefcacbeb6d5f00e8d78531975873600ef570b8",
         "gui.echo_warrior.tuner.hint.nearbyLoot": "4bf9cda793785685c706df103a12b10976ef573f28f17d298d4c055c6abe2920",
-        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "fff314a45e2d9f607fcc1412610acead7c9f5c95179ecb4203f4e14ef112a7d1",
+        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "4852497fe33fa71e5c6aeb462de2d5fa77385a45c5c92cc7c21ba50b39618afd",
         "gui.echo_warrior.tuner.hint.pvpStyle": "13509545a458be1b3a25642cd29e42723a449ed6552fdc2e6b8eca59e0107b39",
         "gui.echo_warrior.tuner.hint.reach": "fba6ad04a800a9d385e0059186237cfd15efb89b2443ca0a4c403b2e0b6c2ad0",
         "gui.echo_warrior.tuner.hint.resist": "8ba60a7eef2fb52ab19b9c84fc620dc780b47eeb5ea96b0706140ce22901704c",
@@ -1003,7 +1003,7 @@
       }
     },
     "es_cl": {
-      "accepted_on": "2026-12-24",
+      "accepted_on": "2026-12-25",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -1422,7 +1422,7 @@
         "gui.echo_warrior.tuner.hint.modSpecialEffects": "4b29fc8f85d5ddd360c5e6b429eeab8caad9105bcfafe72948869058916d6846",
         "gui.echo_warrior.tuner.hint.move": "6514104b9bbf8f6373644cc05aefcacbeb6d5f00e8d78531975873600ef570b8",
         "gui.echo_warrior.tuner.hint.nearbyLoot": "4bf9cda793785685c706df103a12b10976ef573f28f17d298d4c055c6abe2920",
-        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "fff314a45e2d9f607fcc1412610acead7c9f5c95179ecb4203f4e14ef112a7d1",
+        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "4852497fe33fa71e5c6aeb462de2d5fa77385a45c5c92cc7c21ba50b39618afd",
         "gui.echo_warrior.tuner.hint.pvpStyle": "13509545a458be1b3a25642cd29e42723a449ed6552fdc2e6b8eca59e0107b39",
         "gui.echo_warrior.tuner.hint.reach": "fba6ad04a800a9d385e0059186237cfd15efb89b2443ca0a4c403b2e0b6c2ad0",
         "gui.echo_warrior.tuner.hint.resist": "8ba60a7eef2fb52ab19b9c84fc620dc780b47eeb5ea96b0706140ce22901704c",
@@ -2005,7 +2005,7 @@
       }
     },
     "es_ec": {
-      "accepted_on": "2026-12-24",
+      "accepted_on": "2026-12-25",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -2424,7 +2424,7 @@
         "gui.echo_warrior.tuner.hint.modSpecialEffects": "4b29fc8f85d5ddd360c5e6b429eeab8caad9105bcfafe72948869058916d6846",
         "gui.echo_warrior.tuner.hint.move": "6514104b9bbf8f6373644cc05aefcacbeb6d5f00e8d78531975873600ef570b8",
         "gui.echo_warrior.tuner.hint.nearbyLoot": "4bf9cda793785685c706df103a12b10976ef573f28f17d298d4c055c6abe2920",
-        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "fff314a45e2d9f607fcc1412610acead7c9f5c95179ecb4203f4e14ef112a7d1",
+        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "4852497fe33fa71e5c6aeb462de2d5fa77385a45c5c92cc7c21ba50b39618afd",
         "gui.echo_warrior.tuner.hint.pvpStyle": "13509545a458be1b3a25642cd29e42723a449ed6552fdc2e6b8eca59e0107b39",
         "gui.echo_warrior.tuner.hint.reach": "fba6ad04a800a9d385e0059186237cfd15efb89b2443ca0a4c403b2e0b6c2ad0",
         "gui.echo_warrior.tuner.hint.resist": "8ba60a7eef2fb52ab19b9c84fc620dc780b47eeb5ea96b0706140ce22901704c",
@@ -3007,7 +3007,7 @@
       }
     },
     "es_es": {
-      "accepted_on": "2026-12-24",
+      "accepted_on": "2026-12-25",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -3426,7 +3426,7 @@
         "gui.echo_warrior.tuner.hint.modSpecialEffects": "4b29fc8f85d5ddd360c5e6b429eeab8caad9105bcfafe72948869058916d6846",
         "gui.echo_warrior.tuner.hint.move": "6514104b9bbf8f6373644cc05aefcacbeb6d5f00e8d78531975873600ef570b8",
         "gui.echo_warrior.tuner.hint.nearbyLoot": "4bf9cda793785685c706df103a12b10976ef573f28f17d298d4c055c6abe2920",
-        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "fff314a45e2d9f607fcc1412610acead7c9f5c95179ecb4203f4e14ef112a7d1",
+        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "4852497fe33fa71e5c6aeb462de2d5fa77385a45c5c92cc7c21ba50b39618afd",
         "gui.echo_warrior.tuner.hint.pvpStyle": "13509545a458be1b3a25642cd29e42723a449ed6552fdc2e6b8eca59e0107b39",
         "gui.echo_warrior.tuner.hint.reach": "fba6ad04a800a9d385e0059186237cfd15efb89b2443ca0a4c403b2e0b6c2ad0",
         "gui.echo_warrior.tuner.hint.resist": "8ba60a7eef2fb52ab19b9c84fc620dc780b47eeb5ea96b0706140ce22901704c",
@@ -4009,7 +4009,7 @@
       }
     },
     "es_mx": {
-      "accepted_on": "2026-12-24",
+      "accepted_on": "2026-12-25",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -4428,7 +4428,7 @@
         "gui.echo_warrior.tuner.hint.modSpecialEffects": "4b29fc8f85d5ddd360c5e6b429eeab8caad9105bcfafe72948869058916d6846",
         "gui.echo_warrior.tuner.hint.move": "6514104b9bbf8f6373644cc05aefcacbeb6d5f00e8d78531975873600ef570b8",
         "gui.echo_warrior.tuner.hint.nearbyLoot": "4bf9cda793785685c706df103a12b10976ef573f28f17d298d4c055c6abe2920",
-        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "fff314a45e2d9f607fcc1412610acead7c9f5c95179ecb4203f4e14ef112a7d1",
+        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "4852497fe33fa71e5c6aeb462de2d5fa77385a45c5c92cc7c21ba50b39618afd",
         "gui.echo_warrior.tuner.hint.pvpStyle": "13509545a458be1b3a25642cd29e42723a449ed6552fdc2e6b8eca59e0107b39",
         "gui.echo_warrior.tuner.hint.reach": "fba6ad04a800a9d385e0059186237cfd15efb89b2443ca0a4c403b2e0b6c2ad0",
         "gui.echo_warrior.tuner.hint.resist": "8ba60a7eef2fb52ab19b9c84fc620dc780b47eeb5ea96b0706140ce22901704c",
@@ -5011,7 +5011,7 @@
       }
     },
     "es_uy": {
-      "accepted_on": "2026-12-24",
+      "accepted_on": "2026-12-25",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -5430,7 +5430,7 @@
         "gui.echo_warrior.tuner.hint.modSpecialEffects": "4b29fc8f85d5ddd360c5e6b429eeab8caad9105bcfafe72948869058916d6846",
         "gui.echo_warrior.tuner.hint.move": "6514104b9bbf8f6373644cc05aefcacbeb6d5f00e8d78531975873600ef570b8",
         "gui.echo_warrior.tuner.hint.nearbyLoot": "4bf9cda793785685c706df103a12b10976ef573f28f17d298d4c055c6abe2920",
-        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "fff314a45e2d9f607fcc1412610acead7c9f5c95179ecb4203f4e14ef112a7d1",
+        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "4852497fe33fa71e5c6aeb462de2d5fa77385a45c5c92cc7c21ba50b39618afd",
         "gui.echo_warrior.tuner.hint.pvpStyle": "13509545a458be1b3a25642cd29e42723a449ed6552fdc2e6b8eca59e0107b39",
         "gui.echo_warrior.tuner.hint.reach": "fba6ad04a800a9d385e0059186237cfd15efb89b2443ca0a4c403b2e0b6c2ad0",
         "gui.echo_warrior.tuner.hint.resist": "8ba60a7eef2fb52ab19b9c84fc620dc780b47eeb5ea96b0706140ce22901704c",
@@ -6013,7 +6013,7 @@
       }
     },
     "es_ve": {
-      "accepted_on": "2026-12-24",
+      "accepted_on": "2026-12-25",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -6432,7 +6432,7 @@
         "gui.echo_warrior.tuner.hint.modSpecialEffects": "4b29fc8f85d5ddd360c5e6b429eeab8caad9105bcfafe72948869058916d6846",
         "gui.echo_warrior.tuner.hint.move": "6514104b9bbf8f6373644cc05aefcacbeb6d5f00e8d78531975873600ef570b8",
         "gui.echo_warrior.tuner.hint.nearbyLoot": "4bf9cda793785685c706df103a12b10976ef573f28f17d298d4c055c6abe2920",
-        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "fff314a45e2d9f607fcc1412610acead7c9f5c95179ecb4203f4e14ef112a7d1",
+        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "4852497fe33fa71e5c6aeb462de2d5fa77385a45c5c92cc7c21ba50b39618afd",
         "gui.echo_warrior.tuner.hint.pvpStyle": "13509545a458be1b3a25642cd29e42723a449ed6552fdc2e6b8eca59e0107b39",
         "gui.echo_warrior.tuner.hint.reach": "fba6ad04a800a9d385e0059186237cfd15efb89b2443ca0a4c403b2e0b6c2ad0",
         "gui.echo_warrior.tuner.hint.resist": "8ba60a7eef2fb52ab19b9c84fc620dc780b47eeb5ea96b0706140ce22901704c",
@@ -7015,7 +7015,7 @@
       }
     },
     "ja_jp": {
-      "accepted_on": "2026-12-24",
+      "accepted_on": "2026-12-25",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -7434,7 +7434,7 @@
         "gui.echo_warrior.tuner.hint.modSpecialEffects": "4b29fc8f85d5ddd360c5e6b429eeab8caad9105bcfafe72948869058916d6846",
         "gui.echo_warrior.tuner.hint.move": "6514104b9bbf8f6373644cc05aefcacbeb6d5f00e8d78531975873600ef570b8",
         "gui.echo_warrior.tuner.hint.nearbyLoot": "4bf9cda793785685c706df103a12b10976ef573f28f17d298d4c055c6abe2920",
-        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "fff314a45e2d9f607fcc1412610acead7c9f5c95179ecb4203f4e14ef112a7d1",
+        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "4852497fe33fa71e5c6aeb462de2d5fa77385a45c5c92cc7c21ba50b39618afd",
         "gui.echo_warrior.tuner.hint.pvpStyle": "13509545a458be1b3a25642cd29e42723a449ed6552fdc2e6b8eca59e0107b39",
         "gui.echo_warrior.tuner.hint.reach": "fba6ad04a800a9d385e0059186237cfd15efb89b2443ca0a4c403b2e0b6c2ad0",
         "gui.echo_warrior.tuner.hint.resist": "8ba60a7eef2fb52ab19b9c84fc620dc780b47eeb5ea96b0706140ce22901704c",
@@ -8017,7 +8017,7 @@
       }
     },
     "pt_br": {
-      "accepted_on": "2026-12-24",
+      "accepted_on": "2026-12-25",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -8436,7 +8436,7 @@
         "gui.echo_warrior.tuner.hint.modSpecialEffects": "4b29fc8f85d5ddd360c5e6b429eeab8caad9105bcfafe72948869058916d6846",
         "gui.echo_warrior.tuner.hint.move": "6514104b9bbf8f6373644cc05aefcacbeb6d5f00e8d78531975873600ef570b8",
         "gui.echo_warrior.tuner.hint.nearbyLoot": "4bf9cda793785685c706df103a12b10976ef573f28f17d298d4c055c6abe2920",
-        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "fff314a45e2d9f607fcc1412610acead7c9f5c95179ecb4203f4e14ef112a7d1",
+        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "4852497fe33fa71e5c6aeb462de2d5fa77385a45c5c92cc7c21ba50b39618afd",
         "gui.echo_warrior.tuner.hint.pvpStyle": "13509545a458be1b3a25642cd29e42723a449ed6552fdc2e6b8eca59e0107b39",
         "gui.echo_warrior.tuner.hint.reach": "fba6ad04a800a9d385e0059186237cfd15efb89b2443ca0a4c403b2e0b6c2ad0",
         "gui.echo_warrior.tuner.hint.resist": "8ba60a7eef2fb52ab19b9c84fc620dc780b47eeb5ea96b0706140ce22901704c",
@@ -9019,7 +9019,7 @@
       }
     },
     "ru_ru": {
-      "accepted_on": "2026-12-24",
+      "accepted_on": "2026-12-25",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -9438,7 +9438,7 @@
         "gui.echo_warrior.tuner.hint.modSpecialEffects": "4b29fc8f85d5ddd360c5e6b429eeab8caad9105bcfafe72948869058916d6846",
         "gui.echo_warrior.tuner.hint.move": "6514104b9bbf8f6373644cc05aefcacbeb6d5f00e8d78531975873600ef570b8",
         "gui.echo_warrior.tuner.hint.nearbyLoot": "4bf9cda793785685c706df103a12b10976ef573f28f17d298d4c055c6abe2920",
-        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "fff314a45e2d9f607fcc1412610acead7c9f5c95179ecb4203f4e14ef112a7d1",
+        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "4852497fe33fa71e5c6aeb462de2d5fa77385a45c5c92cc7c21ba50b39618afd",
         "gui.echo_warrior.tuner.hint.pvpStyle": "13509545a458be1b3a25642cd29e42723a449ed6552fdc2e6b8eca59e0107b39",
         "gui.echo_warrior.tuner.hint.reach": "fba6ad04a800a9d385e0059186237cfd15efb89b2443ca0a4c403b2e0b6c2ad0",
         "gui.echo_warrior.tuner.hint.resist": "8ba60a7eef2fb52ab19b9c84fc620dc780b47eeb5ea96b0706140ce22901704c",
@@ -10021,7 +10021,7 @@
       }
     },
     "zh_hk": {
-      "accepted_on": "2026-12-24",
+      "accepted_on": "2026-12-25",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -10440,7 +10440,7 @@
         "gui.echo_warrior.tuner.hint.modSpecialEffects": "4b29fc8f85d5ddd360c5e6b429eeab8caad9105bcfafe72948869058916d6846",
         "gui.echo_warrior.tuner.hint.move": "6514104b9bbf8f6373644cc05aefcacbeb6d5f00e8d78531975873600ef570b8",
         "gui.echo_warrior.tuner.hint.nearbyLoot": "4bf9cda793785685c706df103a12b10976ef573f28f17d298d4c055c6abe2920",
-        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "fff314a45e2d9f607fcc1412610acead7c9f5c95179ecb4203f4e14ef112a7d1",
+        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "4852497fe33fa71e5c6aeb462de2d5fa77385a45c5c92cc7c21ba50b39618afd",
         "gui.echo_warrior.tuner.hint.pvpStyle": "13509545a458be1b3a25642cd29e42723a449ed6552fdc2e6b8eca59e0107b39",
         "gui.echo_warrior.tuner.hint.reach": "fba6ad04a800a9d385e0059186237cfd15efb89b2443ca0a4c403b2e0b6c2ad0",
         "gui.echo_warrior.tuner.hint.resist": "8ba60a7eef2fb52ab19b9c84fc620dc780b47eeb5ea96b0706140ce22901704c",
@@ -11023,7 +11023,7 @@
       }
     },
     "zh_tw": {
-      "accepted_on": "2026-12-24",
+      "accepted_on": "2026-12-25",
       "source_hashes": {
         "block.echo_warrior.echo_recycler": "01d991e01ad1c8b9dc674f3ee35c1e337682051f462607735456173ff58cf796",
         "block.echo_warrior.suspicious_dirt": "e728b91bcf2d675b139679453f66ff971278e175eab54b24ef1435442aa477b8",
@@ -11442,7 +11442,7 @@
         "gui.echo_warrior.tuner.hint.modSpecialEffects": "4b29fc8f85d5ddd360c5e6b429eeab8caad9105bcfafe72948869058916d6846",
         "gui.echo_warrior.tuner.hint.move": "6514104b9bbf8f6373644cc05aefcacbeb6d5f00e8d78531975873600ef570b8",
         "gui.echo_warrior.tuner.hint.nearbyLoot": "4bf9cda793785685c706df103a12b10976ef573f28f17d298d4c055c6abe2920",
-        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "fff314a45e2d9f607fcc1412610acead7c9f5c95179ecb4203f4e14ef112a7d1",
+        "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "4852497fe33fa71e5c6aeb462de2d5fa77385a45c5c92cc7c21ba50b39618afd",
         "gui.echo_warrior.tuner.hint.pvpStyle": "13509545a458be1b3a25642cd29e42723a449ed6552fdc2e6b8eca59e0107b39",
         "gui.echo_warrior.tuner.hint.reach": "fba6ad04a800a9d385e0059186237cfd15efb89b2443ca0a4c403b2e0b6c2ad0",
         "gui.echo_warrior.tuner.hint.resist": "8ba60a7eef2fb52ab19b9c84fc620dc780b47eeb5ea96b0706140ce22901704c",
