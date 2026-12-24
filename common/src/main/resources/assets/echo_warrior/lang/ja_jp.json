@@ -921,7 +921,7 @@
   "gui.echo_warrior.tuner.field.sharePlunderHistory": "略奪履歴を共有",
   "gui.echo_warrior.tuner.hint.sharePlunderHistory": "*狂戦士が略奪に成功すると、すべての狂戦士がその敵から戦利品を奪える確率が下がる。\n*オフにすると遺物ごとに記録する。",
   "gui.echo_warrior.tuner.field.preserveEnchantWithMobBooks": "Mobのエンチャントを保持",
-  "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "*Forge・NeoForge 版の Enchant With Mob の対応バージョンで有効。\n*通常の Mob 用エンチャントの本で付けた効果を元の遺物に保存。送還・戦闘不能後の再召喚で復元される。エンチャントを解除すると記録も消える。",
+  "gui.echo_warrior.tuner.hint.preserveEnchantWithMobBooks": "*Forge・NeoForge 版の Enchant With Mob の対応バージョンで有効。\n*通常のMob用エンチャントの本で付けた効果を元の遺物に保存。送還・戦闘不能後の再召喚で復元される。エンチャントを解除すると記録も消える。",
   "gui.echo_warrior.tuner.field.battlefieldTime": "古戦場跡の再生成間隔",
   "gui.echo_warrior.tuner.hint.battlefieldTime": "*遺物が必ず出るブロックが消えたあと、その地域で古戦場跡を再生成できるまでの時間。\n*地形や読み込みの条件も満たす必要がある。",
   "gui.echo_warrior.tuner.field.nearbyLoot": "周囲への追加戦利品",
